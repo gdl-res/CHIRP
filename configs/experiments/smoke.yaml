@@ -1,0 +1,29 @@
+# Priority-0 smoke scenario: a tiny, fast, fully deterministic run used to
+# verify that config -> seeds -> IO -> provenance are wired correctly
+# (Milestone 1). Only keys that differ from configs/defaults/base.yaml are
+# listed here; everything else (community, acoustics, disturbance, platform
+# sub-configs) falls back to the base defaults.
+
+simulation:
+  duration_s: 3600
+  timestep_s: 1
+  master_seed: 20260726
+  replications: 3
+
+environment:
+  width_m: 40
+  height_m: 40
+  resolution_m: 10
+
+platforms:
+  static:
+    enabled: true
+  uav:
+    enabled: true
+  ugv:
+    enabled: true
+
+experiment:
+  priority: 0
+  budget_type: equal_time
+  output_dir: results/smoke

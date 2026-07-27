@@ -1,0 +1,54 @@
+# Default values for a `forest_acoustics` RunConfig.
+#
+# User-supplied experiment configs are deep-merged OVER this file (user
+# values win); any field omitted by the user falls back to the value here.
+# See forest_acoustics.config.loading.load_config for the merge semantics.
+#
+# Units follow the project-wide SI convention: every field name carries an
+# explicit unit suffix (seconds, meters, decibels, ...). See CLAUDE.md.
+
+simulation:
+  duration_s: 604800
+  timestep_s: 1
+  master_seed: 20260726
+  replications: 50
+
+environment:
+  map_type: synthetic
+  width_m: 2000
+  height_m: 2000
+  resolution_m: 10
+  traversability: medium
+  canopy:
+    mean_height_m: 25
+    std_height_m: 5
+
+community:
+  composition: balanced
+  species_config: null
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+
+disturbance:
+  enabled: true
+  behavioral_suppression: true
+  masking: true
+
+platforms:
+  static:
+    enabled: true
+    config: null
+  uav:
+    enabled: true
+    config: null
+  ugv:
+    enabled: true
+    config: null
+
+experiment:
+  priority: 1
+  budget_type: equal_cost
+  output_dir: results/priority1_equal_cost

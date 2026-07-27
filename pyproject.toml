@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forest-acoustics"
+version = "0.1.0"
+description = "Simulation framework for comparing static, UAV, and UGV forest acoustic-monitoring strategies."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "TODO(owner): choose and add a license. No license selected yet." }
+# TODO(owner): set authors/license
+authors = []
+dependencies = [
+    "numpy",
+    "pydantic>=2",
+    "pyyaml",
+    "pandas",
+    "pyarrow",
+    "click",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "pandas-stubs",
+    "types-PyYAML",
+]
+
+[project.scripts]
+forest-acoustics = "forest_acoustics.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+forest_acoustics = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+# Analysis target is 3.12 (minimum that parses numpy>=2.5 PEP 695 `type` stubs);
+# runtime still supports 3.11 since the source uses no 3.12-only syntax.
+python_version = "3.12"
+disallow_untyped_defs = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["numpy.*", "pandas.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

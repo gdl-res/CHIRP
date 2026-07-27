@@ -1,0 +1,37 @@
+# Milestone 2 end-to-end scenario: a small, fast static-station-only
+# reference survey. Only keys that differ from configs/defaults/base.yaml are
+# listed here; everything else falls back to the base defaults.
+
+simulation:
+  duration_s: 86400       # one day
+  timestep_s: 1
+  master_seed: 20260727
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+
+community:
+  composition: balanced
+  species_config: configs/species/default_guilds.yaml
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+
+platforms:
+  static:
+    enabled: true
+    config: configs/platforms/static_default.yaml
+  uav:
+    enabled: false
+  ugv:
+    enabled: false
+
+experiment:
+  priority: 1
+  budget_type: equal_time
+  output_dir: results/m2_static

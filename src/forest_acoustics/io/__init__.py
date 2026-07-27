@@ -13,6 +13,7 @@ from forest_acoustics.io.results import (
     read_parquet,
     write_aggregated_metrics,
     write_failures,
+    write_observations,
     write_replication_metrics,
     write_scenario_table,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "write_aggregated_metrics",
     "write_failures",
     "write_manifest",
+    "write_observations",
     "write_replication_metrics",
     "write_scenario_table",
     "write_software_environment",

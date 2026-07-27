@@ -1,0 +1,15 @@
+# Default microphone/sensor configuration shared across platforms.
+#
+# Schema: forest_acoustics.config.SensorCfg. Loaded via
+# SensorCfg.from_yaml(path), or inlined as a `sensor:` mapping inside a
+# platform config such as configs/platforms/static_default.yaml.
+
+id: default
+self_noise_db: 20.0
+sensitivity_db: 0.0
+passband_low_hz: 100.0
+passband_high_hz: 15000.0
+mounting_height_m: 1.5
+directivity: omni
+array_size: 1
+array_gain_db: 0.0

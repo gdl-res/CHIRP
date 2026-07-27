@@ -110,6 +110,40 @@ def write_aggregated_metrics(rows: list[dict], output_dir: str | Path) -> Path:
     return _write_parquet(frame, output_dir / "aggregated_metrics.parquet")
 
 
+#: Required columns for `observations.parquet` (see `write_observations`).
+#: Not part of `PROVENANCE_COLUMNS`: this table is occasion-level ecological
+#: observation data, not a scenario/replication-metric/failure row, so it
+#: does not carry the platform-comparison provenance fields (those live in
+#: `replication_metrics.parquet`, joinable via the run's `manifest.json`).
+_OBSERVATION_COLUMNS: list[str] = [
+    "species_id",
+    "site_id",
+    "occasion_index",
+    "occasion_time_s",
+    "detected",
+    "z_true",
+    "habitat_covariate",
+]
+
+
+def write_observations(rows: list[dict], output_dir: str | Path) -> Path:
+    """Write ``observations.parquet`` under ``output_dir``.
+
+    One row per ``(species, site, occasion)`` triple (aggregated, not
+    one-row-per-call; see
+    :func:`forest_acoustics.simulation.survey.build_observation_rows`).
+    Column order is :data:`_OBSERVATION_COLUMNS` followed by any additional
+    keys (e.g. a caller-added ``replication_id``) in sorted order. Rows are
+    sorted by ``(species_id, site_id, occasion_index)`` for deterministic
+    ordering.
+    """
+    output_dir = Path(output_dir)
+    frame = _rows_to_frame(
+        rows, _OBSERVATION_COLUMNS, sort_by=["species_id", "site_id", "occasion_index"]
+    )
+    return _write_parquet(frame, output_dir / "observations.parquet")
+
+
 def write_failures(rows: list[dict], output_dir: str | Path) -> Path:
     """Write ``failures.parquet`` under ``output_dir``.
 

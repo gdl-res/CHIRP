@@ -37,12 +37,16 @@ import json
 from pathlib import Path
 from statistics import mean
 
+import numpy as np
+
 from forest_acoustics.config import (
     RunConfig,
+    SpeciesConfig,
     dump_resolved_config,
     resolved_config_dict,
     validate_config,
 )
+from forest_acoustics.inference import estimate_occupancy_all
 from forest_acoustics.io import (
     create_output_tree,
     get_logger,
@@ -50,12 +54,19 @@ from forest_acoustics.io import (
     write_aggregated_metrics,
     write_failures,
     write_manifest,
+    write_observations,
     write_replication_metrics,
     write_scenario_table,
     write_software_environment,
 )
+from forest_acoustics.metrics import compute_ecological_metrics
 from forest_acoustics.simulation.seeds import SeedManager
 from forest_acoustics.simulation.state import RunState
+from forest_acoustics.simulation.survey import (
+    SurveyResult,
+    build_observation_rows,
+    run_static_survey,
+)
 
 #: Fixed platform iteration order. Significant for reproducibility of row
 #: ordering in intermediate (pre-sort) construction; the final on-disk row
@@ -69,6 +80,47 @@ _PLATFORM_ORDER: tuple[str, ...] = ("static", "uav", "ugv")
 #: that later milestones cannot mistake them for validated ecological or
 #: operational metrics.
 _STUB_METRIC_KEYS: tuple[str, ...] = ("mean_landscape", "stub_detection_rate", "stub_n_events")
+
+#: Vertical height (m above local ground) splitting "ground/understory" from
+#: "canopy" guilds for the canopy/ground detection-ratio and vertical-guild-bias
+#: metrics (math-model PDF eqs 130-131).
+_VERTICAL_SPLIT_M: float = 10.0
+
+#: Operational metric keys computed per replication by the Milestone-2
+#: static-survey path from the `SurveyResult.operational` tallies.
+_STATIC_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
+    "recording_time_s",
+    "sensor_hours",
+    "energy_wh",
+    "data_gb",
+    "n_sites",
+    "n_occasions",
+    "n_calls",
+    "n_detections",
+)
+
+#: Ecological metric keys returned by
+#: :func:`forest_acoustics.metrics.compute_ecological_metrics` and merged into
+#: each static-survey replication row. Occupancy estimates come from the
+#: single-season MacKenzie model in :mod:`forest_acoustics.inference.occupancy`.
+_STATIC_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = (
+    "observed_richness",
+    "true_richness",
+    "richness_recall",
+    "occupancy_rmse",
+    "rare_species_detection_probability",
+    "false_absence_rate",
+    "canopy_ground_detection_ratio",
+    "vertical_guild_bias",
+    "habitat_effect_bias",
+    "habitat_effect_sign_recovery",
+)
+
+#: All per-replication metric keys aggregated (per platform) for the
+#: Milestone-2 static-survey path.
+_STATIC_SURVEY_METRIC_KEYS: tuple[str, ...] = (
+    _STATIC_SURVEY_OPERATIONAL_KEYS + _STATIC_SURVEY_ECOLOGICAL_KEYS
+)
 
 
 def make_run_id(cfg: RunConfig) -> str:
@@ -153,15 +205,22 @@ def _aggregate_by_platform(
     *,
     scenario_id: str,
     budget_type_value: str,
+    metric_keys: tuple[str, ...] = _STUB_METRIC_KEYS,
+    platform_order: tuple[str, ...] = _PLATFORM_ORDER,
 ) -> list[dict[str, object]]:
-    """Mean-aggregate the stub numeric metrics across replications, per platform."""
+    """Mean-aggregate ``metric_keys`` across replications, per platform.
+
+    Shared by both the Milestone-1 stub path (default ``metric_keys``,
+    ``platform_order``) and the Milestone-2 static-survey path (which passes
+    :data:`_STATIC_SURVEY_METRIC_KEYS` and ``("static",)``).
+    """
     by_platform: dict[str, list[dict[str, object]]] = {}
     for row in replication_rows:
         platform = str(row["platform"])
         by_platform.setdefault(platform, []).append(row)
 
     aggregated_rows: list[dict[str, object]] = []
-    for platform in _PLATFORM_ORDER:
+    for platform in platform_order:
         rows = by_platform.get(platform)
         if not rows:
             continue
@@ -175,21 +234,163 @@ def _aggregate_by_platform(
             "simulator_version": simulator_version(),
             "status": "aggregated",
         }
-        for key in _STUB_METRIC_KEYS:
+        for key in metric_keys:
             aggregated_row[key] = mean(float(row[key]) for row in rows)  # type: ignore[arg-type]
         aggregated_rows.append(aggregated_row)
     return aggregated_rows
 
 
-def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path:
-    """Run the Milestone-1 trivial deterministic simulation.
+def _uses_static_survey(cfg: RunConfig) -> bool:
+    """Whether ``cfg`` is fully wired for the Milestone-2 static-survey path.
 
-    Validates ``cfg``, writes the standard provenance artifacts (resolved
-    config, software environment, manifest), draws a placeholder synthetic
-    landscape grid and stub per-(platform, replication) metrics from
-    :class:`SeedManager`-derived generators, and writes the standard result
-    tables (`replication_metrics`, `aggregated_metrics`, `scenario_table`,
-    `failures`).
+    ``True`` iff the static platform is enabled *and* both
+    ``community.species_config`` and ``platforms.static.config`` are set
+    (non-``None``) -- i.e. there is a species community and a static-station
+    network configuration to actually run. Otherwise `run_simulation` falls
+    back to the Milestone-1 stub path unchanged, so that
+    `configs/experiments/smoke.yaml` (which enables all three platforms but
+    sets neither config path) continues to behave exactly as before.
+    """
+    return (
+        cfg.platforms.static.enabled
+        and cfg.community.species_config is not None
+        and cfg.platforms.static.config is not None
+    )
+
+
+def _static_survey_replication_row(
+    *,
+    scenario_id: str,
+    replication_id: int,
+    child_seed_manager: SeedManager,
+    budget_type_value: str,
+    result: SurveyResult,
+    species: SpeciesConfig,
+) -> dict[str, object]:
+    """Build one replication-metrics row from a static-survey `SurveyResult`.
+
+    Operational tallies come from ``result.operational``. Ecological metrics
+    come from :func:`forest_acoustics.metrics.compute_ecological_metrics`,
+    which needs, in addition to the ``DetectionHistory``:
+
+    - estimated per-site occupancy ``psi_hat`` and the estimated habitat-effect
+      coefficient, obtained by fitting the single-season occupancy model
+      (:func:`forest_acoustics.inference.estimate_occupancy_all`) to the
+      observed detection history;
+    - the *true* per-site occupancy probabilities (``result.psi_true``) and the
+      *true* habitat coefficients + rarity flags, read from the generating
+      ``species`` config (the true generative parameters, not the realized
+      draws).
+
+    This is where imperfect detection is turned into the ecological error
+    signals (occupancy RMSE, vertical-guild bias, habitat-effect recovery)
+    that the platform comparison ultimately rests on.
+    """
+    dh = result.detection_history
+
+    estimates = estimate_occupancy_all(dh)
+    psi_hat_sj = np.stack([e.psi_hat for e in estimates])
+    estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
+    true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
+
+    ecological = compute_ecological_metrics(
+        dh,
+        psi_hat_sj,
+        result.psi_true,
+        estimated_habitat_coef,
+        true_habitat_coef,
+        rare_mask,
+        split_m=_VERTICAL_SPLIT_M,
+    )
+
+    row: dict[str, object] = {
+        "scenario_id": scenario_id,
+        "replication_id": replication_id,
+        "seed": child_seed_manager.replication_seed(),
+        "platform": "static",
+        "policy": "none",
+        "budget_type": budget_type_value,
+        "simulator_version": simulator_version(),
+        "status": "completed",
+        "recording_time_s": result.operational["recording_time_s"],
+        "sensor_hours": result.operational["sensor_hours"],
+        "energy_wh": result.operational["energy_wh"],
+        "data_gb": result.operational["data_gb"],
+        "n_sites": result.operational["n_sites"],
+        "n_occasions": result.operational["n_occasions"],
+        "n_calls": result.n_calls,
+        "n_detections": result.n_detections,
+    }
+    row.update(ecological)
+    return row
+
+
+def _run_static_survey_replications(
+    state: RunState,
+    seed_manager: SeedManager,
+    budget_type_value: str,
+) -> tuple[list[dict[str, object]], list[dict]]:
+    """Run the Milestone-2 static-survey pipeline for every replication.
+
+    Returns ``(replication_rows, observation_rows)``. ``observation_rows``
+    (occasion-level rows for `observations.parquet`, see
+    :func:`~forest_acoustics.simulation.survey.build_observation_rows`) are
+    taken from replication ``0`` only: writing every replication's
+    occasion-level table would multiply `observations.parquet`'s size by
+    ``replications`` for data that is otherwise fully summarized by
+    `replication_metrics.parquet`'s per-replication richness/operational
+    columns. This is a documented MVP choice, not a hidden truncation --
+    replication ``0`` is deterministic given the run's ``master_seed``, so
+    the emitted table is itself fully reproducible.
+    """
+    # The species/community config is a required input for the static-survey
+    # path (guaranteed non-None by `_uses_static_survey`); load it once and
+    # reuse across replications to source the true generative parameters
+    # (habitat coefficients, rarity) used by the ecological metrics.
+    assert state.config.community.species_config is not None
+    species = SpeciesConfig.from_yaml(state.config.community.species_config)
+
+    replication_rows: list[dict[str, object]] = []
+    observation_rows: list[dict] = []
+    for replication_id in range(state.config.simulation.replications):
+        child_seed_manager = seed_manager.replication(replication_id)
+        result = run_static_survey(state.config, child_seed_manager)
+        replication_rows.append(
+            _static_survey_replication_row(
+                scenario_id=state.scenario_id,
+                replication_id=replication_id,
+                child_seed_manager=child_seed_manager,
+                budget_type_value=budget_type_value,
+                result=result,
+                species=species,
+            )
+        )
+        if replication_id == 0:
+            observation_rows = build_observation_rows(result)
+    return replication_rows, observation_rows
+
+
+def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path:
+    """Run one `forest_acoustics` simulation and write the standard output tree.
+
+    Validates ``cfg`` and writes the standard provenance artifacts (resolved
+    config, software environment, manifest) unconditionally. The scientific
+    computation then dispatches on :func:`_uses_static_survey`:
+
+    - if the static platform is enabled with both a species-community
+      config and a static-station config set, runs the Milestone-2
+      static-survey pipeline (:func:`~forest_acoustics.simulation.survey.run_static_survey`)
+      once per replication, writing real operational and richness metrics
+      plus an occasion-level `observations.parquet` table;
+    - otherwise, falls back unchanged to the Milestone-1 stub path: a
+      placeholder synthetic landscape grid and stub per-(platform,
+      replication) metrics drawn from :class:`SeedManager`-derived
+      generators, with no `observations.parquet` written (there is no real
+      per-occasion observation data to report in the stub path).
+
+    Both paths write the standard result tables (`replication_metrics`,
+    `aggregated_metrics`, `scenario_table`, `failures`).
 
     Args:
         cfg: a fully resolved, already-validated-or-validatable
@@ -231,50 +432,87 @@ def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path
     write_software_environment(state.output_dir)
 
     seed_manager = SeedManager(state.config.simulation.master_seed)
-    nx, ny, mean_landscape = _build_landscape_grid(state.config, seed_manager)
     budget_type_value = state.config.experiment.budget_type.value
 
-    replication_rows: list[dict[str, object]] = []
-    for platform_index, platform in enumerate(_PLATFORM_ORDER):
-        if platform not in state.enabled_platforms:
-            continue
-        for replication_id in range(state.config.simulation.replications):
-            child_seed_manager = seed_manager.replication(replication_id)
-            replication_rows.append(
-                _stub_replication_row(
-                    scenario_id=state.scenario_id,
-                    platform=platform,
-                    platform_index=platform_index,
-                    replication_id=replication_id,
-                    child_seed_manager=child_seed_manager,
-                    mean_landscape=mean_landscape,
-                    budget_type_value=budget_type_value,
+    if _uses_static_survey(state.config):
+        replication_rows, observation_rows = _run_static_survey_replications(
+            state, seed_manager, budget_type_value
+        )
+        write_replication_metrics(replication_rows, state.output_dir)
+        write_observations(observation_rows, state.output_dir)
+
+        aggregated_rows = _aggregate_by_platform(
+            replication_rows,
+            scenario_id=state.scenario_id,
+            budget_type_value=budget_type_value,
+            metric_keys=_STATIC_SURVEY_METRIC_KEYS,
+            platform_order=("static",),
+        )
+        write_aggregated_metrics(aggregated_rows, state.output_dir)
+
+        env_cfg = state.config.environment
+        grid_nx = int(round(env_cfg.width_m / env_cfg.resolution_m))
+        grid_ny = int(round(env_cfg.height_m / env_cfg.resolution_m))
+        scenario_row: dict[str, object] = {
+            "scenario_id": state.scenario_id,
+            "replication_id": None,
+            "seed": None,
+            "platform": "static",
+            "policy": "none",
+            "budget_type": budget_type_value,
+            "simulator_version": simulator_version(),
+            "status": "completed",
+            "priority": state.config.experiment.priority,
+            "n_platforms": 1,
+            "replications": state.config.simulation.replications,
+            "grid_nx": grid_nx,
+            "grid_ny": grid_ny,
+        }
+        write_scenario_table([scenario_row], state.output_dir)
+    else:
+        nx, ny, mean_landscape = _build_landscape_grid(state.config, seed_manager)
+
+        replication_rows = []
+        for platform_index, platform in enumerate(_PLATFORM_ORDER):
+            if platform not in state.enabled_platforms:
+                continue
+            for replication_id in range(state.config.simulation.replications):
+                child_seed_manager = seed_manager.replication(replication_id)
+                replication_rows.append(
+                    _stub_replication_row(
+                        scenario_id=state.scenario_id,
+                        platform=platform,
+                        platform_index=platform_index,
+                        replication_id=replication_id,
+                        child_seed_manager=child_seed_manager,
+                        mean_landscape=mean_landscape,
+                        budget_type_value=budget_type_value,
+                    )
                 )
-            )
 
-    write_replication_metrics(replication_rows, state.output_dir)
+        write_replication_metrics(replication_rows, state.output_dir)
 
-    aggregated_rows = _aggregate_by_platform(
-        replication_rows, scenario_id=state.scenario_id, budget_type_value=budget_type_value
-    )
-    write_aggregated_metrics(aggregated_rows, state.output_dir)
+        aggregated_rows = _aggregate_by_platform(
+            replication_rows, scenario_id=state.scenario_id, budget_type_value=budget_type_value
+        )
+        write_aggregated_metrics(aggregated_rows, state.output_dir)
 
-    scenario_row: dict[str, object] = {
-        "scenario_id": state.scenario_id,
-        "replication_id": None,
-        "seed": None,
-        "platform": "all",
-        "policy": "none",
-        "budget_type": budget_type_value,
-        "simulator_version": simulator_version(),
-        "status": "completed",
-        "priority": state.config.experiment.priority,
-        "n_platforms": len(state.enabled_platforms),
-        "replications": state.config.simulation.replications,
-        "grid_nx": nx,
-        "grid_ny": ny,
-    }
-    write_scenario_table([scenario_row], state.output_dir)
+        scenario_row = {
+            "scenario_id": state.scenario_id,
+            "replication_id": None,
+            "seed": None,
+            "platform": "all",
+            "policy": "none",
+            "budget_type": budget_type_value,
+            "simulator_version": simulator_version(),
+            "status": "completed",
+            "priority": state.config.experiment.priority,
+            "n_platforms": len(state.enabled_platforms),
+            "replications": state.config.simulation.replications,
+            "grid_nx": nx,
+            "grid_ny": ny,
+        }
+        write_scenario_table([scenario_row], state.output_dir)
 
     write_failures([], state.output_dir)
 

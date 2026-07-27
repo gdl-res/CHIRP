@@ -1,0 +1,106 @@
+# Default four-guild community spanning vertical strata and calling rarity,
+# for Milestone-2 static-station reference scenarios.
+#
+# Schema: forest_acoustics.config.SpeciesConfig / GuildCfg. Loaded via
+# SpeciesConfig.from_yaml(path); referenced by community.species_config in a
+# RunConfig (see configs/experiments/m2_static.yaml).
+#
+# Units follow the project-wide SI convention (see CLAUDE.md): meters,
+# seconds, hertz, decibels.
+
+guilds:
+  - id: ground_frog
+    rare: false
+    occupancy:
+      intercept_logit: 1.0    # psi ~ 0.73 at habitat_covariate = 0
+      habitat_coef: 0.5
+    vertical:
+      z_min_m: 0.0
+      z_max_m: 1.0
+      mean_m: 0.2
+      sd_m: 0.15
+    calling:
+      base_rate_per_hour: 20.0
+      diel: gaussian
+      diel_peak_hour: 21.0    # dusk/night chorusing
+      diel_width_hour: 3.0
+    source:
+      level_db_mean: 85.0
+      level_db_sd: 3.0
+      center_frequency_hz: 2000.0
+      center_frequency_sd_hz: 150.0
+      bandwidth_hz: 500.0
+      duration_s_mean: 0.3
+      duration_s_sd: 0.1
+
+  - id: understory_bird
+    rare: false
+    occupancy:
+      intercept_logit: 0.8
+      habitat_coef: 0.3
+    vertical:
+      z_min_m: 0.5
+      z_max_m: 8.0
+      mean_m: 3.0
+      sd_m: 1.5
+    calling:
+      base_rate_per_hour: 12.0
+      diel: gaussian
+      diel_peak_hour: 6.0     # dawn chorus
+      diel_width_hour: 2.0
+    source:
+      level_db_mean: 90.0
+      level_db_sd: 4.0
+      center_frequency_hz: 4000.0
+      center_frequency_sd_hz: 300.0
+      bandwidth_hz: 1500.0
+      duration_s_mean: 0.5
+      duration_s_sd: 0.15
+
+  - id: canopy_bird
+    rare: false
+    occupancy:
+      intercept_logit: 0.5
+      habitat_coef: -0.2
+    vertical:
+      z_min_m: 10.0
+      z_max_m: 30.0
+      mean_m: 22.0
+      sd_m: 3.0
+    calling:
+      base_rate_per_hour: 8.0
+      diel: gaussian
+      diel_peak_hour: 6.5
+      diel_width_hour: 2.5
+    source:
+      level_db_mean: 95.0
+      level_db_sd: 4.0
+      center_frequency_hz: 6000.0
+      center_frequency_sd_hz: 400.0
+      bandwidth_hz: 2000.0
+      duration_s_mean: 0.8
+      duration_s_sd: 0.2
+
+  - id: rare_canopy
+    rare: true
+    occupancy:
+      intercept_logit: -2.5   # psi ~ 0.076 at habitat_covariate = 0: rare
+      habitat_coef: 0.1
+    vertical:
+      z_min_m: 15.0
+      z_max_m: 30.0
+      mean_m: 25.0
+      sd_m: 2.0
+    calling:
+      base_rate_per_hour: 2.0
+      diel: uniform
+      diel_peak_hour: 6.0
+      diel_width_hour: 3.0
+    source:
+      level_db_mean: 100.0
+      level_db_sd: 5.0
+      center_frequency_hz: 5500.0
+      center_frequency_sd_hz: 300.0
+      bandwidth_hz: 1800.0
+      duration_s_mean: 1.0
+      duration_s_sd: 0.25

@@ -7,7 +7,8 @@ configuration.
 
 ## Seed derivation model
 
-All randomness in the Milestone 1 engine flows through
+All randomness in the engine — both the Milestone-1 stub path and the
+Milestone-2 static-survey path — flows through
 `forest_acoustics.simulation.seeds.SeedManager`, built on
 `numpy.random.SeedSequence`. Nothing in the codebase draws from
 `numpy.random`'s global state or the standard-library `random` module.
@@ -31,12 +32,34 @@ calling `SeedManager.generator(name)` twice — in any order, from any number
 of other calls in between — always returns a generator that reproduces the
 identical draw sequence.
 
-Only two streams are actually consumed by the Milestone 1 engine today:
-`"landscape"` (to build the placeholder landscape grid) and `"calls"` /
-`"sensor"` (to build the stub per-replication metrics). The remaining
-streams (`occurrence`, `movement`, `propagation`, `classifier`, `routing`)
-exist in the API now so that later milestones can adopt them without
-changing the stream-derivation contract or colliding with each other.
+Only two streams are consumed by the Milestone-1 stub engine path (still
+used for configs like `configs/experiments/smoke.yaml` that do not set
+`community.species_config`/`platforms.static.config`): `"landscape"` (to
+build the placeholder landscape grid) and `"calls"` / `"sensor"` (to build
+the stub per-replication metrics).
+
+The Milestone-2 static-survey path
+(`forest_acoustics.simulation.survey.run_static_survey`) consumes five of
+the eight streams, each exactly once per replication, threaded through a
+fixed sequence of consumers so that two runs with an identical config and
+`master_seed` are bit-for-bit reproducible:
+
+| Stream | Consumer(s), in order | Notes |
+|---|---|---|
+| `"landscape"` | `environment.build_environment` (canopy height, then canopy cover) | skipped if the caller passes an already-built `Environment` |
+| `"routing"` | `platforms.static.StaticNetwork.build` (station placement) | static siting has no dedicated stream of its own; reusing `"routing"` is a documented MVP choice (station siting is the static-platform analogue of a route-selection policy) |
+| `"occurrence"` | `ecology.assign_occupancy`, then `ecology.place_sources` | **one** generator instance obtained via a single `sm.generator("occurrence")` call and passed to both consumers in sequence — calling `sm.generator("occurrence")` twice would return a second generator replaying the identical draw sequence, silently correlating the two stages, so `run_static_survey` deliberately avoids that |
+| `"calls"` | `ecology.generate_calls` | draws call counts, emission times, and per-call source attributes |
+| `"sensor"` | `acoustics.observe_calls`, once per (occasion, site) pair with eligible calls, in occasion-major/site-minor order | one shared generator instance threaded through every call so the (occasion, site) iteration order fixes the draw sequence |
+
+The remaining streams (`movement`, `propagation`, `classifier`) are not yet
+consumed by any implemented module; they exist in the API so later
+milestones can adopt them without changing the stream-derivation contract
+or colliding with each other. Note that `"propagation"` is reserved for a
+future dedicated stream even though propagation-level stochastic variation
+in `observe_calls` currently draws from the shared `"sensor"` generator
+(documented in `forest_acoustics.simulation.survey`'s module docstring) —
+this is a deliberate Milestone-2 simplification, not an oversight.
 
 ### Replications
 
@@ -78,15 +101,18 @@ standard tree under its output directory (default:
 ├── aggregated_metrics.parquet
 ├── scenario_table.parquet
 ├── failures.parquet
+├── observations.parquet    # Milestone-2 static-survey runs only
 ├── logs/
 ├── checkpoints/
 └── figures/
 ```
 
-`logs/`, `checkpoints/`, and `figures/` are created empty at Milestone 1
+`logs/`, `checkpoints/`, and `figures/` are created empty
 (`forest_acoustics.io.results.create_output_tree`); nothing is written into
-them yet — no persistent log file, checkpoint, or figure is produced by the
-current engine.
+them yet — no persistent log file, checkpoint, or figure is produced by
+either engine path. `observations.parquet` is written only by the
+Milestone-2 static-survey path (see below); it is absent for runs that take
+the Milestone-1 stub path.
 
 ### `manifest.json`
 
@@ -120,7 +146,7 @@ platform string, the `forest_acoustics` version, and the installed version
 of each of `numpy`, `pandas`, `pyarrow`, `pydantic`, `pyyaml`, `click` (a
 package that is not installed is silently omitted rather than raising).
 
-### The four parquet tables
+### The parquet tables
 
 Written by `forest_acoustics.io.results`. Every row in
 `replication_metrics`, `scenario_table`, and `aggregated_metrics` (and any
@@ -139,24 +165,63 @@ are sorted by `scenario_id`. This column/row-ordering discipline, not
 incidental pandas/pyarrow default behavior, is what makes repeated writes
 of the same logical rows produce byte-identical parquet files.
 
-- **`replication_metrics.parquet`** — one row per `(platform, replication)`
-  for every enabled platform. At Milestone 1 the metric columns are the
-  stub placeholders `mean_landscape`, `stub_detection_rate`,
-  `stub_n_events` (see `docs/architecture.md` for why these are explicitly
-  non-scientific).
-- **`aggregated_metrics.parquet`** — one row per enabled platform, with the
-  same stub metric columns mean-aggregated across that platform's
-  replications. `replication_id` and `seed` are `null` on these rows
-  (they summarize an entire platform, not one replication).
-- **`scenario_table.parquet`** — one row summarizing the whole run:
-  `platform="all"`, plus `priority`, `n_platforms`, `replications`,
-  `grid_nx`, `grid_ny` (the placeholder landscape grid's cell dimensions).
+- **`replication_metrics.parquet`** — one row per `(platform, replication)`.
+  On the Milestone-1 stub path (one row per enabled platform per
+  replication), the metric columns are the stub placeholders
+  `mean_landscape`, `stub_detection_rate`, `stub_n_events` (see
+  `docs/architecture.md` for why these are explicitly non-scientific). On
+  the Milestone-2 static-survey path (`platform="static"` only), the metric
+  columns are real: the operational tallies from `SurveyResult.operational`
+  (`recording_time_s`, `sensor_hours`, `energy_wh`, `data_gb`, `n_sites`,
+  `n_occasions`, `n_calls`, `n_detections`) plus the ecological metrics from
+  `forest_acoustics.metrics.compute_ecological_metrics` (`observed_richness`,
+  `true_richness`, `richness_recall`, `occupancy_rmse`,
+  `rare_species_detection_probability`, `false_absence_rate`,
+  `canopy_ground_detection_ratio`, `vertical_guild_bias`,
+  `habitat_effect_bias`, `habitat_effect_sign_recovery`).
+- **`aggregated_metrics.parquet`** — one row per platform (`("static",)` on
+  the static-survey path, or every enabled platform on the stub path), with
+  the same metric columns mean-aggregated across that platform's
+  replications. `replication_id` and `seed` are `null` on these rows (they
+  summarize an entire platform, not one replication).
+- **`scenario_table.parquet`** — one row summarizing the whole run. On the
+  stub path: `platform="all"`, plus `priority`, `n_platforms`,
+  `replications`, `grid_nx`, `grid_ny` (the placeholder landscape grid's
+  cell dimensions). On the static-survey path: `platform="static"`,
+  `n_platforms=1`, plus the same `priority`/`replications`/`grid_nx`/`grid_ny`
+  fields (grid dimensions here come from the real `Environment` grid).
+- **`observations.parquet`** — written only by the static-survey path, by
+  `forest_acoustics.io.results.write_observations`. One row per
+  `(species_id, site_id, occasion_index)` triple (aggregated, not one row
+  per raw call event — bounded by `S * J * K`, not the number of calls) with
+  columns `species_id`, `site_id`, `occasion_index`, `occasion_time_s`,
+  `detected`, `z_true`, `habitat_covariate`. It does **not** carry
+  `PROVENANCE_COLUMNS` (it is occasion-level ecological observation data,
+  not a scenario/replication-metric/failure row; join it to
+  `replication_metrics.parquet`/`manifest.json` via the run's output
+  directory if platform-comparison provenance is needed). **Only
+  replication 0's rows are written**, even when `simulation.replications >
+  1` — see "Observations are from replication 0 only" below.
 - **`failures.parquet`** — always written, even when empty, with
   `PROVENANCE_COLUMNS` plus an `error` column, so downstream aggregation
   code can rely on the schema being present regardless of whether any run
-  failed. The Milestone 1 engine currently never populates this table
-  (there is no failure-handling logic yet beyond config validation, which
-  raises before any output tree is written).
+  failed. Neither engine path currently populates this table (there is no
+  failure-handling logic yet beyond config validation, which raises before
+  any output tree is written).
+
+### Observations are from replication 0 only
+
+`_run_static_survey_replications` (`forest_acoustics.simulation.engine`)
+calls `build_observation_rows` only when `replication_id == 0`, and writes
+exactly those rows to `observations.parquet` regardless of how many
+replications the run has. This is a documented Milestone-2 choice, not a
+silent truncation: writing every replication's occasion-level table would
+multiply `observations.parquet`'s size by `replications`, for data that
+`replication_metrics.parquet`'s per-replication columns already summarize.
+Replication 0 is itself fully deterministic given the run's `master_seed`
+(it is `seed_manager.replication(0)`), so `observations.parquet` is
+reproducible like every other artifact here — it just does not represent
+every replication.
 
 ### Run identifier
 
@@ -178,14 +243,20 @@ configuration (including `master_seed`), and repeated invocations of
 
 - **Byte-identical**: `replication_metrics.parquet`, `aggregated_metrics.parquet`
   content (all draws come only from `SeedManager`-derived generators; column
-  and row order are deterministically constructed as described above).
+  and row order are deterministically constructed as described above). This
+  holds equally for the Milestone-1 stub path and the Milestone-2
+  static-survey path.
+- **Byte-identical**: `observations.parquet` (static-survey path only) —
+  replication 0's draws are a pure function of `master_seed` and the
+  resolved config, and row order is fixed (species outer, then site, then
+  occasion; see `build_observation_rows`).
 - **Byte-identical**: `resolved_config.yaml` (pure function of the resolved
   config).
 - **Stable but not necessarily row-order-comparable without sorting**:
   `scenario_table.parquet` and `failures.parquet` follow the same
   column-ordering discipline; `scenario_table` in particular is
-  deterministic content-wise since Milestone 1 always produces exactly one
-  scenario row.
+  deterministic content-wise since it always produces exactly one scenario
+  row.
 - **Not byte-stable**: `manifest.json`, solely because of its `created_utc`
   timestamp. Every other field in the manifest (`run_id`, `master_seed`,
   `simulator_version`, `status`, `config`) is deterministic.
@@ -209,6 +280,22 @@ resulting tables after sorting by `["platform", "replication_id"]`:
 
 Both also assert that `make_run_id` is stable across repeated loads of the
 same config file.
+
+## Implementation note: lazy `engine`/`survey` exports
+
+`forest_acoustics.simulation.__init__` imports the lightweight `records`,
+`seeds`, and `state` submodules eagerly, but exposes `run_simulation`,
+`make_run_id`, `SurveyResult`, `run_static_survey`, and
+`build_observation_rows` **lazily**, via a module-level `__getattr__`
+(PEP 562). This is purely an internal fix for a module-import cycle
+(`forest_acoustics.acoustics` imports `forest_acoustics.simulation.records`,
+and `forest_acoustics.simulation.engine`/`survey` import
+`forest_acoustics.acoustics`; importing `engine`/`survey` eagerly from
+`simulation.__init__` would make that circular whenever `acoustics` is the
+first module a process imports) — it does not change reproducibility
+behavior or the public API: `from forest_acoustics.simulation import
+run_simulation` (and the other lazily-exported names) still works
+identically to a normal eager import.
 
 ## Reproducing a run from saved output
 

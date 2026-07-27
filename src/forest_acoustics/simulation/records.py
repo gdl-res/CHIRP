@@ -1,0 +1,363 @@
+"""Shared domain-record dataclasses for the Milestone 2 static-station pipeline.
+
+These are plain data containers (no simulation logic) shared as contracts
+between the ecological-source, acoustics, sensor, and inference modules:
+
+- :class:`SourcePopulation` -- per-caller (per-individual/territory) records
+  produced by the occupancy/abundance/vertical-distribution models.
+- :class:`CallSet` -- per-call-event records produced by the calling process,
+  aligned one row per emitted call.
+- :class:`DetectionResult` -- per-call acoustic-detection outcomes, aligned
+  1:1 with a :class:`CallSet`.
+- :class:`StationLayout` -- static-station site placements.
+- :class:`DetectionHistory` -- the aggregated species x site x occasion
+  detection array consumed by the ecological-inference layer.
+
+All arrays are plain :mod:`numpy` arrays. Unit suffixes on field names follow
+the project-wide SI convention (see ``CLAUDE.md``): ``_s`` seconds, ``_m``
+meters, ``_hz`` hertz, ``_db`` decibels.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+
+def _check_equal_length(lengths: dict[str, int]) -> None:
+    """Raise ``ValueError`` if not all `lengths.values()` are equal."""
+    values = list(lengths.values())
+    if values and any(v != values[0] for v in values):
+        raise ValueError(f"array length mismatch across fields: {lengths}")
+
+
+@dataclass
+class CallSet:
+    """A batch of individual call (acoustic-event) records.
+
+    Every field except ``species_ids`` is a 1-D :class:`numpy.ndarray` of
+    length ``N`` (the number of calls); index ``i`` across all arrays refers
+    to the same call.
+
+    Attributes
+    ----------
+    species_index:
+        Integer index into ``species_ids`` identifying each call's guild.
+    source_id:
+        Integer identifier of the emitting source (caller/individual).
+    t_s:
+        Emission time, seconds since the start of the simulation.
+    x_m, y_m, z_m:
+        Emission position; ``z_m`` is height above local ground.
+    level_db:
+        Source level of the call.
+    center_frequency_hz:
+        Center frequency of the call.
+    bandwidth_hz:
+        Call bandwidth.
+    duration_s:
+        Call duration.
+    species_ids:
+        Ordered list of guild identifiers; ``species_index`` values index
+        into this list.
+    """
+
+    species_index: np.ndarray
+    source_id: np.ndarray
+    t_s: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    z_m: np.ndarray
+    level_db: np.ndarray
+    center_frequency_hz: np.ndarray
+    bandwidth_hz: np.ndarray
+    duration_s: np.ndarray
+    species_ids: list[str]
+
+    def __post_init__(self) -> None:
+        _check_equal_length(
+            {
+                "species_index": len(self.species_index),
+                "source_id": len(self.source_id),
+                "t_s": len(self.t_s),
+                "x_m": len(self.x_m),
+                "y_m": len(self.y_m),
+                "z_m": len(self.z_m),
+                "level_db": len(self.level_db),
+                "center_frequency_hz": len(self.center_frequency_hz),
+                "bandwidth_hz": len(self.bandwidth_hz),
+                "duration_s": len(self.duration_s),
+            }
+        )
+
+    def __len__(self) -> int:
+        return len(self.t_s)
+
+    @property
+    def n_calls(self) -> int:
+        """Number of call events in this set."""
+        return len(self)
+
+    @classmethod
+    def empty(cls, species_ids: list[str]) -> CallSet:
+        """Construct a zero-length :class:`CallSet` for the given guild list."""
+        empty_int = np.empty(0, dtype=np.int64)
+        empty_float = np.empty(0, dtype=np.float64)
+        return cls(
+            species_index=empty_int,
+            source_id=empty_int.copy(),
+            t_s=empty_float,
+            x_m=empty_float.copy(),
+            y_m=empty_float.copy(),
+            z_m=empty_float.copy(),
+            level_db=empty_float.copy(),
+            center_frequency_hz=empty_float.copy(),
+            bandwidth_hz=empty_float.copy(),
+            duration_s=empty_float.copy(),
+            species_ids=list(species_ids),
+        )
+
+    def select(self, mask: np.ndarray) -> CallSet:
+        """Return a new :class:`CallSet` containing only rows where `mask` is True.
+
+        `mask` may be a boolean array of length ``len(self)`` or an integer
+        index array, matching :mod:`numpy` fancy-indexing semantics.
+        """
+        return CallSet(
+            species_index=self.species_index[mask],
+            source_id=self.source_id[mask],
+            t_s=self.t_s[mask],
+            x_m=self.x_m[mask],
+            y_m=self.y_m[mask],
+            z_m=self.z_m[mask],
+            level_db=self.level_db[mask],
+            center_frequency_hz=self.center_frequency_hz[mask],
+            bandwidth_hz=self.bandwidth_hz[mask],
+            duration_s=self.duration_s[mask],
+            species_ids=self.species_ids,
+        )
+
+
+@dataclass
+class SourcePopulation:
+    """A batch of per-caller (per-individual/territory) source records.
+
+    One row per latent source (e.g. a territorial individual), as opposed to
+    :class:`CallSet` which has one row per emitted call. All array fields
+    have equal length ``N`` (the number of sources).
+
+    Attributes
+    ----------
+    species_index:
+        Integer index into ``species_ids`` identifying each source's guild.
+    source_id:
+        Unique integer identifier for each source.
+    site_id:
+        Integer identifier of the site/cell each source is associated with.
+    x_m, y_m, z_m:
+        Source position; ``z_m`` is height above local ground.
+    species_ids:
+        Ordered list of guild identifiers.
+    """
+
+    species_index: np.ndarray
+    source_id: np.ndarray
+    site_id: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    z_m: np.ndarray
+    species_ids: list[str]
+
+    def __post_init__(self) -> None:
+        _check_equal_length(
+            {
+                "species_index": len(self.species_index),
+                "source_id": len(self.source_id),
+                "site_id": len(self.site_id),
+                "x_m": len(self.x_m),
+                "y_m": len(self.y_m),
+                "z_m": len(self.z_m),
+            }
+        )
+
+    def __len__(self) -> int:
+        return len(self.source_id)
+
+
+@dataclass
+class DetectionResult:
+    """Per-call acoustic-detection outcomes, aligned 1:1 with a :class:`CallSet`.
+
+    Every field is a 1-D array of length ``N``, where row ``i`` corresponds
+    to row ``i`` of the :class:`CallSet` this result was computed from.
+
+    Attributes
+    ----------
+    received_level_db:
+        Received sound level at the sensor.
+    noise_db:
+        Total noise level at the sensor (ambient + platform self-noise,
+        combined as acoustic power, not summed in dB).
+    snr_db:
+        ``received_level_db - noise_db``.
+    p_detect:
+        Probability of detection given ``snr_db`` (and call properties).
+    detected:
+        Boolean realization of a detection draw from ``p_detect``.
+    """
+
+    received_level_db: np.ndarray
+    noise_db: np.ndarray
+    snr_db: np.ndarray
+    p_detect: np.ndarray
+    detected: np.ndarray
+
+    def __post_init__(self) -> None:
+        _check_equal_length(
+            {
+                "received_level_db": len(self.received_level_db),
+                "noise_db": len(self.noise_db),
+                "snr_db": len(self.snr_db),
+                "p_detect": len(self.p_detect),
+                "detected": len(self.detected),
+            }
+        )
+
+    def __len__(self) -> int:
+        return len(self.detected)
+
+
+@dataclass
+class StationLayout:
+    """Static-station site placements.
+
+    Attributes
+    ----------
+    site_id:
+        Integer identifier for each site.
+    x_m, y_m:
+        Ground-plane site position.
+    z_m:
+        Sensor mounting height above local ground at the site.
+    habitat_covariate:
+        Per-site scalar habitat covariate used by the occupancy model.
+    """
+
+    site_id: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    z_m: np.ndarray
+    habitat_covariate: np.ndarray
+
+    def __post_init__(self) -> None:
+        _check_equal_length(
+            {
+                "site_id": len(self.site_id),
+                "x_m": len(self.x_m),
+                "y_m": len(self.y_m),
+                "z_m": len(self.z_m),
+                "habitat_covariate": len(self.habitat_covariate),
+            }
+        )
+
+    def __len__(self) -> int:
+        return len(self.site_id)
+
+    @property
+    def n_sites(self) -> int:
+        """Number of sites in this layout."""
+        return len(self)
+
+
+@dataclass
+class DetectionHistory:
+    """Aggregated species x site x occasion detection array.
+
+    This is the standard input to occupancy-model-style ecological
+    inference: a binary/count detection array plus the covariates needed to
+    interpret it.
+
+    Attributes
+    ----------
+    y:
+        Detection array of shape ``(S, J, K)`` -- species (or guild) x site x
+        sampling occasion. Values are typically 0/1 but an integer count is
+        also accepted.
+    species_ids:
+        Ordered guild identifiers; length ``S``.
+    site_id:
+        Integer site identifiers; shape ``(J,)``.
+    occasion_time_s:
+        Nominal occasion start time, seconds since simulation start; shape
+        ``(K,)``.
+    z_true:
+        True latent occupancy state, shape ``(S, J)``, used for verification
+        and occupancy-error metrics (not available to inference algorithms
+        operating on real data, but tracked here since this is a simulator).
+    site_habitat_covariate:
+        Per-site habitat covariate, shape ``(J,)``.
+    guild_vertical_mean_m:
+        Per-guild mean source height above ground, shape ``(S,)``, used for
+        vertical-guild-bias metrics.
+    """
+
+    y: np.ndarray
+    species_ids: list[str]
+    site_id: np.ndarray
+    occasion_time_s: np.ndarray
+    z_true: np.ndarray
+    site_habitat_covariate: np.ndarray
+    guild_vertical_mean_m: np.ndarray
+
+    def __post_init__(self) -> None:
+        if self.y.ndim != 3:
+            raise ValueError(f"y must have shape (S, J, K), got ndim={self.y.ndim}")
+        s, j, k = self.y.shape
+
+        if len(self.species_ids) != s:
+            raise ValueError(
+                f"len(species_ids) ({len(self.species_ids)}) must equal y.shape[0] ({s})"
+            )
+        if self.site_id.shape != (j,):
+            raise ValueError(f"site_id must have shape ({j},), got {self.site_id.shape}")
+        if self.occasion_time_s.shape != (k,):
+            raise ValueError(
+                f"occasion_time_s must have shape ({k},), got {self.occasion_time_s.shape}"
+            )
+        if self.z_true.shape != (s, j):
+            raise ValueError(f"z_true must have shape ({s}, {j}), got {self.z_true.shape}")
+        if self.site_habitat_covariate.shape != (j,):
+            raise ValueError(
+                "site_habitat_covariate must have shape "
+                f"({j},), got {self.site_habitat_covariate.shape}"
+            )
+        if self.guild_vertical_mean_m.shape != (s,):
+            raise ValueError(
+                f"guild_vertical_mean_m must have shape ({s},), got "
+                f"{self.guild_vertical_mean_m.shape}"
+            )
+
+    @property
+    def n_species(self) -> int:
+        """Number of species/guilds (``S``)."""
+        return self.y.shape[0]
+
+    @property
+    def n_sites(self) -> int:
+        """Number of sites (``J``)."""
+        return self.y.shape[1]
+
+    @property
+    def n_occasions(self) -> int:
+        """Number of sampling occasions (``K``)."""
+        return self.y.shape[2]
+
+
+__all__ = [
+    "CallSet",
+    "DetectionHistory",
+    "DetectionResult",
+    "SourcePopulation",
+    "StationLayout",
+]

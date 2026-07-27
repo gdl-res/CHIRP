@@ -72,3 +72,13 @@ def validate_config(cfg: RunConfig) -> None:
     platforms = cfg.platforms
     if not (platforms.static.enabled or platforms.uav.enabled or platforms.ugv.enabled):
         raise ConfigError("at least one platform (static, uav, ugv) must be enabled")
+
+    # NOTE: Milestone 1's `configs/defaults/base.yaml` ships `platforms.static`
+    # (and uav/ugv) as `enabled: true` with `config: null`, and existing M1
+    # tests load that default verbatim and assert it validates successfully.
+    # A hard "static enabled => config must be set" cross-check would break
+    # that already-passing M1 behavior, so it is intentionally NOT enforced
+    # here. Milestone-2 scenario configs (e.g. configs/experiments/m2_static.yaml)
+    # instead set `platforms.static.config` explicitly by convention, and
+    # `StaticStationCfg.from_yaml` will raise if that path is missing/invalid
+    # when a downstream module actually resolves it.

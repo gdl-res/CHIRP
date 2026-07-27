@@ -1,13 +1,78 @@
-"""Discrete-event simulation engine, state, and checkpointing."""
+"""Discrete-event simulation engine, state, and checkpointing.
 
-from forest_acoustics.simulation.engine import make_run_id, run_simulation
+Import-cycle note
+-----------------
+The lightweight data/support modules (``records``, ``seeds``, ``state``) are
+imported eagerly. The heavier ``engine`` and ``survey`` modules are exposed
+*lazily* via :pep:`562` ``__getattr__`` because they import the
+:mod:`forest_acoustics.acoustics` package, which in turn imports
+:mod:`forest_acoustics.simulation.records` -- importing that submodule runs this
+package's ``__init__``. Importing ``engine``/``survey`` eagerly here would
+therefore create a circular import whenever ``acoustics`` is the first module
+imported in a process. Deferring them keeps ``simulation.records`` cheaply
+importable by ``acoustics``/``inference``/``metrics`` while still allowing
+``from forest_acoustics.simulation import run_simulation`` to work.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import TYPE_CHECKING, Any
+
+from forest_acoustics.simulation.records import (
+    CallSet,
+    DetectionHistory,
+    DetectionResult,
+    SourcePopulation,
+    StationLayout,
+)
 from forest_acoustics.simulation.seeds import STREAM_NAMES, SeedManager
 from forest_acoustics.simulation.state import RunState
 
+if TYPE_CHECKING:
+    from forest_acoustics.simulation.engine import make_run_id, run_simulation
+    from forest_acoustics.simulation.survey import (
+        SurveyResult,
+        build_observation_rows,
+        run_static_survey,
+    )
+
+#: Names provided lazily to break the ``simulation`` <-> ``acoustics`` import
+#: cycle (see module docstring). Maps attribute name -> defining module.
+_LAZY_EXPORTS: dict[str, str] = {
+    "make_run_id": "forest_acoustics.simulation.engine",
+    "run_simulation": "forest_acoustics.simulation.engine",
+    "SurveyResult": "forest_acoustics.simulation.survey",
+    "build_observation_rows": "forest_acoustics.simulation.survey",
+    "run_static_survey": "forest_acoustics.simulation.survey",
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Lazily resolve ``engine``/``survey`` exports on first access (PEP 562)."""
+    module_path = _LAZY_EXPORTS.get(name)
+    if module_path is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module = importlib.import_module(module_path)
+    return getattr(module, name)
+
+
+def __dir__() -> list[str]:
+    return sorted(__all__)
+
+
 __all__ = [
     "STREAM_NAMES",
+    "CallSet",
+    "DetectionHistory",
+    "DetectionResult",
     "RunState",
     "SeedManager",
+    "SourcePopulation",
+    "StationLayout",
+    "SurveyResult",
+    "build_observation_rows",
     "make_run_id",
     "run_simulation",
+    "run_static_survey",
 ]

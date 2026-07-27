@@ -1,0 +1,31 @@
+# Default static-station network configuration (Milestone 2 reference
+# platform): a modest grid of continuously-recording stations.
+#
+# Schema: forest_acoustics.config.StaticStationCfg. Loaded via
+# StaticStationCfg.from_yaml(path); referenced by platforms.static.config in
+# a RunConfig (see configs/experiments/m2_static.yaml).
+
+n_stations: 16
+placement: grid
+recording: continuous
+duty_cycle: 1.0
+occasions: 6
+occasion_length_s: 3600.0
+deploy_disturbance_db: 0.0
+budget_matched: false
+
+sensor:
+  id: static_default
+  self_noise_db: 20.0
+  sensitivity_db: 0.0
+  passband_low_hz: 100.0
+  passband_high_hz: 15000.0
+  mounting_height_m: 1.5
+  directivity: omni
+  array_size: 1
+  array_gain_db: 0.0
+
+battery_wh: 200.0
+storage_gb: 128.0
+record_power_w: 0.5
+data_rate_mb_s: 0.05

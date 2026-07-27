@@ -2,8 +2,15 @@
 
 `forest_acoustics` runs are configured entirely through YAML files validated
 against a pydantic v2 schema (`forest_acoustics.config.models.RunConfig`).
-This document describes the current (Milestone 1) schema, its defaults, the
-merge and validation rules, and the unit-suffix convention used throughout.
+This document describes the current schema (through Milestone 2), its
+defaults, the merge and validation rules, and the unit-suffix convention
+used throughout.
+
+Milestone 2 adds three *standalone* schemas — species/guild community,
+sensor, and static-station — that are not nested inside `RunConfig` but
+referenced from it by file path (`community.species_config`,
+`platforms.static.config`) and loaded independently via a `from_yaml`
+classmethod on each model. See "Milestone-2 standalone schemas" below.
 
 ## Unit-suffix convention
 
@@ -91,7 +98,11 @@ module, not yet implemented).
 | Field | Type | Default | Constraint |
 |---|---|---|---|
 | `composition` | str | `balanced` | — |
-| `species_config` | str \| null | `null` | optional path to a species/guild config (not yet consumed by any implemented module) |
+| `species_config` | str \| null | `null` | optional path to a `SpeciesConfig` YAML file (see below) |
+
+`species_config` must be set (together with `platforms.static.config`) for
+`run_simulation` to take the Milestone-2 static-survey path instead of the
+Milestone-1 stub path; see `docs/architecture.md`'s "Engine dispatch".
 
 ### `acoustics` (`AcousticsCfg`)
 
@@ -100,9 +111,32 @@ module, not yet implemented).
 | `propagation_model` | str | `band_attenuation` | — |
 | `stochastic_sd_db` | float | `2` | `>= 0` |
 | `ambient_noise_model` | str | `diel_habitat` | — |
+| `spreading_exponent_db` | float | `20.0` | — (dB per decade of distance; `20.0` = spherical, `10.0` = cylindrical) |
+| `air_absorption_db_per_m` | float | `0.0` | `>= 0` |
+| `veg_attenuation_db_per_m` | float | `0.0` | `>= 0` |
+| `detection_beta0` | float | `-5.0` | logistic detection-model intercept |
+| `detection_beta1` | float | `0.5` | logistic detection-model SNR slope |
+| `ambient_noise` | `AmbientNoiseCfg` \| null | `null` | optional structured ambient-noise parameters (see below) |
 
-Both model-name fields are free-form strings; no propagation or noise model
-is implemented yet (see `docs/architecture.md`).
+`propagation_model` and `ambient_noise_model` remain free-form,
+uninterpreted strings — the Milestone-2 propagation/detection model
+(`forest_acoustics.acoustics`) is a fixed pipeline (see
+`docs/architecture.md`), not yet dispatched on these string values. The
+`spreading_exponent_db` onward fields all carry defaults so that
+Milestone-1-era configs that omit them continue to load unchanged.
+
+#### `acoustics.ambient_noise` (`AmbientNoiseCfg`)
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `base_db` | float | *(required if block present)* | — |
+| `diel_amplitude_db` | float | `0.0` | `>= 0` |
+| `stochastic_sd_db` | float | `0.0` | `>= 0` |
+
+If `acoustics.ambient_noise` is omitted entirely (as in
+`configs/defaults/base.yaml` and `configs/experiments/m2_static.yaml`),
+`forest_acoustics.environment.build_environment` falls back to documented
+defaults: `base_db=35.0`, `diel_amplitude_db=0.0`, `stochastic_sd_db=0.0`.
 
 ### `disturbance` (`DisturbanceCfg`)
 
@@ -128,9 +162,12 @@ Three required sub-sections, each a `PlatformCfg`:
 | `platforms.ugv.enabled` | bool | `true` |
 | `platforms.ugv.config` | str \| null | `null` |
 
-`config` is an optional path to a platform-specific configuration file; no
-implemented module consumes it yet. `enabled` is consulted by the engine
-today (see below) — at least one of the three must be `true`.
+`config` is an optional path to a platform-specific configuration file.
+`platforms.static.config` is consumed by the Milestone-2 static-survey path
+(loaded as a `StaticStationCfg`, see below); `platforms.uav.config` and
+`platforms.ugv.config` are not consumed by any implemented module yet.
+`enabled` is consulted by the engine — at least one of the three must be
+`true`.
 
 ### `experiment` (`ExperimentCfg`)
 
@@ -152,9 +189,118 @@ today (see below) — at least one of the three must be `true`.
 
 Per `CLAUDE.md`, these budget types must never be combined into a single
 unspecified notion of "fairness"; every result must state which one was
-used. At Milestone 1, `budget_type` is recorded verbatim into every output
-row's `budget_type` provenance column but does not yet change how the
-(stub) simulation runs.
+used. `budget_type` is recorded verbatim into every output row's
+`budget_type` provenance column. It does not automatically change how a
+run executes: a budget-matched *static* network is expressed simply as a
+second `StaticStationCfg` with a different `n_stations` (see
+`platforms.energy.match_budget_n_stations` for deriving a matched count
+from a reference sensor-hours budget, and `StaticStationCfg.budget_matched`
+below for labeling one). Richer, automatic cost-based matching (equal
+acquisition/operating cost, equal labor, ...) is Milestone-5+ experiment-
+layer scope.
+
+## Milestone-2 standalone schemas
+
+These three models (`forest_acoustics.config.models`) are loaded from their
+own YAML files rather than nested inside `RunConfig`; each has a
+`from_yaml(path)` classmethod. All reject unknown fields
+(`extra="forbid"`), like every other config section.
+
+### Species/guild community (`SpeciesConfig`, referenced by `community.species_config`)
+
+A `SpeciesConfig` is `{guilds: list[GuildCfg]}`; guild `id`s must be unique
+and there must be at least one guild. Each `GuildCfg`:
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `id` | str | *(required)* | must be unique within the community |
+| `rare` | bool | `false` | flags the guild for the rare-species-detection metric |
+| `occupancy` | `OccupancyCfg` | *(required)* | — |
+| `vertical` | `VerticalCfg` | *(required)* | — |
+| `calling` | `CallingCfg` | *(required)* | — |
+| `source` | `SourceCfg` | *(required)* | — |
+
+**`OccupancyCfg`** — `logit(psi) = intercept_logit + habitat_coef * habitat_covariate`:
+
+| Field | Type | Default |
+|---|---|---|
+| `intercept_logit` | float | *(required)* |
+| `habitat_coef` | float | `0.0` |
+
+**`VerticalCfg`** — truncated-normal height above local ground, capped by local canopy:
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `z_min_m` | float | *(required)* | `>= 0` |
+| `z_max_m` | float | *(required)* | `> z_min_m` |
+| `mean_m` | float | *(required)* | — |
+| `sd_m` | float | *(required)* | `>= 0` |
+
+**`CallingCfg`** — inhomogeneous-Poisson call rate:
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `base_rate_per_hour` | float | *(required)* | `>= 0`; the *peak-hour* rate for `diel="gaussian"`, not a 24 h average |
+| `diel` | `"uniform"` \| `"gaussian"` | `"uniform"` | — |
+| `diel_peak_hour` | float | `6.0` | in `[0, 24)` |
+| `diel_width_hour` | float | `3.0` | `> 0` |
+
+**`SourceCfg`** — per-call attribute distributions:
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `level_db_mean` | float | *(required)* | — |
+| `level_db_sd` | float | `0.0` | `>= 0` |
+| `center_frequency_hz` | float | *(required)* | `> 0` |
+| `center_frequency_sd_hz` | float | `0.0` | `>= 0` |
+| `bandwidth_hz` | float | *(required)* | `> 0` |
+| `duration_s_mean` | float | *(required)* | `> 0` |
+| `duration_s_sd` | float | `0.0` | `>= 0` |
+
+The bundled community is `configs/species/default_guilds.yaml`: four guilds
+spanning vertical strata and calling rarity (`ground_frog`,
+`understory_bird`, `canopy_bird`, `rare_canopy`; the latter flagged
+`rare: true` with `intercept_logit: -2.5`, i.e. `psi ≈ 0.076` at zero
+habitat covariate).
+
+### Sensor (`SensorCfg`, referenced from a platform config's `sensor:` block or standalone)
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `id` | str | `"default"` | — |
+| `self_noise_db` | float | *(required)* | — |
+| `sensitivity_db` | float | `0.0` | — |
+| `passband_low_hz` | float | *(required)* | `> 0` |
+| `passband_high_hz` | float | *(required)* | `> passband_low_hz` |
+| `mounting_height_m` | float | *(required)* | `>= 0` |
+| `directivity` | `"omni"` | `"omni"` | only value currently supported |
+| `array_size` | int | `1` | `>= 1` |
+| `array_gain_db` | float | `0.0` | applied only when `array_size > 1` (see `sensors.microphone.array_gain_db`) |
+
+The bundled default is `configs/sensors/default.yaml` (also inlined as the
+`sensor:` block of `configs/platforms/static_default.yaml`).
+
+### Static-station network (`StaticStationCfg`, referenced by `platforms.static.config`)
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `n_stations` | int | *(required)* | `>= 1` |
+| `placement` | `"random"` \| `"grid"` \| `"habitat_stratified"` \| `"maximin"` | `"grid"` | — |
+| `recording` | `"continuous"` \| `"scheduled"` | `"continuous"` | continuous forces `duty_cycle=1.0` regardless of the configured value |
+| `duty_cycle` | float | `1.0` | in `(0, 1]` |
+| `occasions` | int | `1` | `>= 1` |
+| `occasion_length_s` | float | *(required)* | `> 0` |
+| `deploy_disturbance_db` | float | `0.0` | amplitude only — no behavioral effect is implemented yet (Milestone 6) |
+| `sensor` | `SensorCfg` | *(required)* | — |
+| `battery_wh` | float \| null | `null` | `null` = unconstrained |
+| `storage_gb` | float \| null | `null` | `null` = unconstrained |
+| `record_power_w` | float \| null | `null` | `null` = zero energy cost |
+| `data_rate_mb_s` | float \| null | `null` | `null` = zero data volume |
+| `budget_matched` | bool | `false` | a provenance/labeling flag only — setting it does **not** itself recompute `n_stations`; see `platforms.energy.match_budget_n_stations` |
+
+The bundled default is `configs/platforms/static_default.yaml`: 16 stations,
+grid placement, continuous recording, 6 occasions of 1 hour each (spaced
+evenly across the survey duration).
 
 ## Cross-field validation
 
@@ -234,3 +380,64 @@ forest-acoustics run configs/experiments/smoke.yaml
 
 See `docs/reproducibility.md` for what gets written to disk and the
 reproducibility guarantees that apply to the resulting output.
+
+## Milestone-2 example: the static-survey scenario
+
+`configs/experiments/m2_static.yaml` runs the real end-to-end static-station
+survey (see `docs/architecture.md`'s "Milestone 2 status"). Unlike the
+smoke scenario, it sets `community.species_config` and
+`platforms.static.config`, and disables `uav`/`ugv`:
+
+```yaml
+simulation:
+  duration_s: 86400       # one day
+  timestep_s: 1
+  master_seed: 20260727
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+
+community:
+  composition: balanced
+  species_config: configs/species/default_guilds.yaml
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+
+platforms:
+  static:
+    enabled: true
+    config: configs/platforms/static_default.yaml
+  uav:
+    enabled: false
+  ugv:
+    enabled: false
+
+experiment:
+  priority: 1
+  budget_type: equal_time
+  output_dir: results/m2_static
+```
+
+Run it:
+
+```bash
+forest-acoustics run configs/experiments/m2_static.yaml
+```
+
+This writes the standard output tree plus `observations.parquet`, and
+populates real ecological/operational metric columns in
+`replication_metrics.parquet`/`aggregated_metrics.parquet` instead of the
+Milestone-1 `stub_*` placeholders. With the bundled 16-station
+`static_default.yaml`, this scenario produces 16 sites x 6 one-hour
+occasions = 96 sensor-hours per replication. A budget-matched network with
+the same per-station schedule but `n_stations=6` (e.g. via
+`platforms.energy.match_budget_n_stations(cfg, "equal_sensor_hours",
+reference_sensor_hours=36.0)`) produces 36 sensor-hours instead — see
+`docs/architecture.md` and `docs/reproducibility.md` for how full vs.
+budget-matched networks are expected to be compared.

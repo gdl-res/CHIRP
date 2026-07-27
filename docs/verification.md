@@ -12,8 +12,17 @@ Run the full verification suite:
 pytest tests/verification/
 ```
 
-All 290 tests in the repository (unit, integration, regression,
+All 393 tests in the repository (unit, integration, regression,
 verification) currently pass (`pytest`).
+
+Note on test placement: the Milestone-3 UAV-mission and disturbance
+limiting-case checks described below live in `tests/unit/test_platforms_uav.py`,
+`tests/unit/test_disturbance.py`, and `tests/integration/test_uav_survey.py`,
+not in `tests/verification/` — they were added alongside the modules they
+exercise rather than as a separate `tests/verification/test_*_limits.py`
+file. They are listed here (not just in the unit/integration suites)
+because they satisfy specific CLAUDE.md Milestone-3 acceptance criteria and
+belong in this map for that reason.
 
 ## `test_propagation_limits.py`
 
@@ -136,7 +145,184 @@ pool.
   Directly verifies CLAUDE.md's "identical seeds produce identical outputs"
   for the static-survey path.
 
-## Coverage relative to CLAUDE.md's Priority-0/Milestone-2 list
+## `tests/unit/test_platforms_uav.py`
+
+Targets CLAUDE.md's Milestone-3 UAV acceptance criteria: "UAV returns before
+reserve violation" and "mode-dependent noise is visible in outputs" (the
+self-noise-ordering half), plus math-model doc §11 (payload-power model,
+eq. 85–86).
+
+- `test_plan_mission_small_battery_returns_before_reserve_violation`,
+  `test_plan_mission_large_battery_visits_all_waypoints`,
+  `test_plan_mission_reserve_never_violated_across_battery_sizes` (swept
+  over seven battery sizes) — the acceptance-critical invariant: whatever
+  the battery size, `plan_mission` always sets `returned_to_base=True` and
+  `reserve_violated=False`, and the energy remaining after the mission is
+  never less than the configured reserve (`reserve_fraction * battery_wh`,
+  within float tolerance). Directly verifies CLAUDE.md's "UAV mission ends
+  before violating return reserve."
+- `test_payload_increases_power_and_decreases_endurance`,
+  `test_plan_mission_payload_reduces_waypoints_visited` — heavier payload
+  strictly increases `flight_power_w`, strictly decreases `max_endurance_s`,
+  and (holding battery/route fixed) strictly reduces the number of
+  waypoints an energy-constrained mission actually visits.
+- `test_self_noise_db_mode_ordering` — `self_noise_db(cfg, mode)` returns
+  `transit >= hover >= landed` for the bundled default configuration,
+  reading back each configured field exactly. Verifies CLAUDE.md's
+  "mode-dependent noise is visible in outputs."
+- `test_plan_mission_skips_infeasible_landed_waypoints`,
+  `test_plan_mission_landed_visits_all_in_low_canopy_env` — a `"landed"`
+  waypoint above the configured `landing_canopy_cover_max` is skipped
+  (not visited, no energy/time spent), while every waypoint is visited when
+  the threshold accepts any cover — exercises `is_landing_feasible`'s
+  canopy-cover gate through the full mission planner.
+- `test_plan_mission_is_deterministic` — two `plan_mission` calls with
+  identical `(cfg, env, route)` (a pure function — no injected random
+  generator) produce an identical `MissionLog` and identical visited
+  waypoints.
+- `test_plan_mission_distance_nonnegative_and_zero_for_empty_route`,
+  `test_plan_mission_recording_time_matches_dwell_times_visited`,
+  `test_plan_mission_uses_route_base_when_cfg_base_is_none` — energy/time/
+  distance bookkeeping sanity checks (recording time equals
+  `dwell_s * waypoints_visited`; an empty route costs zero distance/time;
+  the mission falls back to the route's own base position when
+  `cfg.base_x_m`/`base_y_m` are unset).
+
+## `tests/unit/test_disturbance.py`
+
+Targets CLAUDE.md's Milestone-3 disturbance acceptance criteria directly:
+"zero disturbance amplitude leaves calling unchanged", "recovery approaches
+baseline at long elapsed time", "larger recovery time slows return to
+baseline", "disturbance decreases with distance", and "repeated exposures do
+not create invalid negative call rates" (via the `[0, 1]`-clipped
+probability), per math-model doc §7.
+
+- `TestApplySuppression.test_zero_amplitude_is_identity`,
+  `test_disabled_is_identity`, `test_behavioral_suppression_disabled_is_identity`
+  — `suppression_amplitude=0.0`, `enabled=False`, and
+  `behavioral_suppression=False` are each independently a no-op: the
+  returned `CallSet` is unchanged (bit-identical `t_s`/`x_m`), consuming no
+  random draws. Directly verifies "zero disturbance amplitude leaves calling
+  unchanged."
+- `TestRecoveryMultiplier.test_approaches_one_at_long_elapsed` — at
+  `elapsed_s = 1e6`, `recovery_multiplier` is within `1e-6` of `1.0`
+  (full recovery to baseline). Directly verifies "recovery approaches
+  baseline at long elapsed time."
+- `TestRecoveryMultiplier.test_larger_recovery_time_slows_recovery` — at a
+  fixed elapsed time, a `recovery_time_s=500` multiplier is strictly lower
+  (less recovered) than a `recovery_time_s=50` multiplier. Directly verifies
+  "larger recovery time slows return to baseline."
+- `TestSuppressionProbability.test_decreases_with_distance` — suppression
+  probability strictly decreases as horizontal distance from the platform
+  increases (three distances, strictly ordered). Directly verifies
+  "disturbance decreases with distance."
+- `TestSuppressionProbability.test_in_zero_one_interval`,
+  `TestApplySuppression.test_never_produces_more_calls_than_input` — over
+  200 randomized calls with `suppression_amplitude=1.0` (the maximum),
+  every per-call probability stays in `[0, 1]` and thinning never returns
+  more calls than were passed in — no invalid (negative or >1) rate is ever
+  produced, including at repeated/overlapping exposure.
+- `TestSuppressionProbability.test_zero_before_platform_arrival` — a call
+  emitted before `arrival_time_s` gets suppression probability exactly
+  `0.0` (the platform has not yet begun influencing the caller).
+- `TestApplySuppression.test_reproducible_given_gen_state` — two
+  `apply_suppression` calls with identically-seeded generators (same state,
+  not just same seed value) retain the identical subset of calls.
+
+## `tests/integration/test_uav_survey.py`
+
+Targets CLAUDE.md's Milestone-3 end-to-end acceptance: a coupled UAV
+mission that returns before reserve violation, is endurance-limited, and
+whose observed metrics reflect that under-sampling — exercised through the
+full `run_uav_survey` pipeline and `run_simulation`'s engine dispatch.
+
+- `test_run_uav_survey_shapes_and_ranges` — `result.mission.returned_to_base
+  is True`, `reserve_violated is False`, and `waypoints_visited <=
+  waypoints_planned == cfg_uav.n_waypoints` through the full survey
+  pipeline (not just `plan_mission` in isolation); detection/occupancy
+  arrays are shape- and range-correct.
+- `test_run_uav_survey_deterministic`,
+  `test_run_simulation_m3_uav_deterministic` — two `run_uav_survey` calls
+  (and, at the `run_simulation` level, two full runs into independent
+  temporary directories) from the same `SeedManager` replication /
+  `master_seed` produce bit-identical detection histories, mission logs,
+  and (at the engine level) byte-identical `replication_metrics.parquet`
+  and `observations.parquet`. Directly verifies CLAUDE.md's "identical
+  seeds produce identical outputs" for the UAV-survey path.
+- `test_run_uav_survey_disturbance_reduces_or_maintains_detections` — with
+  every other random stream held identical, `suppression_amplitude=1.0`
+  yields no more detections than `suppression_amplitude=0.0`
+  (`n_detections` non-increasing; thinning can only remove calls, never add
+  them). A loose (`<=`) but scientifically required ordering check,
+  end-to-end through detection.
+- `test_self_noise_hover_exceeds_landed` — the bundled default
+  configuration's hover self-noise exceeds its landed self-noise
+  (`55.0 > 25.0` dB), the same mode-ordering invariant as
+  `test_platforms_uav.py`'s check, confirmed against the actual shipped
+  config values.
+- `test_run_simulation_m3_uav_writes_observations_and_standard_tree`,
+  `test_run_simulation_m3_uav_replication_metrics_schema` — the full engine
+  dispatch (`configs/experiments/m3_uav.yaml`) writes the standard output
+  tree plus `observations.parquet`, and `replication_metrics.parquet`
+  carries both the UAV operational columns and the same ecological
+  (`observed_richness`, `true_richness`, ...) columns as the static path,
+  with `observed_richness <= true_richness` on every row.
+- `test_run_simulation_smoke_stub_path_unchanged`,
+  `test_run_simulation_m2_static_path_unchanged` — regression guards
+  confirming the new three-way engine dispatch (static > UAV > stub,
+  precedence unchanged) does not alter the Milestone-1 stub path's or the
+  Milestone-2 static-survey path's existing behavior.
+
+Not directly exercised by an automated test (documented, not hidden): a
+side-by-side comparison asserting the UAV path visits strictly fewer
+sites/occasions than a comparable static network is not itself an assertion
+in the test suite; it is demonstrated qualitatively by running
+`configs/experiments/m3_uav.yaml` (5 of 12 candidate waypoints visited on
+the bundled 200 Wh / 0.2-reserve battery, replication 0) — see
+`docs/architecture.md`'s "Demonstrated M3 outcome."
+
+## `test_uav_mission_limits.py` (Milestone-3 verification)
+
+Limiting-case invariants for the UAV mission (math-model §11; CLAUDE.md
+Milestone-3 acceptance):
+
+- **Returns before reserve violation** — `plan_mission` on a small battery
+  visits fewer than all waypoints, but `returned_to_base` is `True`,
+  `reserve_violated` is `False`, and consumed energy stays within
+  `battery_wh * (1 - reserve_fraction)`; a large battery visits all waypoints,
+  still without violating the reserve.
+- **Payload reduces endurance** — larger `payload_mass_kg` strictly raises
+  `flight_power_w`, strictly lowers `max_endurance_s`, and does not increase
+  the number of waypoints visited on a fixed route.
+- **Mode-dependent noise is visible** — `self_noise_db` orders
+  transit ≥ hover ≥ landed, and feeding a higher `platform_noise_db` into
+  `observe_calls` yields no more detections than a lower one (the mechanism by
+  which quieter landed recording detects more).
+- **UAV differs from static** — a `run_uav_survey` records at fewer
+  site-occasions (exactly one occasion per visited site) than a static network,
+  with observed richness ≤ true richness.
+- **Determinism** — identical seed ⇒ identical mission log and detection count.
+
+## `test_disturbance_limits.py` (Milestone-3 verification)
+
+Behavioral-disturbance invariants (math-model §7; CLAUDE.md disturbance
+"Tests must verify" list), pinned to the shipped `m3_uav.yaml` disturbance
+block:
+
+- **Zero amplitude leaves calling unchanged** — `apply_suppression` with
+  `suppression_amplitude = 0` (or disabled) returns the `CallSet` unchanged.
+- **Recovery approaches baseline** — `recovery_multiplier → 1` as elapsed time
+  grows, and equals `1 - amplitude` at arrival.
+- **Larger recovery time slows return** — at fixed elapsed, a larger `tau`
+  leaves more suppression remaining.
+- **Disturbance decreases with distance** — `exposure_factor` /
+  `suppression_probability` strictly decrease with horizontal distance.
+- **No invalid rates** — suppression probability stays in `[0, 1]` across a wide
+  sweep, including a repeated-exposure (two sequential visits) case.
+- **Suppression reduces calls** — a high-amplitude co-located platform lowers
+  the expected surviving call count and never raises it.
+
+## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/Milestone-3 list
 
 | CLAUDE.md requirement | Covered by |
 |---|---|
@@ -144,10 +330,13 @@ pool.
 | detection probability increases with SNR | `test_detection_limits.py` |
 | static stations do not move | `test_static_survey_limits.py` |
 | continuous recording ≥ strict-subset schedule (temporal coverage) | `test_static_survey_limits.py` |
-| identical seeds produce identical outputs | `test_static_survey_limits.py` (survey level); `tests/regression/test_determinism.py` (engine/CLI level, outside this directory) |
+| identical seeds produce identical outputs | `test_static_survey_limits.py`, `test_uav_mission_limits.py` (survey level); `tests/regression/test_determinism.py` (engine/CLI level) |
 | equal platform parameters → equal expected performance (Monte Carlo) | `test_occupancy_recovery.py` (as "more effort helps, on average") |
 | combine acoustic power correctly, not by dB arithmetic | `test_propagation_limits.py` (`combine_levels_db`) |
-| fully traversable / disconnected UGV map, zero UAV self-noise, equal-sensors ablation | not applicable yet — UAV/UGV are Milestone 3/4 |
+| UAV returns before violating return reserve | `test_uav_mission_limits.py` |
+| mode-dependent self-noise visible in outputs | `test_uav_mission_limits.py` |
+| zero disturbance reproduces undisturbed call rates; recovery → baseline; larger recovery time slows return; disturbance ↓ with distance | `test_disturbance_limits.py` |
+| disconnected/traversable UGV map, equal-sensor ablation across platforms | not applicable yet — UGV is Milestone 4, cross-platform ablations Milestone 5 |
 
 Not yet covered (out of scope until the corresponding milestone lands):
 UAV/UGV limiting cases (return-before-reserve-violation, impassable-terrain

@@ -86,6 +86,7 @@ def observe_calls(
     acoustics: AcousticsCfg,
     gen: np.random.Generator,
     t_s: float = 0.0,
+    platform_noise_db: float = float("-inf"),
 ) -> DetectionResult:
     """Observe every call in `calls` from one recording station.
 
@@ -96,7 +97,10 @@ def observe_calls(
     computes the received level (spreading + atmospheric + vegetation loss,
     plus stochastic propagation variation drawn from `gen`); computes the
     ambient noise at the station (deterministic mean -- see "Assumptions"
-    below); power-combines it with the sensor's self-noise; computes SNR
+    below); power-combines it with the sensor's self-noise and the optional
+    mode-dependent ``platform_noise_db`` (e.g. UAV hover/transit self-noise;
+    ``-inf`` by default, i.e. silent, as for a deployed static station);
+    computes SNR
     (with array gain applied to the received signal, per
     :func:`forest_acoustics.sensors.microphone.array_gain_db`); computes a
     logistic detection probability; forces ``p_detect = 0`` for calls whose
@@ -132,6 +136,7 @@ def observe_calls(
     caller happens to import first. Deferring this one import avoids that
     without introducing a new module or duplicating `combine_levels_db`.
     """
+    from forest_acoustics.acoustics.masking import combine_levels_db
     from forest_acoustics.sensors.microphone import (
         array_gain_db,
         effective_noise_db,
@@ -170,7 +175,11 @@ def observe_calls(
     station_y_arr = np.full(n, station_y_m, dtype=np.float64)
     t_s_arr = np.full(n, t_s, dtype=np.float64)
     ambient = env.ambient_noise_db(calls.center_frequency_hz, station_x_arr, station_y_arr, t_s_arr)
-    noise = effective_noise_db(sensor, ambient)
+    # Power-combine ambient + sensor self-noise, then add platform self-noise
+    # (mode-dependent, e.g. UAV rotor/hover noise). ``platform_noise_db`` defaults
+    # to -inf (silent), which ``combine_levels_db`` treats as zero power -- so the
+    # static-station path and all Milestone-2 behavior are unchanged.
+    noise = combine_levels_db(effective_noise_db(sensor, ambient), platform_noise_db)
 
     gain_db = array_gain_db(sensor)
     snr = snr_db(received + gain_db, noise)

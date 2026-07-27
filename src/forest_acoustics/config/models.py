@@ -195,11 +195,56 @@ class AcousticsCfg(StrictModel):
 
 
 class DisturbanceCfg(StrictModel):
-    """Behavioral-disturbance and acoustic-masking toggles."""
+    """Behavioral-disturbance and acoustic-masking toggles and parameters.
+
+    The Milestone-3 numeric fields (``suppression_amplitude`` onward) all
+    carry defaults so that Milestone-1/2 configurations that omit them
+    continue to load unchanged.
+    """
 
     enabled: bool
     behavioral_suppression: bool
     masking: bool
+
+    #: Maximum fractional call-rate suppression at zero distance from a
+    #: disturbing platform (A in math-model doc §7; 0 = no suppression,
+    #: 1 = complete suppression at the source location).
+    suppression_amplitude: float = 0.0
+    #: Disturbance spatial decay scale, meters (R in §7).
+    radius_m: float = 50.0
+    #: Post-departure exponential recovery time constant, seconds (tau in §7).
+    recovery_time_s: float = 300.0
+    #: Vertical decay length for guild-dependent disturbance sensitivity,
+    #: meters.
+    vertical_scale_m: float = 20.0
+
+    @field_validator("suppression_amplitude")
+    @classmethod
+    def _suppression_amplitude_in_range(cls, v: float) -> float:
+        if not (0.0 <= v <= 1.0):
+            raise ValueError(f"suppression_amplitude must be in [0, 1], got {v}")
+        return v
+
+    @field_validator("radius_m")
+    @classmethod
+    def _radius_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"radius_m must be > 0, got {v}")
+        return v
+
+    @field_validator("recovery_time_s")
+    @classmethod
+    def _recovery_time_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"recovery_time_s must be > 0, got {v}")
+        return v
+
+    @field_validator("vertical_scale_m")
+    @classmethod
+    def _vertical_scale_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"vertical_scale_m must be > 0, got {v}")
+        return v
 
 
 class PlatformCfg(StrictModel):
@@ -486,6 +531,193 @@ class StaticStationCfg(StrictModel):
     @classmethod
     def from_yaml(cls, path: str | Path) -> StaticStationCfg:
         """Load and validate a static-station configuration from a YAML file."""
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        if data is None:
+            data = {}
+        return cls.model_validate(data)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 3: UAV mission configuration (math-model doc §11).
+# ---------------------------------------------------------------------------
+
+
+class UAVCfg(StrictModel):
+    """UAV platform configuration: mission, energy, payload, and self-noise.
+
+    Loaded from its own standalone YAML file (referenced by
+    ``platforms.uav.config`` in a :class:`RunConfig`); see
+    ``configs/platforms/uav_default.yaml``.
+
+    In-flight power follows the quadratic payload-power model of math-model
+    doc §11.3 (eq. 85)::
+
+        P_flight = power_flight_base_w
+                   + power_flight_payload_w_per_kg * payload_mass_kg
+                   + power_flight_payload_w_per_kg2 * payload_mass_kg**2
+    """
+
+    #: Launch/return-to-base position; ``None`` means the simulation engine
+    #: chooses the domain center.
+    base_x_m: float | None = None
+    base_y_m: float | None = None
+
+    #: Horizontal transit (cruise) speed between waypoints.
+    cruise_speed_ms: float
+    #: Hover/recording altitude above local ground or canopy.
+    recording_altitude_m: float
+
+    #: Total usable battery energy.
+    battery_wh: float
+    #: Fraction of `battery_wh` reserved for the return-to-base leg; the
+    #: mission must terminate before dipping into this reserve.
+    reserve_fraction: float = 0.2
+    #: Carried sensor/array payload mass.
+    payload_mass_kg: float = 0.5
+
+    #: In-flight power model coefficients (P0, a1, a2); see class docstring.
+    power_flight_base_w: float
+    power_flight_payload_w_per_kg: float = 0.0
+    power_flight_payload_w_per_kg2: float = 0.0
+
+    #: Mode-dependent electrical power draw.
+    power_hover_w: float
+    power_landed_w: float = 0.0
+    power_idle_w: float = 0.0
+
+    #: Fixed time costs for takeoff and landing maneuvers.
+    takeoff_time_s: float = 0.0
+    landing_time_s: float = 0.0
+
+    #: Whether recording happens while hovering or after landing/perching.
+    recording_mode: Literal["hover", "landed"] = "hover"
+    #: Recording duration per waypoint.
+    dwell_s: float
+    #: Time of day (seconds since midnight, in [0, 86400)) at which the mission
+    #: launches. A UAV flies a single short pass, so the whole mission samples a
+    #: narrow time-slice of the diel calling cycle; this places that slice (e.g.
+    #: the dawn chorus). Default 21600 s = 06:00.
+    launch_time_s: float = 21600.0
+
+    #: Mode-dependent platform self-noise levels at the sensor.
+    self_noise_hover_db: float
+    self_noise_transit_db: float
+    self_noise_landed_db: float
+
+    #: Waypoint-selection policy (see `forest_acoustics.routing`).
+    route_policy: Literal["coverage", "nearest", "random", "stratified"] = "coverage"
+    #: Maximum number of candidate waypoints considered per mission.
+    n_waypoints: int
+    #: Landing is feasible only where local canopy cover is at or below this
+    #: fraction; used when `recording_mode == "landed"`.
+    landing_canopy_cover_max: float = 0.3
+
+    sensor: SensorCfg
+
+    @field_validator("cruise_speed_ms")
+    @classmethod
+    def _cruise_speed_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"cruise_speed_ms must be > 0, got {v}")
+        return v
+
+    @field_validator("recording_altitude_m")
+    @classmethod
+    def _recording_altitude_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"recording_altitude_m must be > 0, got {v}")
+        return v
+
+    @field_validator("battery_wh")
+    @classmethod
+    def _battery_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"battery_wh must be > 0, got {v}")
+        return v
+
+    @field_validator("reserve_fraction")
+    @classmethod
+    def _reserve_fraction_in_range(cls, v: float) -> float:
+        if not (0.0 <= v < 1.0):
+            raise ValueError(f"reserve_fraction must be in [0, 1), got {v}")
+        return v
+
+    @field_validator("payload_mass_kg")
+    @classmethod
+    def _payload_mass_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"payload_mass_kg must be >= 0, got {v}")
+        return v
+
+    @field_validator("power_flight_base_w")
+    @classmethod
+    def _power_flight_base_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"power_flight_base_w must be > 0, got {v}")
+        return v
+
+    @field_validator("power_flight_payload_w_per_kg", "power_flight_payload_w_per_kg2")
+    @classmethod
+    def _power_flight_payload_coeffs_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(
+                "power_flight_payload_w_per_kg and power_flight_payload_w_per_kg2 must be >= 0"
+            )
+        return v
+
+    @field_validator("power_hover_w")
+    @classmethod
+    def _power_hover_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"power_hover_w must be > 0, got {v}")
+        return v
+
+    @field_validator("power_landed_w", "power_idle_w")
+    @classmethod
+    def _power_landed_idle_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError("power_landed_w and power_idle_w must be >= 0")
+        return v
+
+    @field_validator("takeoff_time_s", "landing_time_s")
+    @classmethod
+    def _takeoff_landing_time_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError("takeoff_time_s and landing_time_s must be >= 0")
+        return v
+
+    @field_validator("launch_time_s")
+    @classmethod
+    def _launch_time_in_day(cls, v: float) -> float:
+        if not (0.0 <= v < 86400.0):
+            raise ValueError(f"launch_time_s must be in [0, 86400), got {v}")
+        return v
+
+    @field_validator("dwell_s")
+    @classmethod
+    def _dwell_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"dwell_s must be > 0, got {v}")
+        return v
+
+    @field_validator("n_waypoints")
+    @classmethod
+    def _n_waypoints_at_least_one(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError(f"n_waypoints must be >= 1, got {v}")
+        return v
+
+    @field_validator("landing_canopy_cover_max")
+    @classmethod
+    def _landing_canopy_cover_max_in_range(cls, v: float) -> float:
+        if not (0.0 <= v <= 1.0):
+            raise ValueError(f"landing_canopy_cover_max must be in [0, 1], got {v}")
+        return v
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> UAVCfg:
+        """Load and validate a UAV configuration from a YAML file."""
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         if data is None:

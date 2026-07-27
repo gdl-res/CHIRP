@@ -1,8 +1,8 @@
 # Architecture
 
 This document describes the software architecture of `forest_acoustics` as
-it exists today (through Milestone 2: static-station reference pipeline)
-and the design target it is being built toward.
+it exists today (through Milestone 3: UAV mission, routing, and behavioral
+disturbance) and the design target it is being built toward.
 
 ## Design target: the coupled generative process
 
@@ -24,13 +24,17 @@ Mobile-platform routes are intended to affect both observation opportunities
 design requirement (see `CLAUDE.md`), not an incidental detail — it is what
 distinguishes this simulator from a simple detection-radius model.
 
-**As of Milestone 2, the chain is real end-to-end for the `static` platform
-only.** A static-station survey now runs the full
+**As of Milestone 3, the chain is real end-to-end for both the `static` and
+`uav` platforms.** A static-station survey runs the full
 `environment -> occupancy/sources/calls -> acoustic detection -> ecological
-inference` pipeline. The mobile-platform legs of the chain (UAV/UGV motion,
-routing, and platform-induced disturbance feeding back into the calling
-process) are not implemented yet; the disturbance module remains an empty
-package. See "Milestone 2 status" below for exactly what runs today.
+inference` pipeline (Milestone 2). A UAV survey runs the same chain plus the
+mobile-platform legs: waypoint routing, energy-feasible mission planning,
+and platform-induced behavioral disturbance feeding back into the calling
+process before detection (Milestone 3). The UGV model, combined
+multi-platform runs (static + UAV + UGV in one scenario), and the
+systematic disturbance *study* (sweeps, habituation, displacement) are not
+implemented yet. See "Milestone 2 status" and "Milestone 3 status" below
+for exactly what runs today.
 
 ## Package layout
 
@@ -41,16 +45,16 @@ infrastructure:
 | Subpackage | Intended responsibility | State |
 |---|---|---|
 | `forest_acoustics.config` | Config schema (pydantic v2), YAML loading/merging, cross-field validation | **Implemented**, extended in M2 with species/sensor/static-station schemas |
-| `forest_acoustics.simulation` | Seed management, run state, the run engine, the M2 survey orchestrator | **Implemented** (M1 stub engine + M2 real static-survey path) |
+| `forest_acoustics.simulation` | Seed management, run state, the run engine, the M2/M3 survey orchestrators | **Implemented** (M1 stub engine + M2 static-survey path + M3 UAV-survey path) |
 | `forest_acoustics.io` | Output-tree layout, parquet result writers (incl. `observations.parquet`), manifest/software-environment provenance | **Implemented** |
 | `forest_acoustics.cli` | `forest-acoustics` command-line entry point | **Implemented (3 commands)** |
 | `forest_acoustics.environment` | Terrain, canopy, habitat, ambient noise | **Implemented** (flat terrain only; traversability is Milestone 4) |
 | `forest_acoustics.ecology` | Occupancy, vertical distribution, calling; one caller per occupied site | **Implemented** (abundance beyond "one caller" and movement are later extensions) |
-| `forest_acoustics.acoustics` | Source-sensor distance, propagation/attenuation, masking, detection | **Implemented** (minimum-viable model; directivity is a later extension) |
-| `forest_acoustics.disturbance` | Behavioral suppression, recovery, displacement | Empty package (docstring only) — Milestone 6 |
-| `forest_acoustics.sensors` | Microphone response, platform self-noise table, classifiers | **Implemented** for the static pipeline; UAV/UGV self-noise entries are provisional placeholders |
-| `forest_acoustics.platforms` | Static/UAV/UGV models, energy, payload | **Implemented for `static`**; UAV (M3) and UGV (M4) not yet implemented |
-| `forest_acoustics.routing` | Routing graph, site-selection/scheduling policies | Empty package (docstring only) — static placement lives in `platforms.static` instead |
+| `forest_acoustics.acoustics` | Source-sensor distance, propagation/attenuation, masking, detection | **Implemented** (minimum-viable model; directivity is a later extension). `observe_calls` now accepts an optional `platform_noise_db`, power-combined into the noise floor, for mode-dependent UAV self-noise |
+| `forest_acoustics.disturbance` | Behavioral suppression, recovery, displacement | **Implemented (M3 mechanism)**: spatial exposure kernel (`exposure.py`), elapsed-time recovery shape (`recovery.py`), and call-set thinning (`suppression.py`). Displacement and the systematic disturbance *study* (sweeps, habituation, repeated-exposure analysis) remain Milestone 6 |
+| `forest_acoustics.sensors` | Microphone response, platform self-noise table, classifiers | **Implemented** for the static pipeline; the UAV path instead reads its self-noise directly from `UAVCfg`/`platforms.uav.self_noise_db` (see below), so `sensors.platform_noise.PLATFORM_NOISE_DB`'s UAV/UGV entries remain provisional placeholders, unused by the real UAV pipeline |
+| `forest_acoustics.platforms` | Static/UAV/UGV models, energy, payload | **Implemented for `static` and `uav`**: `platforms.uav` (3-D waypoint kinematics, `plan_mission`), `platforms.payload` (payload-dependent flight power/endurance), `platforms.energy` (mode power, transit energy). UGV (M4) not yet implemented |
+| `forest_acoustics.routing` | Routing graph, site-selection/scheduling policies | **Implemented**: `RoutePolicy` protocol plus `RandomRoutePolicy`, `CoveragePolicy` (greedy nearest-neighbor, aliased `NearestPolicy`), `StratifiedPolicy`, `make_policy(name)`, `euclidean_distance_matrix`, `route_length_m`. Straight-line Euclidean distance only — the traversability-graph (non-Euclidean travel cost) extension is Milestone 4 (UGV). Static-station placement still lives in `platforms.static`, not here |
 | `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational; efficiency/disturbance/Pareto are later milestones |
 | `forest_acoustics.experiments` | Scenario matrices, replication, aggregation | Empty package (docstring only) — Milestone 5 |
 | `forest_acoustics.inference` | Detection-history summaries, single-season occupancy MLE, richness | **Implemented**; community-level inference is a later extension |
@@ -90,21 +94,13 @@ it is used instead of the real static survey.
 
 ### Engine dispatch
 
-`forest_acoustics.simulation.engine.run_simulation` now dispatches between
-two paths, decided by `_uses_static_survey(cfg)`:
-
-- **Real static survey**, when the static platform is enabled *and*
-  `community.species_config` *and* `platforms.static.config` are both set
-  to valid YAML paths. This is the Milestone-2 path, exercised by
-  `configs/experiments/m2_static.yaml`.
-- **Milestone-1 stub path**, otherwise (e.g. `configs/experiments/smoke.yaml`,
-  which enables all three platforms but sets neither config path). This
-  preserves Milestone-1 behavior unchanged for configs that predate the
-  species/static-station schemas.
-
-Both paths write the same provenance artifacts and the four standard result
-tables; only the static-survey path additionally writes `observations.parquet`
-and populates real (non-stub) metric columns.
+As of Milestone 2, `forest_acoustics.simulation.engine.run_simulation`
+dispatched between two paths, decided by `_uses_static_survey(cfg)`: the
+real static survey (when the static platform is enabled and both
+`community.species_config` and `platforms.static.config` are set), else the
+Milestone-1 stub path. Milestone 3 adds a third path in between; see
+"Engine dispatch (updated)" under "Milestone 3 status" below for the current
+three-way dispatch order (static takes precedence, unchanged from M2).
 
 ### The static-survey data flow
 
@@ -181,43 +177,139 @@ assumptions" requirement), not hidden corrections:
 - **Deterministic ambient noise inside `observe_calls`**: the mean (diel)
   ambient level is used, not a per-call stochastic draw; propagation-level
   stochastic variation is still applied separately.
-- **UAV/UGV self-noise placeholders**: `sensors.platform_noise.PLATFORM_NOISE_DB`
-  reserves keys for `uav_hover`, `uav_transit`, `uav_landed`, `ugv_transit`,
-  `ugv_stationary`, but only the `static` mode (`-inf`, i.e. zero recurrent
-  self-noise) is currently exercised by any pipeline; the other values are
-  provisional placeholders pending Milestones 3–4.
+- **UAV/UGV self-noise table vs. real UAV path**: `sensors.platform_noise.PLATFORM_NOISE_DB`
+  still reserves keys for `uav_hover`, `uav_transit`, `uav_landed`,
+  `ugv_transit`, `ugv_stationary`, but the real Milestone-3 UAV pipeline does
+  not read from that table — it reads mode-dependent self-noise directly
+  from `UAVCfg` via `platforms.uav.self_noise_db(cfg, mode)` (see "Milestone
+  3 status" below). `PLATFORM_NOISE_DB`'s `ugv_*` entries remain provisional
+  placeholders pending Milestone 4.
 
-### Implementation note: the `simulation` <-> `acoustics` import cycle
+## Milestone 3 status: UAV mission, routing, and disturbance
 
-`forest_acoustics.acoustics` imports `forest_acoustics.simulation.records`
-(for `CallSet`/`DetectionResult`), and the real Milestone-2 engine/survey
-code imports `forest_acoustics.acoustics`. Importing `engine`/`survey`
-eagerly from `forest_acoustics.simulation.__init__` would therefore create a
-circular import whenever `acoustics` happens to be the first module a
-process imports. `forest_acoustics/simulation/__init__.py` resolves this by
-importing the lightweight `records`/`seeds`/`state` submodules eagerly and
-exposing `engine`/`survey` symbols (`make_run_id`, `run_simulation`,
-`SurveyResult`, `build_observation_rows`, `run_static_survey`) lazily via a
-module-level `__getattr__` (PEP 562). Code that does
-`from forest_acoustics.simulation import run_simulation` is unaffected; this
-is purely an internal import-ordering fix, not a public API change.
+### Engine dispatch (updated)
 
-### What is still not implemented
+`forest_acoustics.simulation.engine.run_simulation` now dispatches between
+three paths, decided by `_uses_static_survey(cfg)` then
+`_uses_uav_survey(cfg)`, in that precedence order:
 
-- Any UAV or UGV model (motion, endurance, energy, payload, routing).
-- Traversability graphs and routing/scheduling policies
-  (`forest_acoustics.routing` is still an empty package; static-station
-  placement is not "routing" in the CLAUDE.md sense).
-- The behavioral-disturbance module (`forest_acoustics.disturbance`):
-  suppression, recovery, repeated-exposure, and displacement are not
-  implemented. `StaticStationCfg.deploy_disturbance_db` and
-  `StaticNetwork.deploy_disturbance_db` carry a disturbance *amplitude*
-  only; nothing yet consumes it to change calling behavior.
-  `DisturbanceCfg`'s toggles remain inert.
+1. **Real static survey** (Milestone 2), when the static platform is enabled
+   and `community.species_config` / `platforms.static.config` are both set.
+2. **Real UAV survey** (Milestone 3, `_uses_uav_survey`), when the static
+   path does not apply, the UAV platform is enabled, and
+   `community.species_config` / `platforms.uav.config` are both set —
+   exercised by `configs/experiments/m3_uav.yaml`.
+3. **Milestone-1 stub path**, otherwise (e.g. `configs/experiments/smoke.yaml`).
+
+Static takes precedence over UAV: a config with both platforms fully wired
+still resolves unambiguously to the static path. Combined multi-platform
+dispatch — running static, UAV, and (later) UGV pipelines together and
+merging their outputs into one set of result tables — is not implemented;
+it is Milestone 5+ scope. All three paths write the same provenance
+artifacts and the four standard result tables; the static and UAV paths
+additionally write `observations.parquet` and populate real (non-stub)
+metric columns.
+
+### The UAV-survey data flow
+
+For one Monte Carlo replication,
+`forest_acoustics.simulation.uav_survey.run_uav_survey` threads a
+per-replication `SeedManager` through the following modules (see
+`docs/reproducibility.md` for the exact stream usage):
+
+1. **Environment** — same `build_environment` call as the static path.
+2. **Candidate-waypoint grid** — since no `StaticStationCfg`-style siting
+   helper exists for the UAV, `_build_candidate_waypoint_grid` builds a
+   near-square lattice of `cfg_uav.n_waypoints` interior points spanning the
+   environment's extent (mirroring the static grid-placement construction).
+   Every candidate site's habitat covariate is `env.canopy_cover_at(x, y)`.
+3. **Occupancy and source placement** — `assign_occupancy` / `place_sources`,
+   realized over the *full* candidate grid (every candidate site, not only
+   ones the UAV happens to visit), matching CLAUDE.md's requirement that
+   latent ecological truth not depend on where a platform looks.
+4. **Calling process** — `generate_calls`, same inhomogeneous-Poisson model
+   as the static path, over the full simulation duration.
+5. **Routing** (`forest_acoustics.routing.make_policy(cfg_uav.route_policy)`)
+   — orders the candidate waypoints into a `Route` (default policy:
+   `"coverage"`, greedy nearest-neighbor from the launch/base point).
+6. **Mission planning** (`forest_acoustics.platforms.plan_mission`) —
+   walks the ordered route, truncating it at the first waypoint that would
+   leave insufficient energy to fly straight back to base within the
+   configured reserve (`reserve_fraction * battery_wh`); always performs one
+   real return-to-base leg. `"landed"`-mode waypoints whose local canopy
+   cover exceeds `landing_canopy_cover_max` are skipped (not visited, no
+   energy/time spent).
+7. **Arrival-time reconstruction** — since `plan_mission` returns only
+   mission-level totals, `_reconstruct_arrival_times_s` replays the same
+   per-leg transit/landing/dwell timing to recover each visited waypoint's
+   real recording-start time, seeded from `UAVCfg.launch_time_s` (time of
+   day, seconds since midnight; default `21600.0` = 06:00 dawn). Because the
+   UAV flies one short pass, the whole mission samples a narrow diel
+   calling-activity window anchored at this launch offset, not the full
+   diel cycle a continuously recording static station would sample.
+8. **Behavioral disturbance** (`forest_acoustics.disturbance.apply_suppression`)
+   — for each visited waypoint, calls whose emission time falls inside that
+   waypoint's `[arrival_time_s, arrival_time_s + dwell_s)` recording window
+   are thinned by the platform's own arrival position/time before being
+   passed to detection. Disabled or zero-amplitude configurations are a
+   no-op (identity), consuming no random draws.
+9. **Acoustic detection** (`forest_acoustics.acoustics.observe_calls`) —
+   identical pipeline to the static path, but now passed
+   `platform_noise_db=self_noise_db(cfg_uav, wp.mode)`: the UAV's
+   mode-dependent self-noise (`transit` >= `hover` >= `landed`, by
+   configuration) is power-combined into the noise floor alongside ambient
+   noise and sensor self-noise.
+10. **Aggregation and metrics** — one `DetectionHistory` occasion per
+    visited site (see "K=1 occupancy caveat" below), fed through the same
+    `estimate_occupancy_all` / `compute_ecological_metrics` machinery as the
+    static path, plus UAV-specific operational metrics
+    (`distance_m`, `flight_time_s`, `energy_wh`, `waypoints_visited`,
+    `waypoints_planned`, `returned_to_base`, ...) from the mission log.
+
+### K=1 occupancy caveat
+
+Unlike the static network's typically-many-occasion history, each visited
+UAV waypoint is recorded exactly once per replication (`K = 1` sampling
+occasion, one itinerant "pass" per site). The constant-detection-probability
+MacKenzie MLE used by `estimate_occupancy_all` is at its most weakly
+identified with only one occasion per site: the fit still runs and returns a
+value, but its sampling variance is high. This is a deliberate, documented
+Milestone-3 scope choice — not a hidden limitation — and is expected to
+produce noisier occupancy estimates (and lower recovered richness) than the
+static path under comparable conditions.
+
+### Demonstrated M3 outcome (`configs/experiments/m3_uav.yaml`)
+
+Running the bundled 12-waypoint / 200 Wh-battery / 0.2-reserve UAV scenario
+(replication 0, master seed `20260727`) visits only 5 of the 12 candidate
+waypoints before the energy-feasibility check truncates the route and the
+mission returns to base (`waypoints_visited=5`, `waypoints_planned=12`,
+`returned_to_base=True`, `reserve_violated=False`) — an endurance-limited
+mission, the expected consequence of `dwell_s=600` (10 min hover per site)
+against a 200 Wh battery. This is the short-endurance-undersampling outcome
+Milestone 3 is meant to demonstrate: a fast platform that samples fewer
+sites, fewer occasions, and a narrower diel window than a persistent static
+network over the same area.
+
+### What is still not implemented (updated)
+
+- Any UGV model (traversability-graph routing, endurance, payload, dwell,
+  energy) — Milestone 4.
+- Combined multi-platform dispatch: running static + UAV (+ future UGV)
+  pipelines together in one scenario and merging their outputs into one set
+  of result tables — Milestone 5+.
+- Non-Euclidean (traversability-graph) travel cost in `forest_acoustics.routing`
+  — the current policies only order candidates by straight-line distance;
+  graph-based cost is Milestone 4 (UGV) scope.
+- The systematic behavioral-disturbance *study*: parameter sweeps,
+  habituation, persistent displacement, and effective-recording-time
+  calculations across repeated exposures — Milestone 6. The M3 mechanism
+  (spatial exposure kernel, exponential recovery, call-set thinning) is
+  implemented and verified; the sweep/study layer that consumes it is not.
 - The discrete-event simulation engine described in `CLAUDE.md` (event
   classes such as departure, disturbance-radius entry, arrival, recording,
-  classification, etc.). `run_static_survey` is a single coupled function
-  call per replication, not an event loop.
+  classification, etc.). `run_static_survey` and `run_uav_survey` are each a
+  single coupled function call per replication, not an event loop.
 - Checkpointing/resumability, experiment scenario matrices spanning multiple
   configurations, community-level inference beyond richness/occupancy, and
   Pareto/sensitivity analysis.
@@ -227,13 +319,28 @@ is purely an internal import-ordering fix, not a public API change.
 Any documentation elsewhere in this repository describing the above as
 already implemented refers to the target design, not current behavior.
 
+### Implementation note: the `simulation` <-> `acoustics` import cycle
+
+`forest_acoustics.acoustics` imports `forest_acoustics.simulation.records`
+(for `CallSet`/`DetectionResult`), and the real M2/M3 engine/survey code
+(`survey.run_static_survey`, `uav_survey.run_uav_survey`) imports
+`forest_acoustics.acoustics`. Importing `engine`/`survey`/`uav_survey`
+eagerly from `forest_acoustics.simulation.__init__` would therefore create a
+circular import whenever `acoustics` happens to be the first module a
+process imports. `forest_acoustics/simulation/__init__.py` resolves this by
+importing the lightweight `records`/`seeds`/`state` submodules eagerly and
+exposing `engine`/`survey`/`uav_survey` symbols (`make_run_id`,
+`run_simulation`, `SurveyResult`, `build_observation_rows`,
+`run_static_survey`) lazily via a module-level `__getattr__` (PEP 562). Code
+that does `from forest_acoustics.simulation import run_simulation` is
+unaffected; this is purely an internal import-ordering fix, not a public API
+change.
+
 ## Roadmap (subsequent milestones)
 
-The following is the milestone order from `CLAUDE.md`; Milestones 3 and
-onward are not built yet:
+Milestone 3 is complete (see "Milestone 3 status" above). The following is
+the milestone order from `CLAUDE.md` for what remains:
 
-- **Milestone 3** — UAV model: waypoint motion, endurance, energy, payload,
-  hover/landed recording, self-noise, disturbance.
 - **Milestone 4** — UGV model: traversability graph, route execution,
   payload, long endurance, settling/recording, disturbance, inaccessible-
   target handling.

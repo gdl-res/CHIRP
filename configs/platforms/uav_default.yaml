@@ -1,0 +1,57 @@
+# Default UAV platform configuration (Milestone 3): a small multirotor
+# performing waypoint-to-waypoint hover recording.
+#
+# Schema: forest_acoustics.config.UAVCfg. Loaded via UAVCfg.from_yaml(path);
+# referenced by platforms.uav.config in a RunConfig (see
+# configs/experiments/m3_uav.yaml).
+#
+# Power model (math-model doc §11.3, eq. 85):
+#   P_flight = power_flight_base_w
+#              + power_flight_payload_w_per_kg * payload_mass_kg
+#              + power_flight_payload_w_per_kg2 * payload_mass_kg**2
+
+base_x_m: null
+base_y_m: null
+
+cruise_speed_ms: 10.0
+recording_altitude_m: 15.0
+
+battery_wh: 200.0
+reserve_fraction: 0.2
+payload_mass_kg: 0.5
+
+power_flight_base_w: 150.0
+power_flight_payload_w_per_kg: 20.0
+power_flight_payload_w_per_kg2: 0.0
+
+power_hover_w: 180.0
+power_landed_w: 5.0
+power_idle_w: 2.0
+
+takeoff_time_s: 10.0
+landing_time_s: 10.0
+
+recording_mode: hover
+dwell_s: 600.0
+# Time of day of launch (seconds since midnight); 21600 = 06:00, so the single
+# short mission samples the dawn chorus rather than a quiet hour.
+launch_time_s: 21600.0
+
+self_noise_hover_db: 45.0
+self_noise_transit_db: 55.0
+self_noise_landed_db: 25.0
+
+route_policy: coverage
+n_waypoints: 12
+landing_canopy_cover_max: 0.3
+
+sensor:
+  id: uav_default
+  self_noise_db: 20.0
+  sensitivity_db: 0.0
+  passband_low_hz: 100.0
+  passband_high_hz: 15000.0
+  mounting_height_m: 1.5
+  directivity: omni
+  array_size: 1
+  array_gain_db: 0.0

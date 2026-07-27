@@ -7,8 +7,8 @@ configuration.
 
 ## Seed derivation model
 
-All randomness in the engine — both the Milestone-1 stub path and the
-Milestone-2 static-survey path — flows through
+All randomness in the engine — the Milestone-1 stub path, the Milestone-2
+static-survey path, and the Milestone-3 UAV-survey path — flows through
 `forest_acoustics.simulation.seeds.SeedManager`, built on
 `numpy.random.SeedSequence`. Nothing in the codebase draws from
 `numpy.random`'s global state or the standard-library `random` module.
@@ -52,14 +52,31 @@ fixed sequence of consumers so that two runs with an identical config and
 | `"calls"` | `ecology.generate_calls` | draws call counts, emission times, and per-call source attributes |
 | `"sensor"` | `acoustics.observe_calls`, once per (occasion, site) pair with eligible calls, in occasion-major/site-minor order | one shared generator instance threaded through every call so the (occasion, site) iteration order fixes the draw sequence |
 
-The remaining streams (`movement`, `propagation`, `classifier`) are not yet
-consumed by any implemented module; they exist in the API so later
-milestones can adopt them without changing the stream-derivation contract
-or colliding with each other. Note that `"propagation"` is reserved for a
-future dedicated stream even though propagation-level stochastic variation
-in `observe_calls` currently draws from the shared `"sensor"` generator
-(documented in `forest_acoustics.simulation.survey`'s module docstring) —
-this is a deliberate Milestone-2 simplification, not an oversight.
+The Milestone-3 UAV-survey path
+(`forest_acoustics.simulation.uav_survey.run_uav_survey`) consumes six of
+the eight streams, each exactly once per replication, threaded through a
+fixed sequence of consumers:
+
+| Stream | Consumer(s), in order | Notes |
+|---|---|---|
+| `"landscape"` | `environment.build_environment` | skipped if the caller passes an already-built `Environment`, same as the static path |
+| `"occurrence"` | `ecology.assign_occupancy`, then `ecology.place_sources`, over the *full* candidate-waypoint grid | **one** generator instance, reused for both consumers in sequence — same discipline as the static path |
+| `"calls"` | `ecology.generate_calls` | over the full simulation duration, same inhomogeneous-Poisson model as the static path |
+| `"routing"` | `routing.make_policy(cfg_uav.route_policy).order(...)` | orders the candidate waypoints into a `Route`; `"coverage"`/`"nearest"` are fully deterministic and ignore the generator, `"stratified"` uses it only as a random-permutation fallback when no strata are configured, and `"random"` consumes it fully to draw a permutation |
+| `"propagation"` | `disturbance.apply_suppression`, once per visited waypoint, in visitation order | **one** generator instance threaded across every visited waypoint's thinning draw. `"propagation"` was chosen because it is otherwise idle in this pipeline (the *acoustic* propagation stochasticity inside `observe_calls` is still drawn from `"sensor"`, matching the static path's own convention); `"movement"` is reserved for a future animal-movement model and `"classifier"` for a future classifier stage, so neither was repurposed here |
+| `"sensor"` | `acoustics.observe_calls`, once per visited waypoint with eligible calls, in visitation order | one shared generator instance, same convention as the static path; receives the UAV's mode-dependent `platform_noise_db` (`self_noise_db(cfg_uav, wp.mode)`) as an additional argument, which does not change stream usage |
+
+`plan_mission` (the mission/route-truncation step) and the arrival-time
+reconstruction that follows it are pure functions of `(cfg_uav, env, route)`
+and consume no random stream. The mission timeline starts at
+`UAVCfg.launch_time_s` (default `21600.0` s = 06:00), so every downstream
+disturbance/detection draw for a given replication is additionally a
+function of that fixed launch offset, not of wall-clock time.
+
+The remaining streams (`movement`, `classifier`) are not yet consumed by
+any implemented module; they exist in the API so later milestones can
+adopt them without changing the stream-derivation contract or colliding
+with each other.
 
 ### Replications
 
@@ -101,7 +118,7 @@ standard tree under its output directory (default:
 ├── aggregated_metrics.parquet
 ├── scenario_table.parquet
 ├── failures.parquet
-├── observations.parquet    # Milestone-2 static-survey runs only
+├── observations.parquet    # static- and UAV-survey runs only
 ├── logs/
 ├── checkpoints/
 └── figures/
@@ -109,10 +126,10 @@ standard tree under its output directory (default:
 
 `logs/`, `checkpoints/`, and `figures/` are created empty
 (`forest_acoustics.io.results.create_output_tree`); nothing is written into
-them yet — no persistent log file, checkpoint, or figure is produced by
-either engine path. `observations.parquet` is written only by the
-Milestone-2 static-survey path (see below); it is absent for runs that take
-the Milestone-1 stub path.
+them yet — no persistent log file, checkpoint, or figure is produced by any
+of the three engine paths. `observations.parquet` is written by the static-
+survey path (Milestone 2) and the UAV-survey path (Milestone 3); it is
+absent for runs that take the Milestone-1 stub path.
 
 ### `manifest.json`
 
@@ -178,45 +195,69 @@ of the same logical rows produce byte-identical parquet files.
   `true_richness`, `richness_recall`, `occupancy_rmse`,
   `rare_species_detection_probability`, `false_absence_rate`,
   `canopy_ground_detection_ratio`, `vertical_guild_bias`,
-  `habitat_effect_bias`, `habitat_effect_sign_recovery`).
+  `habitat_effect_bias`, `habitat_effect_sign_recovery`). On the Milestone-3
+  UAV-survey path (`platform="uav"` only), the same ecological metric
+  columns are populated from the same `compute_ecological_metrics` call
+  (fit against a `K=1`-occasion `DetectionHistory`, see
+  `docs/architecture.md`'s "K=1 occupancy caveat"), and the operational
+  columns instead come from `UAVSurveyResult.operational`/`mission.log`:
+  `distance_m`, `flight_time_s`, `recording_time_s`, `energy_wh`,
+  `sensor_hours`, `waypoints_visited`, `waypoints_planned`, `n_sites`,
+  `n_occasions` (always `1`), `n_calls`, `n_detections`,
+  `returned_to_base`, `area_m2`.
 - **`aggregated_metrics.parquet`** — one row per platform (`("static",)` on
-  the static-survey path, or every enabled platform on the stub path), with
-  the same metric columns mean-aggregated across that platform's
-  replications. `replication_id` and `seed` are `null` on these rows (they
-  summarize an entire platform, not one replication).
+  the static-survey path, `("uav",)` on the UAV-survey path, or every
+  enabled platform on the stub path), with the same metric columns
+  mean-aggregated across that platform's replications. `replication_id` and
+  `seed` are `null` on these rows (they summarize an entire platform, not
+  one replication).
 - **`scenario_table.parquet`** — one row summarizing the whole run. On the
   stub path: `platform="all"`, plus `priority`, `n_platforms`,
   `replications`, `grid_nx`, `grid_ny` (the placeholder landscape grid's
-  cell dimensions). On the static-survey path: `platform="static"`,
-  `n_platforms=1`, plus the same `priority`/`replications`/`grid_nx`/`grid_ny`
-  fields (grid dimensions here come from the real `Environment` grid).
-- **`observations.parquet`** — written only by the static-survey path, by
-  `forest_acoustics.io.results.write_observations`. One row per
+  cell dimensions). On the static-survey and UAV-survey paths:
+  `platform="static"` or `platform="uav"` respectively, `n_platforms=1`,
+  plus the same `priority`/`replications`/`grid_nx`/`grid_ny` fields (grid
+  dimensions here come from the real `Environment` grid).
+- **`observations.parquet`** — written by the static-survey path
+  (`forest_acoustics.simulation.survey.build_observation_rows`) and the
+  UAV-survey path
+  (`forest_acoustics.simulation.uav_survey.build_uav_observation_rows`),
+  both via `forest_acoustics.io.results.write_observations` and both
+  producing the identical column schema: one row per
   `(species_id, site_id, occasion_index)` triple (aggregated, not one row
-  per raw call event — bounded by `S * J * K`, not the number of calls) with
-  columns `species_id`, `site_id`, `occasion_index`, `occasion_time_s`,
-  `detected`, `z_true`, `habitat_covariate`. It does **not** carry
-  `PROVENANCE_COLUMNS` (it is occasion-level ecological observation data,
-  not a scenario/replication-metric/failure row; join it to
-  `replication_metrics.parquet`/`manifest.json` via the run's output
+  per raw call event) with columns `species_id`, `site_id`,
+  `occasion_index`, `occasion_time_s`, `detected`, `z_true`,
+  `habitat_covariate`. On the UAV path, `site_id` is restricted to
+  *visited* waypoints only (unvisited candidates are never written), there
+  is exactly one `occasion_index` (`0`) per site (`K = 1`, see
+  `docs/architecture.md`), and `occasion_time_s` is a fixed placeholder
+  (`0.0`) rather than a meaningful wall-clock value (see
+  `forest_acoustics.simulation.uav_survey`'s module docstring for why: with
+  one occasion per replication and a distinct real arrival time per site,
+  no single scalar would be more meaningful). It does **not** carry
+  `PROVENANCE_COLUMNS` on either path (it is occasion-level ecological
+  observation data, not a scenario/replication-metric/failure row; join it
+  to `replication_metrics.parquet`/`manifest.json` via the run's output
   directory if platform-comparison provenance is needed). **Only
   replication 0's rows are written**, even when `simulation.replications >
   1` — see "Observations are from replication 0 only" below.
 - **`failures.parquet`** — always written, even when empty, with
   `PROVENANCE_COLUMNS` plus an `error` column, so downstream aggregation
   code can rely on the schema being present regardless of whether any run
-  failed. Neither engine path currently populates this table (there is no
-  failure-handling logic yet beyond config validation, which raises before
-  any output tree is written).
+  failed. None of the three engine paths currently populates this table
+  (there is no failure-handling logic yet beyond config validation, which
+  raises before any output tree is written).
 
 ### Observations are from replication 0 only
 
-`_run_static_survey_replications` (`forest_acoustics.simulation.engine`)
-calls `build_observation_rows` only when `replication_id == 0`, and writes
-exactly those rows to `observations.parquet` regardless of how many
-replications the run has. This is a documented Milestone-2 choice, not a
-silent truncation: writing every replication's occasion-level table would
-multiply `observations.parquet`'s size by `replications`, for data that
+`_run_static_survey_replications` and `_run_uav_survey_replications`
+(`forest_acoustics.simulation.engine`) each call their respective
+`build_observation_rows` function only when `replication_id == 0`, and
+write exactly those rows to `observations.parquet` regardless of how many
+replications the run has. This is a documented Milestone-2 choice (carried
+forward unchanged for the Milestone-3 UAV path), not a silent truncation:
+writing every replication's occasion-level table would multiply
+`observations.parquet`'s size by `replications`, for data that
 `replication_metrics.parquet`'s per-replication columns already summarize.
 Replication 0 is itself fully deterministic given the run's `master_seed`
 (it is `seed_manager.replication(0)`), so `observations.parquet` is
@@ -244,12 +285,13 @@ configuration (including `master_seed`), and repeated invocations of
 - **Byte-identical**: `replication_metrics.parquet`, `aggregated_metrics.parquet`
   content (all draws come only from `SeedManager`-derived generators; column
   and row order are deterministically constructed as described above). This
-  holds equally for the Milestone-1 stub path and the Milestone-2
-  static-survey path.
-- **Byte-identical**: `observations.parquet` (static-survey path only) —
-  replication 0's draws are a pure function of `master_seed` and the
-  resolved config, and row order is fixed (species outer, then site, then
-  occasion; see `build_observation_rows`).
+  holds equally for the Milestone-1 stub path, the Milestone-2 static-survey
+  path, and the Milestone-3 UAV-survey path.
+- **Byte-identical**: `observations.parquet` (static-survey and UAV-survey
+  paths) — replication 0's draws are a pure function of `master_seed` and
+  the resolved config, and row order is fixed (species outer, then site,
+  then occasion; see `build_observation_rows` /
+  `build_uav_observation_rows`).
 - **Byte-identical**: `resolved_config.yaml` (pure function of the resolved
   config).
 - **Stable but not necessarily row-order-comparable without sorting**:
@@ -281,20 +323,21 @@ resulting tables after sorting by `["platform", "replication_id"]`:
 Both also assert that `make_run_id` is stable across repeated loads of the
 same config file.
 
-## Implementation note: lazy `engine`/`survey` exports
+## Implementation note: lazy `engine`/`survey`/`uav_survey` exports
 
 `forest_acoustics.simulation.__init__` imports the lightweight `records`,
 `seeds`, and `state` submodules eagerly, but exposes `run_simulation`,
-`make_run_id`, `SurveyResult`, `run_static_survey`, and
-`build_observation_rows` **lazily**, via a module-level `__getattr__`
-(PEP 562). This is purely an internal fix for a module-import cycle
-(`forest_acoustics.acoustics` imports `forest_acoustics.simulation.records`,
-and `forest_acoustics.simulation.engine`/`survey` import
-`forest_acoustics.acoustics`; importing `engine`/`survey` eagerly from
-`simulation.__init__` would make that circular whenever `acoustics` is the
-first module a process imports) — it does not change reproducibility
-behavior or the public API: `from forest_acoustics.simulation import
-run_simulation` (and the other lazily-exported names) still works
+`make_run_id`, `SurveyResult`, `run_static_survey`, `build_observation_rows`,
+`UAVSurveyResult`, `run_uav_survey`, and `build_uav_observation_rows`
+**lazily**, via a module-level `__getattr__` (PEP 562). This is purely an
+internal fix for a module-import cycle (`forest_acoustics.acoustics` imports
+`forest_acoustics.simulation.records`, and
+`forest_acoustics.simulation.engine`/`survey`/`uav_survey` import
+`forest_acoustics.acoustics`; importing `engine`/`survey`/`uav_survey`
+eagerly from `simulation.__init__` would make that circular whenever
+`acoustics` is the first module a process imports) — it does not change
+reproducibility behavior or the public API: `from forest_acoustics.simulation
+import run_simulation` (and the other lazily-exported names) still works
 identically to a normal eager import.
 
 ## Reproducing a run from saved output

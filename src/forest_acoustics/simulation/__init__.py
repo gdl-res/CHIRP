@@ -23,8 +23,11 @@ from forest_acoustics.simulation.records import (
     CallSet,
     DetectionHistory,
     DetectionResult,
+    MissionLog,
+    Route,
     SourcePopulation,
     StationLayout,
+    Waypoint,
 )
 from forest_acoustics.simulation.seeds import STREAM_NAMES, SeedManager
 from forest_acoustics.simulation.state import RunState
@@ -36,6 +39,11 @@ if TYPE_CHECKING:
         build_observation_rows,
         run_static_survey,
     )
+    from forest_acoustics.simulation.uav_survey import (
+        UAVSurveyResult,
+        build_uav_observation_rows,
+        run_uav_survey,
+    )
 
 #: Names provided lazily to break the ``simulation`` <-> ``acoustics`` import
 #: cycle (see module docstring). Maps attribute name -> defining module.
@@ -45,6 +53,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SurveyResult": "forest_acoustics.simulation.survey",
     "build_observation_rows": "forest_acoustics.simulation.survey",
     "run_static_survey": "forest_acoustics.simulation.survey",
+    "UAVSurveyResult": "forest_acoustics.simulation.uav_survey",
+    "build_uav_observation_rows": "forest_acoustics.simulation.uav_survey",
+    "run_uav_survey": "forest_acoustics.simulation.uav_survey",
 }
 
 
@@ -66,13 +77,19 @@ __all__ = [
     "CallSet",
     "DetectionHistory",
     "DetectionResult",
+    "MissionLog",
+    "Route",
     "RunState",
     "SeedManager",
     "SourcePopulation",
     "StationLayout",
     "SurveyResult",
+    "UAVSurveyResult",
+    "Waypoint",
     "build_observation_rows",
+    "build_uav_observation_rows",
     "make_run_id",
     "run_simulation",
     "run_static_survey",
+    "run_uav_survey",
 ]

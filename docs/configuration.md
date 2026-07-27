@@ -2,7 +2,7 @@
 
 `forest_acoustics` runs are configured entirely through YAML files validated
 against a pydantic v2 schema (`forest_acoustics.config.models.RunConfig`).
-This document describes the current schema (through Milestone 2), its
+This document describes the current schema (through Milestone 3), its
 defaults, the merge and validation rules, and the unit-suffix convention
 used throughout.
 
@@ -11,6 +11,9 @@ sensor, and static-station — that are not nested inside `RunConfig` but
 referenced from it by file path (`community.species_config`,
 `platforms.static.config`) and loaded independently via a `from_yaml`
 classmethod on each model. See "Milestone-2 standalone schemas" below.
+Milestone 3 adds a fourth standalone schema, `UAVCfg` (referenced by
+`platforms.uav.config`), and extends `DisturbanceCfg` with numeric
+behavioral-suppression parameters. See "Milestone-3 additions" below.
 
 ## Unit-suffix convention
 
@@ -140,14 +143,34 @@ defaults: `base_db=35.0`, `diel_amplitude_db=0.0`, `stochastic_sd_db=0.0`.
 
 ### `disturbance` (`DisturbanceCfg`)
 
-| Field | Type | Default |
-|---|---|---|
-| `enabled` | bool | `true` |
-| `behavioral_suppression` | bool | `true` |
-| `masking` | bool | `true` |
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `enabled` | bool | `true` | — |
+| `behavioral_suppression` | bool | `true` | — |
+| `masking` | bool | `true` | — |
+| `suppression_amplitude` | float | `0.0` | in `[0, 1]`; max fractional call-rate suppression at zero distance (`A` in math-model doc §7). `0.0` = no suppression regardless of the toggles above |
+| `radius_m` | float | `50.0` | `> 0`; horizontal disturbance spatial-decay scale (`R` in §7) |
+| `recovery_time_s` | float | `300.0` | `> 0`; post-arrival exponential recovery time constant (`tau` in §7.5) |
+| `vertical_scale_m` | float | `20.0` | `> 0`; vertical decay length for guild-dependent disturbance sensitivity |
 
-These are plain toggles; no disturbance behavior is implemented yet, so
-they currently have no effect on `run_simulation`.
+`enabled`/`behavioral_suppression`/`masking` are the Milestone-1/2 toggles;
+the four numeric fields are Milestone-3 additions and all carry defaults so
+that pre-M3 configs that omit them continue to load unchanged. The
+mechanism they parametrize (`forest_acoustics.disturbance`) is implemented
+and consumed by the UAV-survey path
+(`forest_acoustics.disturbance.apply_suppression`, called once per visited
+waypoint): it thins the pre-generated call set by an independent Bernoulli
+draw per call, with drop probability
+`suppression_amplitude * exposure_factor(...) * exp(-elapsed_s / recovery_time_s)`,
+clipped to `[0, 1]`. `enabled=False`, `behavioral_suppression=False`, or
+`suppression_amplitude=0.0` are each independently a no-op (identity on the
+call set, no random draws consumed). The static-survey path does not call
+`apply_suppression` at all (a stationary platform is deployed once, not
+routed past callers repeatedly), so these fields currently only affect UAV
+scenarios. `masking` remains an inert toggle — no module reads it yet;
+acoustic masking is expressed implicitly, via the mode-dependent
+`platform_noise_db` passed into `observe_calls`, not via a `masking`-gated
+code path.
 
 ### `platforms` (`PlatformsCfg`)
 
@@ -164,10 +187,12 @@ Three required sub-sections, each a `PlatformCfg`:
 
 `config` is an optional path to a platform-specific configuration file.
 `platforms.static.config` is consumed by the Milestone-2 static-survey path
-(loaded as a `StaticStationCfg`, see below); `platforms.uav.config` and
-`platforms.ugv.config` are not consumed by any implemented module yet.
-`enabled` is consulted by the engine — at least one of the three must be
-`true`.
+(loaded as a `StaticStationCfg`, see below); `platforms.uav.config` is
+consumed by the Milestone-3 UAV-survey path (loaded as a `UAVCfg`, see
+"Milestone-3 additions" below); `platforms.ugv.config` is not consumed by
+any implemented module yet. `enabled` is consulted by the engine dispatch
+(`_uses_static_survey`, `_uses_uav_survey`) — at least one of the three
+platforms must be `true`.
 
 ### `experiment` (`ExperimentCfg`)
 
@@ -301,6 +326,148 @@ The bundled default is `configs/sensors/default.yaml` (also inlined as the
 The bundled default is `configs/platforms/static_default.yaml`: 16 stations,
 grid placement, continuous recording, 6 occasions of 1 hour each (spaced
 evenly across the survey duration).
+
+## Milestone-3 additions
+
+### UAV platform (`UAVCfg`, referenced by `platforms.uav.config`)
+
+Loaded from its own standalone YAML file via `UAVCfg.from_yaml(path)`, like
+`StaticStationCfg`. Rejects unknown fields (`extra="forbid"`). In-flight
+power follows the quadratic payload-power model of math-model doc §11.3
+(eq. 85): `P_flight = power_flight_base_w + power_flight_payload_w_per_kg *
+payload_mass_kg + power_flight_payload_w_per_kg2 * payload_mass_kg**2`.
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `base_x_m` | float \| null | `null` | `null` = engine resolves to the domain center at survey time |
+| `base_y_m` | float \| null | `null` | `null` = engine resolves to the domain center at survey time |
+| `cruise_speed_ms` | float | *(required)* | `> 0`; horizontal transit (cruise) speed between waypoints |
+| `recording_altitude_m` | float | *(required)* | `> 0`; hover/recording altitude above local ground or canopy |
+| `battery_wh` | float | *(required)* | `> 0`; total usable battery energy |
+| `reserve_fraction` | float | `0.2` | in `[0, 1)`; fraction of `battery_wh` reserved for the return-to-base leg — the mission must terminate before dipping into this reserve |
+| `payload_mass_kg` | float | `0.5` | `>= 0`; carried sensor/array payload mass |
+| `power_flight_base_w` | float | *(required)* | `> 0`; in-flight power coefficient `P0` |
+| `power_flight_payload_w_per_kg` | float | `0.0` | `>= 0`; in-flight power coefficient `a1` |
+| `power_flight_payload_w_per_kg2` | float | `0.0` | `>= 0`; in-flight power coefficient `a2` |
+| `power_hover_w` | float | *(required)* | `> 0`; electrical power draw while hovering |
+| `power_landed_w` | float | `0.0` | `>= 0`; electrical power draw while landed/perched |
+| `power_idle_w` | float | `0.0` | `>= 0`; electrical power draw while idle |
+| `takeoff_time_s` | float | `0.0` | `>= 0`; fixed takeoff maneuver time, costed at flight power |
+| `landing_time_s` | float | `0.0` | `>= 0`; fixed landing maneuver time, costed at flight power |
+| `recording_mode` | `"hover"` \| `"landed"` | `"hover"` | whether recording happens while hovering or after landing/perching |
+| `dwell_s` | float | *(required)* | `> 0`; recording duration per waypoint |
+| `launch_time_s` | float | `21600.0` | in `[0, 86400)`; time of day (seconds since midnight) the mission launches — default `21600.0` = 06:00 (dawn chorus). A single-pass mission samples a narrow diel slice anchored at this offset, not the full 24 h cycle |
+| `self_noise_hover_db` | float | *(required)* | mode-dependent platform self-noise at the sensor while hovering |
+| `self_noise_transit_db` | float | *(required)* | mode-dependent platform self-noise while in transit |
+| `self_noise_landed_db` | float | *(required)* | mode-dependent platform self-noise while landed/perched |
+| `route_policy` | `"coverage"` \| `"nearest"` \| `"random"` \| `"stratified"` | `"coverage"` | waypoint-ordering policy name, passed to `forest_acoustics.routing.make_policy` (`"nearest"` is an alias for `"coverage"`) |
+| `n_waypoints` | int | *(required)* | `>= 1`; maximum number of candidate waypoints considered per mission |
+| `landing_canopy_cover_max` | float | `0.3` | in `[0, 1]`; landing is feasible only where local canopy cover is at or below this fraction (used when `recording_mode == "landed"`) |
+| `sensor` | `SensorCfg` | *(required)* | — |
+
+The bundled default is `configs/platforms/uav_default.yaml`: cruise speed
+10 m/s, 15 m recording altitude, 200 Wh battery, 0.2 reserve fraction,
+0.5 kg payload, flight power `150 + 20 * payload_mass_kg` W, hover recording
+at 600 s (10 min) dwell per waypoint, launch at 06:00, self-noise
+55/45/25 dB (transit/hover/landed), 12 candidate waypoints, greedy
+nearest-neighbor (`"coverage"`) routing.
+
+### `DisturbanceCfg` numeric fields
+
+See the updated `disturbance` (`DisturbanceCfg`) table above — Milestone 3
+adds `suppression_amplitude`, `radius_m`, `recovery_time_s`, and
+`vertical_scale_m` to the existing `enabled`/`behavioral_suppression`/
+`masking` toggles.
+
+### Example: `configs/platforms/uav_default.yaml`
+
+```yaml
+cruise_speed_ms: 10.0
+recording_altitude_m: 15.0
+
+battery_wh: 200.0
+reserve_fraction: 0.2
+payload_mass_kg: 0.5
+
+power_flight_base_w: 150.0
+power_flight_payload_w_per_kg: 20.0
+
+power_hover_w: 180.0
+power_landed_w: 5.0
+
+recording_mode: hover
+dwell_s: 600.0
+launch_time_s: 21600.0
+
+self_noise_hover_db: 45.0
+self_noise_transit_db: 55.0
+self_noise_landed_db: 25.0
+
+route_policy: coverage
+n_waypoints: 12
+landing_canopy_cover_max: 0.3
+
+sensor:
+  id: uav_default
+  self_noise_db: 20.0
+  passband_low_hz: 100.0
+  passband_high_hz: 15000.0
+  mounting_height_m: 1.5
+```
+
+(abridged — see the full file for `base_x_m`/`base_y_m`, `takeoff_time_s`/
+`landing_time_s`, `power_idle_w`, and the full `sensor:` block.)
+
+### Example: `configs/experiments/m3_uav.yaml`
+
+The Milestone-3 end-to-end scenario: a small, fast UAV-only survey with
+behavioral disturbance enabled, over the same 400 m x 400 m environment as
+`m2_static.yaml`:
+
+```yaml
+simulation:
+  duration_s: 86400       # one day
+  master_seed: 20260727
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+
+community:
+  species_config: configs/species/default_guilds.yaml
+
+disturbance:
+  enabled: true
+  behavioral_suppression: true
+  masking: true
+  suppression_amplitude: 0.6
+  radius_m: 40.0
+  recovery_time_s: 300.0
+
+platforms:
+  static:
+    enabled: false
+  uav:
+    enabled: true
+    config: configs/platforms/uav_default.yaml
+  ugv:
+    enabled: false
+
+experiment:
+  budget_type: equal_time
+  output_dir: results/m3_uav
+```
+
+Run it:
+
+```bash
+forest-acoustics run configs/experiments/m3_uav.yaml
+```
+
+See `docs/architecture.md`'s "Milestone 3 status" for the resulting data
+flow and `docs/reproducibility.md` for the UAV-survey RNG stream usage.
 
 ## Cross-field validation
 

@@ -77,6 +77,32 @@ bundled 16-station/96-sensor-hour default. See `docs/configuration.md` for
 the static-station schema and `docs/architecture.md` for how full vs.
 budget-matched networks are expected to be compared.
 
+### Milestone-3 UAV survey
+
+The bundled `configs/experiments/m3_uav.yaml` scenario runs a mobile UAV
+survey over the same kind of forest and community, with behavioral
+disturbance enabled:
+
+```bash
+forest-acoustics run configs/experiments/m3_uav.yaml
+```
+
+The UAV plans an energy-feasible route over a candidate-waypoint grid and
+**always returns to base without violating its return reserve**; on the
+default 200 Wh / 0.2-reserve battery it is endurance-limited to ~5 of 12
+waypoints. At each visited waypoint it records for `dwell_s` at its launch
+time of day (default dawn, `launch_time_s`), the surrounding calls are
+suppressed by the approaching platform (behavioral disturbance, thinning the
+call set), and detection uses the mode-dependent self-noise (hover is noisier
+than a landed/perched recording, which enters the SNR via `observe_calls`'s
+`platform_noise_db`). Because a single short pass samples far fewer
+site-occasions than a persistent static network, the UAV recovers lower
+richness — the expected short-endurance-sampling outcome. Outputs add UAV
+mission metrics (distance, flight time, energy, waypoints visited/planned,
+returned-to-base) alongside the same ecological metrics as the static path.
+See `docs/configuration.md` for the `UAVCfg`/`DisturbanceCfg` schemas and
+`docs/architecture.md` for the UAV-survey data flow.
+
 ### Installation self-checks
 
 Run the built-in installation self-check. `forest-acoustics verify` runs the

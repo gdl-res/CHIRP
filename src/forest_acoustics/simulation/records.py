@@ -354,10 +354,156 @@ class DetectionHistory:
         return self.y.shape[2]
 
 
+@dataclass
+class Waypoint:
+    """A single UAV mission stop: a site to fly to and record at.
+
+    Attributes
+    ----------
+    site_id:
+        Integer identifier of the site/candidate location.
+    x_m, y_m:
+        Ground-plane waypoint position.
+    z_m:
+        Recording altitude, absolute (i.e. height above the coordinate-system
+        origin's vertical datum, not height-above-ground): local ground
+        elevation plus `UAVCfg.recording_altitude_m` for a hovering
+        waypoint, or local ground/canopy elevation for a landed one.
+    mode:
+        Recording mode at this waypoint: ``"hover"`` or ``"landed"``.
+    """
+
+    site_id: int
+    x_m: float
+    y_m: float
+    z_m: float
+    mode: str
+
+    def __post_init__(self) -> None:
+        if self.mode not in ("hover", "landed"):
+            raise ValueError(f"mode must be 'hover' or 'landed', got {self.mode!r}")
+
+
+@dataclass
+class Route:
+    """An ordered UAV mission route: a sequence of waypoints plus a base.
+
+    Parallel arrays of length ``n_waypoints``; index ``i`` across all array
+    fields refers to the same waypoint, in visitation order.
+
+    Attributes
+    ----------
+    site_id:
+        Integer site identifiers, in visitation order.
+    x_m, y_m, z_m:
+        Waypoint positions (see :class:`Waypoint` for the ``z_m``
+        convention), in visitation order.
+    mode:
+        Per-waypoint recording mode (``"hover"`` or ``"landed"``), in
+        visitation order.
+    base_x_m, base_y_m:
+        Launch/return-to-base ground-plane position.
+    """
+
+    site_id: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    z_m: np.ndarray
+    mode: np.ndarray
+    base_x_m: float
+    base_y_m: float
+
+    def __post_init__(self) -> None:
+        _check_equal_length(
+            {
+                "site_id": len(self.site_id),
+                "x_m": len(self.x_m),
+                "y_m": len(self.y_m),
+                "z_m": len(self.z_m),
+                "mode": len(self.mode),
+            }
+        )
+
+    def __len__(self) -> int:
+        return len(self.site_id)
+
+    @property
+    def n_waypoints(self) -> int:
+        """Number of waypoints in this route."""
+        return len(self)
+
+    @classmethod
+    def empty(cls, base_x_m: float, base_y_m: float) -> Route:
+        """Construct a zero-waypoint :class:`Route` anchored at the given base."""
+        empty_int = np.empty(0, dtype=np.int64)
+        empty_float = np.empty(0, dtype=np.float64)
+        empty_mode = np.empty(0, dtype=object)
+        return cls(
+            site_id=empty_int,
+            x_m=empty_float,
+            y_m=empty_float.copy(),
+            z_m=empty_float.copy(),
+            mode=empty_mode,
+            base_x_m=base_x_m,
+            base_y_m=base_y_m,
+        )
+
+
+@dataclass
+class MissionLog:
+    """Summary outcome of one executed UAV mission.
+
+    Attributes
+    ----------
+    distance_m:
+        Total horizontal transit distance flown (base -> waypoints -> base).
+    flight_time_s:
+        Total time spent in flight (transit plus takeoff/landing maneuvers),
+        excluding recording dwell time.
+    recording_time_s:
+        Total time spent recording across all visited waypoints (sum of
+        per-waypoint dwell durations actually completed).
+    energy_wh:
+        Total energy consumed by the mission.
+    energy_reserve_wh:
+        Battery energy remaining at mission end (should be >= 0 and, absent
+        a reserve violation, >= the configured return reserve).
+    returned_to_base:
+        Whether the platform completed the return-to-base leg.
+    reserve_violated:
+        Whether the mission would have needed to dip into the configured
+        return-energy reserve (an invariant violation the engine must avoid
+        by terminating the mission early).
+    waypoints_planned:
+        Number of waypoints the route policy selected for this mission.
+    waypoints_visited:
+        Number of waypoints actually reached and recorded at before the
+        mission ended.
+    n_return_events:
+        Number of return-to-base events during the mission (>1 for
+        multi-sortie missions with recharge/battery-swap; 1 for the
+        single-sortie baseline).
+    """
+
+    distance_m: float
+    flight_time_s: float
+    recording_time_s: float
+    energy_wh: float
+    energy_reserve_wh: float
+    returned_to_base: bool
+    reserve_violated: bool
+    waypoints_planned: int
+    waypoints_visited: int
+    n_return_events: int = 1
+
+
 __all__ = [
     "CallSet",
     "DetectionHistory",
     "DetectionResult",
+    "MissionLog",
+    "Route",
     "SourcePopulation",
     "StationLayout",
+    "Waypoint",
 ]

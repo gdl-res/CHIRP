@@ -21,15 +21,18 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from .payload import flight_power_w
 from .static import build_schedule
 
 if TYPE_CHECKING:
-    from forest_acoustics.config.models import StaticStationCfg
+    from forest_acoustics.config.models import StaticStationCfg, UAVCfg
 
 __all__ = [
     "data_volume_gb",
     "match_budget_n_stations",
     "recording_energy_wh",
+    "recording_mode_power_w",
+    "transit_energy_wh",
     "within_energy_budget",
     "within_storage_budget",
 ]
@@ -86,6 +89,36 @@ def within_storage_budget(cfg: StaticStationCfg, total_recording_time_s: float) 
         return True
     volume_gb = data_volume_gb(cfg.data_rate_mb_s, total_recording_time_s)
     return volume_gb <= cfg.storage_gb
+
+
+def transit_energy_wh(power_w: float, time_s: float) -> float:
+    """Energy consumed over ``time_s`` seconds at a constant ``power_w`` draw.
+
+    Ordinary linear arithmetic (watts x seconds -> watt-hours), matching this
+    module's existing ``recording_energy_wh`` convention -- not a
+    decibel-domain power combination (see the module docstring).
+    """
+    return power_w * time_s / _S_PER_HOUR
+
+
+def recording_mode_power_w(cfg: UAVCfg, mode: str) -> float:
+    """Electrical power draw, in watts, for one UAV operating mode.
+
+    ``mode`` must be one of ``"hover"``, ``"landed"``, ``"transit"``, or
+    ``"idle"``. ``"transit"`` returns
+    :func:`~forest_acoustics.platforms.payload.flight_power_w` (the
+    payload-dependent in-flight power model, math-model doc §11.3); the
+    other three read the corresponding fixed ``UAVCfg`` field directly.
+    """
+    if mode == "hover":
+        return cfg.power_hover_w
+    if mode == "landed":
+        return cfg.power_landed_w
+    if mode == "transit":
+        return flight_power_w(cfg)
+    if mode == "idle":
+        return cfg.power_idle_w
+    raise ValueError(f"Unknown UAV mode: {mode!r}; expected hover/landed/transit/idle")
 
 
 def match_budget_n_stations(

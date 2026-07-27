@@ -42,6 +42,7 @@ import numpy as np
 from forest_acoustics.config import (
     RunConfig,
     SpeciesConfig,
+    UAVCfg,
     dump_resolved_config,
     resolved_config_dict,
     validate_config,
@@ -66,6 +67,11 @@ from forest_acoustics.simulation.survey import (
     SurveyResult,
     build_observation_rows,
     run_static_survey,
+)
+from forest_acoustics.simulation.uav_survey import (
+    UAVSurveyResult,
+    build_uav_observation_rows,
+    run_uav_survey,
 )
 
 #: Fixed platform iteration order. Significant for reproducibility of row
@@ -120,6 +126,34 @@ _STATIC_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = (
 #: Milestone-2 static-survey path.
 _STATIC_SURVEY_METRIC_KEYS: tuple[str, ...] = (
     _STATIC_SURVEY_OPERATIONAL_KEYS + _STATIC_SURVEY_ECOLOGICAL_KEYS
+)
+
+#: Operational metric keys computed per replication by the Milestone-3
+#: UAV-survey path from the `UAVSurveyResult.operational`/`.mission` tallies.
+_UAV_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
+    "recording_time_s",
+    "sensor_hours",
+    "energy_wh",
+    "distance_m",
+    "flight_time_s",
+    "waypoints_visited",
+    "waypoints_planned",
+    "n_sites",
+    "n_occasions",
+    "n_calls",
+    "n_detections",
+    "returned_to_base",
+)
+
+#: Ecological metric keys for the UAV-survey path -- identical set to the
+#: static-survey path (same `compute_ecological_metrics` call), named
+#: separately here for clarity at the call site.
+_UAV_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = _STATIC_SURVEY_ECOLOGICAL_KEYS
+
+#: All per-replication metric keys aggregated (per platform) for the
+#: Milestone-3 UAV-survey path.
+_UAV_SURVEY_METRIC_KEYS: tuple[str, ...] = (
+    _UAV_SURVEY_OPERATIONAL_KEYS + _UAV_SURVEY_ECOLOGICAL_KEYS
 )
 
 
@@ -371,25 +405,155 @@ def _run_static_survey_replications(
     return replication_rows, observation_rows
 
 
+def _uses_uav_survey(cfg: RunConfig) -> bool:
+    """Whether ``cfg`` is fully wired for the Milestone-3 UAV-survey path.
+
+    ``True`` iff the UAV platform is enabled *and* both
+    ``community.species_config`` and ``platforms.uav.config`` are set
+    (non-``None``) *and* the static-survey path (:func:`_uses_static_survey`)
+    does not already apply. Static takes precedence over UAV: combined
+    multi-platform dispatch (running both pipelines and merging their
+    outputs into one set of result tables) is a later milestone, not this
+    one, so a config that happens to have both platforms fully wired still
+    resolves unambiguously to the static path, matching the Milestone-2
+    dispatch's existing behavior unchanged.
+    """
+    return (
+        cfg.platforms.uav.enabled
+        and cfg.community.species_config is not None
+        and cfg.platforms.uav.config is not None
+        and not _uses_static_survey(cfg)
+    )
+
+
+def _uav_survey_replication_row(
+    *,
+    scenario_id: str,
+    replication_id: int,
+    child_seed_manager: SeedManager,
+    budget_type_value: str,
+    result: UAVSurveyResult,
+    species: SpeciesConfig,
+    route_policy: str,
+) -> dict[str, object]:
+    """Build one replication-metrics row from a UAV-survey `UAVSurveyResult`.
+
+    Structurally identical to :func:`_static_survey_replication_row`:
+    operational tallies come from ``result.operational``/``result.mission``,
+    and ecological metrics come from the same
+    :func:`forest_acoustics.metrics.compute_ecological_metrics` call fed by
+    the single-season occupancy fit (see
+    :mod:`forest_acoustics.simulation.uav_survey`'s module docstring for why
+    the UAV path's ``K = 1`` history makes that fit weakly identified --
+    expected, not special-cased here).
+    """
+    dh = result.detection_history
+
+    estimates = estimate_occupancy_all(dh)
+    psi_hat_sj = np.stack([e.psi_hat for e in estimates])
+    estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
+    true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
+
+    ecological = compute_ecological_metrics(
+        dh,
+        psi_hat_sj,
+        result.psi_true,
+        estimated_habitat_coef,
+        true_habitat_coef,
+        rare_mask,
+        split_m=_VERTICAL_SPLIT_M,
+    )
+
+    row: dict[str, object] = {
+        "scenario_id": scenario_id,
+        "replication_id": replication_id,
+        "seed": child_seed_manager.replication_seed(),
+        "platform": "uav",
+        "policy": route_policy,
+        "budget_type": budget_type_value,
+        "simulator_version": simulator_version(),
+        "status": "completed",
+        "recording_time_s": result.operational["recording_time_s"],
+        "sensor_hours": result.operational["sensor_hours"],
+        "energy_wh": result.operational["energy_wh"],
+        "distance_m": result.operational["distance_m"],
+        "flight_time_s": result.operational["flight_time_s"],
+        "waypoints_visited": result.mission.waypoints_visited,
+        "waypoints_planned": result.mission.waypoints_planned,
+        "n_sites": result.operational["n_sites"],
+        "n_occasions": result.operational["n_occasions"],
+        "n_calls": result.n_calls,
+        "n_detections": result.n_detections,
+        "returned_to_base": result.mission.returned_to_base,
+    }
+    row.update(ecological)
+    return row
+
+
+def _run_uav_survey_replications(
+    state: RunState,
+    seed_manager: SeedManager,
+    budget_type_value: str,
+) -> tuple[list[dict[str, object]], list[dict]]:
+    """Run the Milestone-3 UAV-survey pipeline for every replication.
+
+    Returns ``(replication_rows, observation_rows)``, mirroring
+    :func:`_run_static_survey_replications` -- ``observation_rows`` are
+    taken from replication ``0`` only (same documented MVP rationale).
+    """
+    assert state.config.community.species_config is not None
+    assert state.config.platforms.uav.config is not None
+    species = SpeciesConfig.from_yaml(state.config.community.species_config)
+    uav_cfg = UAVCfg.from_yaml(state.config.platforms.uav.config)
+
+    replication_rows: list[dict[str, object]] = []
+    observation_rows: list[dict] = []
+    for replication_id in range(state.config.simulation.replications):
+        child_seed_manager = seed_manager.replication(replication_id)
+        result = run_uav_survey(state.config, child_seed_manager)
+        replication_rows.append(
+            _uav_survey_replication_row(
+                scenario_id=state.scenario_id,
+                replication_id=replication_id,
+                child_seed_manager=child_seed_manager,
+                budget_type_value=budget_type_value,
+                result=result,
+                species=species,
+                route_policy=uav_cfg.route_policy,
+            )
+        )
+        if replication_id == 0:
+            observation_rows = build_uav_observation_rows(result)
+    return replication_rows, observation_rows
+
+
 def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path:
     """Run one `forest_acoustics` simulation and write the standard output tree.
 
     Validates ``cfg`` and writes the standard provenance artifacts (resolved
     config, software environment, manifest) unconditionally. The scientific
-    computation then dispatches on :func:`_uses_static_survey`:
+    computation then dispatches on :func:`_uses_static_survey` and
+    :func:`_uses_uav_survey`, in that order:
 
     - if the static platform is enabled with both a species-community
       config and a static-station config set, runs the Milestone-2
       static-survey pipeline (:func:`~forest_acoustics.simulation.survey.run_static_survey`)
       once per replication, writing real operational and richness metrics
       plus an occasion-level `observations.parquet` table;
+    - otherwise, if the UAV platform is enabled with both a species-community
+      config and a UAV config set, runs the Milestone-3 UAV-survey pipeline
+      (:func:`~forest_acoustics.simulation.uav_survey.run_uav_survey`) once
+      per replication, writing the same shape of operational/richness
+      metrics and occasion-level `observations.parquet` table (platform
+      ``"uav"``);
     - otherwise, falls back unchanged to the Milestone-1 stub path: a
       placeholder synthetic landscape grid and stub per-(platform,
       replication) metrics drawn from :class:`SeedManager`-derived
       generators, with no `observations.parquet` written (there is no real
       per-occasion observation data to report in the stub path).
 
-    Both paths write the standard result tables (`replication_metrics`,
+    All three paths write the standard result tables (`replication_metrics`,
     `aggregated_metrics`, `scenario_table`, `failures`).
 
     Args:
@@ -458,6 +622,41 @@ def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path
             "replication_id": None,
             "seed": None,
             "platform": "static",
+            "policy": "none",
+            "budget_type": budget_type_value,
+            "simulator_version": simulator_version(),
+            "status": "completed",
+            "priority": state.config.experiment.priority,
+            "n_platforms": 1,
+            "replications": state.config.simulation.replications,
+            "grid_nx": grid_nx,
+            "grid_ny": grid_ny,
+        }
+        write_scenario_table([scenario_row], state.output_dir)
+    elif _uses_uav_survey(state.config):
+        replication_rows, observation_rows = _run_uav_survey_replications(
+            state, seed_manager, budget_type_value
+        )
+        write_replication_metrics(replication_rows, state.output_dir)
+        write_observations(observation_rows, state.output_dir)
+
+        aggregated_rows = _aggregate_by_platform(
+            replication_rows,
+            scenario_id=state.scenario_id,
+            budget_type_value=budget_type_value,
+            metric_keys=_UAV_SURVEY_METRIC_KEYS,
+            platform_order=("uav",),
+        )
+        write_aggregated_metrics(aggregated_rows, state.output_dir)
+
+        env_cfg = state.config.environment
+        grid_nx = int(round(env_cfg.width_m / env_cfg.resolution_m))
+        grid_ny = int(round(env_cfg.height_m / env_cfg.resolution_m))
+        scenario_row = {
+            "scenario_id": state.scenario_id,
+            "replication_id": None,
+            "seed": None,
+            "platform": "uav",
             "policy": "none",
             "budget_type": budget_type_value,
             "simulator_version": simulator_version(),

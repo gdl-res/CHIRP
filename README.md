@@ -103,6 +103,38 @@ returned-to-base) alongside the same ecological metrics as the static path.
 See `docs/configuration.md` for the `UAVCfg`/`DisturbanceCfg` schemas and
 `docs/architecture.md` for the UAV-survey data flow.
 
+### Milestone-4 UGV survey
+
+The bundled `configs/experiments/m4_ugv.yaml` scenario runs a slow,
+traversability-constrained ground-robot survey:
+
+```bash
+forest-acoustics run configs/experiments/m4_ugv.yaml
+```
+
+The environment gains a **traversability graph**: each cell has a
+traversability score, obstacles and dense vegetation make some cells
+impassable, and the UGV can only travel along a weighted 8-connected graph of
+passable cells (shortest paths by Dijkstra). The UGV snaps candidate sites to
+graph nodes, **reports as inaccessible** any target it cannot reach from base,
+routes over graph distances, and — being slow but long-endurance — settles and
+records for a long dwell at each reachable site before returning within its
+reserve. Its larger payload trades mobility for sensing: a heavier payload
+lowers effective speed and raises drive energy (`ugv_effective_speed_ms`,
+`ugv_drive_power_w`) but adds a sensor-quality SNR bonus
+(`ugv_sensor_quality_db`), and the long dwell plus quiet stationary recording
+lets disturbance-suppressed calling recover during the recording window.
+Outputs add UGV mission metrics (distance, travel/settling/recording time,
+energy, waypoints visited/planned/**inaccessible**, effective speed, sensor
+quality) alongside the same ecological metrics.
+
+Payload and sensor **ablations** are config-driven: set
+`sensor_quality_gain_per_kg: 0` for an equal-sensor comparison (vs. a positive
+value for a payload-realistic sensor), toggle `sensor.array_size` for an
+array-equipped payload, and vary `payload_mass_kg` for the mobility/energy
+tradeoff. See `docs/configuration.md` for the `UGVCfg`/`TraversabilityCfg`
+schemas.
+
 ### Installation self-checks
 
 Run the built-in installation self-check. `forest-acoustics verify` runs the

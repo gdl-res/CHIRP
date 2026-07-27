@@ -2,7 +2,7 @@
 
 `forest_acoustics` runs are configured entirely through YAML files validated
 against a pydantic v2 schema (`forest_acoustics.config.models.RunConfig`).
-This document describes the current schema (through Milestone 3), its
+This document describes the current schema (through Milestone 4), its
 defaults, the merge and validation rules, and the unit-suffix convention
 used throughout.
 
@@ -14,6 +14,10 @@ classmethod on each model. See "Milestone-2 standalone schemas" below.
 Milestone 3 adds a fourth standalone schema, `UAVCfg` (referenced by
 `platforms.uav.config`), and extends `DisturbanceCfg` with numeric
 behavioral-suppression parameters. See "Milestone-3 additions" below.
+Milestone 4 adds a fifth standalone schema, `UGVCfg` (referenced by
+`platforms.ugv.config`), plus `TraversabilityCfg`, an optional nested block
+of `EnvironmentCfg` (`environment.traversability_params`). See
+"Milestone-4 additions" below.
 
 ## Unit-suffix convention
 
@@ -91,10 +95,14 @@ supplied via `configs/defaults/base.yaml`.
 | `traversability` | str | `medium` | — |
 | `canopy.mean_height_m` | float | `25` | `>= 0` |
 | `canopy.std_height_m` | float | `5` | `>= 0` |
+| `traversability_params` | `TraversabilityCfg` \| null | `null` | optional; `null` means `environment.traversability.traversability_field`/`build_traversability_graph` fall back to `TraversabilityCfg`'s own documented defaults (see "Milestone-4 additions" below) |
 
-`map_type` and `traversability` are free-form strings at Milestone 1 (no
-enum/model yet interprets them — that logic belongs to the `environment`
-module, not yet implemented).
+`map_type` and `traversability` (the free-form string field) are
+uninterpreted at Milestone 1/2/3 (no enum/model reads them — that logic
+belongs to the `environment` module). `traversability_params` is a distinct
+field, added in Milestone 4: it does **not** repurpose or replace the
+`traversability` string; it is the actual tunable-coefficient block consumed
+by the real traversability model.
 
 ### `community` (`CommunityCfg`)
 
@@ -189,10 +197,11 @@ Three required sub-sections, each a `PlatformCfg`:
 `platforms.static.config` is consumed by the Milestone-2 static-survey path
 (loaded as a `StaticStationCfg`, see below); `platforms.uav.config` is
 consumed by the Milestone-3 UAV-survey path (loaded as a `UAVCfg`, see
-"Milestone-3 additions" below); `platforms.ugv.config` is not consumed by
-any implemented module yet. `enabled` is consulted by the engine dispatch
-(`_uses_static_survey`, `_uses_uav_survey`) — at least one of the three
-platforms must be `true`.
+"Milestone-3 additions" below); `platforms.ugv.config` is consumed by the
+Milestone-4 UGV-survey path (loaded as a `UGVCfg`, see "Milestone-4
+additions" below). `enabled` is consulted by the engine dispatch
+(`_uses_static_survey`, `_uses_uav_survey`, `_uses_ugv_survey`) — at least
+one of the three platforms must be `true`.
 
 ### `experiment` (`ExperimentCfg`)
 
@@ -468,6 +477,230 @@ forest-acoustics run configs/experiments/m3_uav.yaml
 
 See `docs/architecture.md`'s "Milestone 3 status" for the resulting data
 flow and `docs/reproducibility.md` for the UAV-survey RNG stream usage.
+
+## Milestone-4 additions
+
+### Traversability model (`TraversabilityCfg`, referenced by `environment.traversability_params`)
+
+Not a standalone file — `TraversabilityCfg` is a nested block inside
+`RunConfig.environment` (see the `environment` table above), unlike
+`UGVCfg`/`UAVCfg`/`StaticStationCfg`, which are separate files. It carries
+documented defaults for every field, so omitting the whole
+`traversability_params` block (as every Milestone-1/2/3 config does) falls
+back to those defaults exactly (`environment.traversability.traversability_field`
+and `build_traversability_graph` construct a bare `TraversabilityCfg()` when
+`traversability_params is None`).
+
+The per-cell traversability score (math-model doc §4.4):
+
+```text
+tau = sigmoid(intercept
+              - slope_coef * slope_penalty
+              - roughness_coef * roughness_penalty
+              - vegetation_coef * vegetation_penalty
+              - obstacle_coef * obstacle_indicator)
+```
+
+A cell is passable when `tau >= passable_threshold` and it is not an
+explicit obstacle. The `edge_*` weights instead parametrize the *graph* edge
+cost between two adjacent passable cells (§12.2):
+
+```text
+cost(u, v) = edge_distance_weight * step_dist_m
+           + edge_slope_weight * |elev_v - elev_u|
+           + edge_roughness_weight * roughness_avg
+           + edge_obstacle_weight * obstacle_proximity
+```
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `slope_coef` | float | `5.0` | `>= 0`; sigmoid weight on the per-cell slope penalty |
+| `roughness_coef` | float | `3.0` | `>= 0`; sigmoid weight on the per-cell terrain-roughness penalty |
+| `vegetation_coef` | float | `2.0` | `>= 0`; sigmoid weight on the per-cell vegetation-obstruction penalty (`env.canopy_cover` directly) |
+| `obstacle_coef` | float | `8.0` | `>= 0`; sigmoid weight on the per-cell explicit-obstacle indicator |
+| `intercept` | float | `2.0` | baseline traversability logit before penalties |
+| `passable_threshold` | float | `0.5` | in `(0, 1)`; minimum `tau` for a cell to be passable |
+| `obstacle_density` | float | `0.15` | in `[0, 1]`; fraction of grid cells drawn as synthetic (impassable) obstacles |
+| `edge_distance_weight` | float | `1.0` | `>= 0`; graph edge-cost weight on raw travel distance |
+| `edge_slope_weight` | float | `1.0` | `>= 0`; graph edge-cost weight on raw elevation difference along an edge |
+| `edge_roughness_weight` | float | `1.0` | `>= 0`; graph edge-cost weight on average terrain roughness along an edge |
+| `edge_obstacle_weight` | float | `1.0` | `>= 0`; graph edge-cost weight on average obstacle proximity along an edge |
+
+The slope penalty comes from the clipped gradient magnitude of
+`env.ground_elevation_m` (`[0, 1]`, 0 on flat terrain); the roughness
+penalty comes from the local (8-neighbor) variation of `env.canopy_height_m`,
+normalized by its own scenario-relative maximum. Both are documented,
+data-relative MVP proxies (see `forest_acoustics.environment.traversability`
+module docstring), not hidden corrections. The obstacle mask itself is drawn
+uniformly at random (without replacement) to match `obstacle_density`
+exactly; when no generator is injected, a fixed default-seeded generator
+(seed `0`) is used so the field is still deterministic.
+
+### UGV platform (`UGVCfg`, referenced by `platforms.ugv.config`)
+
+Loaded from its own standalone YAML file via `UGVCfg.from_yaml(path)`, like
+`UAVCfg`/`StaticStationCfg`. Rejects unknown fields (`extra="forbid"`).
+Unlike the UAV, the UGV is slow but long-endurance and carries a larger
+payload; payload mass trades off against speed but *improves* sensor
+quality, and driving power depends on both payload and speed (math-model
+doc §12.4):
+
+```text
+v_max(m)      = max_speed_ms * exp(-speed_payload_decay_per_kg * m)   # eq. 98
+Q_sensor(m)   = sensor_quality_gain_per_kg * m                        # eq. 97 (Q0 = 0)
+P_drive(m, v) = power_drive_base_w
+                + power_drive_payload_w_per_kg * m
+                + power_drive_speed_w_per_m2s2 * v**2                # eq. 96, 99
+```
+
+A UGV mission has three per-waypoint stages (§13): transit (graph-routed at
+`v_max(m)`), settling (mechanical/vibration settle-down after arrival,
+before recording), and recording (stationary dwell).
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `base_x_m` | float \| null | `null` | `null` = engine resolves to the environment grid's geometric center at survey time |
+| `base_y_m` | float \| null | `null` | `null` = engine resolves to the environment grid's geometric center at survey time |
+| `max_speed_ms` | float | *(required)* | `> 0`; unladen top speed on the traversability graph, `v0` |
+| `battery_wh` | float | *(required)* | `> 0`; total usable battery energy |
+| `reserve_fraction` | float | `0.15` | in `[0, 1)`; fraction of `battery_wh` reserved for the return-to-base leg |
+| `payload_mass_kg` | float | `5.0` | `>= 0`; carried sensor/array payload mass |
+| `speed_payload_decay_per_kg` | float | `0.02` | `>= 0`; payload-dependent speed decay rate, `alpha_v` (eq. 98) |
+| `sensor_quality_gain_per_kg` | float | `0.5` | `>= 0`; payload-dependent sensor-quality gain, `alpha_Q` (eq. 97); `0.0` is the equal-sensor ablation |
+| `power_drive_base_w` | float | *(required)* | `> 0`; driving power coefficient `P0` |
+| `power_drive_payload_w_per_kg` | float | `0.0` | `>= 0`; driving power coefficient `alpha_P` |
+| `power_drive_speed_w_per_m2s2` | float | `0.0` | `>= 0`; driving power coefficient `av` |
+| `power_settle_w` | float | `0.0` | `>= 0`; electrical power draw while settling |
+| `power_record_w` | float | `0.0` | `>= 0`; electrical power draw while recording |
+| `power_idle_w` | float | `0.0` | `>= 0`; electrical power draw while idle |
+| `settling_time_s` | float | *(required)* | `>= 0`; time to mechanically settle after arrival, before recording begins |
+| `dwell_s` | float | *(required)* | `> 0`; recording duration per waypoint |
+| `self_noise_transit_db` | float | *(required)* | mode-dependent platform self-noise while driving |
+| `self_noise_settling_db` | float | *(required)* | mode-dependent platform self-noise while settling |
+| `self_noise_recording_db` | float | *(required)* | mode-dependent platform self-noise while stationary and recording (expected quietest) |
+| `mast_height_m` | float | `2.0` | `>= 0`; mast-mounted microphone height above local ground |
+| `route_policy` | `"coverage"` \| `"nearest"` \| `"random"` \| `"stratified"` | `"coverage"` | recorded into output provenance (`policy` column); **not yet consumed** by `plan_ugv_mission`, which always performs its own deterministic greedy nearest-neighbor tour over graph cost (see `docs/architecture.md`'s "Milestone 4 status") |
+| `n_waypoints` | int | *(required)* | `>= 1`; maximum number of candidate waypoints considered per mission |
+| `sensor` | `SensorCfg` | *(required)* | — |
+
+The bundled default is `configs/platforms/ugv_default.yaml`: 1.0 m/s unladen
+top speed, 2000 Wh battery, 0.15 reserve fraction, 5 kg payload, driving
+power `40 + 2*payload_mass_kg + 5*v**2` W, 120 s settling, 1800 s (30 min)
+recording dwell per waypoint, self-noise 50/35/22 dB
+(transit/settling/recording), 2 m mast height, 9 candidate waypoints,
+`"coverage"` route policy, single-microphone sensor (`array_size: 1`).
+
+### Example: `configs/platforms/ugv_default.yaml`
+
+```yaml
+max_speed_ms: 1.0
+
+battery_wh: 2000.0
+reserve_fraction: 0.15
+
+payload_mass_kg: 5.0
+speed_payload_decay_per_kg: 0.02
+sensor_quality_gain_per_kg: 0.5
+
+power_drive_base_w: 40.0
+power_drive_payload_w_per_kg: 2.0
+power_drive_speed_w_per_m2s2: 5.0
+power_settle_w: 3.0
+power_record_w: 8.0
+power_idle_w: 2.0
+
+settling_time_s: 120.0
+dwell_s: 1800.0
+
+self_noise_transit_db: 50.0
+self_noise_settling_db: 35.0
+self_noise_recording_db: 22.0
+
+mast_height_m: 2.0
+
+route_policy: coverage
+n_waypoints: 9
+
+sensor:
+  id: ugv_default
+  self_noise_db: 18.0
+  sensitivity_db: 0.0
+  passband_low_hz: 50.0
+  passband_high_hz: 15000.0
+  mounting_height_m: 2.0
+  directivity: omni
+  array_size: 1
+  array_gain_db: 0.0
+```
+
+(abridged — see the full file for `base_x_m`/`base_y_m` and the file's own
+inline comments.) `array_size: 1` is a single-microphone UGV payload;
+setting `array_size > 1` (with a corresponding `array_gain_db`) enables an
+array-equipped payload variant for equal-sensor vs. enhanced-payload
+ablation experiments — `array_size`/`array_gain_db` feed into
+`observe_calls` independently of the `sensor_quality_gain_per_kg` bonus
+described above (see `docs/architecture.md`'s note on `sensor_gain_db`).
+
+### Example: `configs/experiments/m4_ugv.yaml`
+
+The Milestone-4 end-to-end scenario: a small, slow, long-endurance UGV-only
+survey with behavioral disturbance enabled and an explicit
+`traversability_params` override, over the same 400 m x 400 m environment as
+`m2_static.yaml`/`m3_uav.yaml`:
+
+```yaml
+simulation:
+  duration_s: 86400       # one day
+  master_seed: 20260727
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+  traversability_params:
+    intercept: 2.5
+    passable_threshold: 0.5
+    obstacle_density: 0.05
+
+community:
+  species_config: configs/species/default_guilds.yaml
+
+disturbance:
+  enabled: true
+  behavioral_suppression: true
+  masking: true
+  suppression_amplitude: 0.6
+  radius_m: 40.0
+  recovery_time_s: 300.0
+
+platforms:
+  static:
+    enabled: false
+  uav:
+    enabled: false
+  ugv:
+    enabled: true
+    config: configs/platforms/ugv_default.yaml
+
+experiment:
+  budget_type: equal_time
+  output_dir: results/m4_ugv
+```
+
+Run it:
+
+```bash
+forest-acoustics run configs/experiments/m4_ugv.yaml
+```
+
+The scenario's `traversability_params` (`intercept=2.5`,
+`obstacle_density=0.05`) is deliberately more traversable than the module
+default (`intercept=2.0`, `obstacle_density=0.15`), per the config file's
+own comment: "most candidate sites are reachable ... but sparse obstacles
+occasionally isolate a target". See `docs/architecture.md`'s "Milestone 4
+status" for the resulting data flow and demonstrated outcome, and
+`docs/reproducibility.md` for the UGV-survey RNG stream usage.
 
 ## Cross-field validation
 

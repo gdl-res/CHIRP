@@ -43,6 +43,7 @@ from forest_acoustics.config import (
     RunConfig,
     SpeciesConfig,
     UAVCfg,
+    UGVCfg,
     dump_resolved_config,
     resolved_config_dict,
     validate_config,
@@ -72,6 +73,11 @@ from forest_acoustics.simulation.uav_survey import (
     UAVSurveyResult,
     build_uav_observation_rows,
     run_uav_survey,
+)
+from forest_acoustics.simulation.ugv_survey import (
+    UGVSurveyResult,
+    build_ugv_observation_rows,
+    run_ugv_survey,
 )
 
 #: Fixed platform iteration order. Significant for reproducibility of row
@@ -154,6 +160,38 @@ _UAV_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = _STATIC_SURVEY_ECOLOGICAL_KEYS
 #: Milestone-3 UAV-survey path.
 _UAV_SURVEY_METRIC_KEYS: tuple[str, ...] = (
     _UAV_SURVEY_OPERATIONAL_KEYS + _UAV_SURVEY_ECOLOGICAL_KEYS
+)
+
+#: Operational metric keys computed per replication by the Milestone-4
+#: UGV-survey path from the `UGVSurveyResult.operational`/`.mission` tallies.
+_UGV_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
+    "recording_time_s",
+    "sensor_hours",
+    "energy_wh",
+    "distance_m",
+    "travel_time_s",
+    "settling_time_s",
+    "waypoints_visited",
+    "waypoints_planned",
+    "waypoints_inaccessible",
+    "effective_speed_ms",
+    "sensor_quality",
+    "n_sites",
+    "n_occasions",
+    "n_calls",
+    "n_detections",
+    "returned_to_base",
+)
+
+#: Ecological metric keys for the UGV-survey path -- identical set to the
+#: static-/UAV-survey paths (same `compute_ecological_metrics` call), named
+#: separately here for clarity at the call site.
+_UGV_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = _STATIC_SURVEY_ECOLOGICAL_KEYS
+
+#: All per-replication metric keys aggregated (per platform) for the
+#: Milestone-4 UGV-survey path.
+_UGV_SURVEY_METRIC_KEYS: tuple[str, ...] = (
+    _UGV_SURVEY_OPERATIONAL_KEYS + _UGV_SURVEY_ECOLOGICAL_KEYS
 )
 
 
@@ -528,13 +566,141 @@ def _run_uav_survey_replications(
     return replication_rows, observation_rows
 
 
+def _uses_ugv_survey(cfg: RunConfig) -> bool:
+    """Whether ``cfg`` is fully wired for the Milestone-4 UGV-survey path.
+
+    ``True`` iff the UGV platform is enabled *and* both
+    ``community.species_config`` and ``platforms.ugv.config`` are set
+    (non-``None``) *and* neither the static- nor the UAV-survey path
+    (:func:`_uses_static_survey`, :func:`_uses_uav_survey`) already applies.
+    Dispatch precedence is static -> uav -> ugv -> stub: combined
+    multi-platform dispatch is a later milestone, not this one, so a config
+    that happens to have several platforms fully wired still resolves
+    unambiguously, matching the existing Milestone-2/3 dispatch behavior
+    unchanged.
+    """
+    return (
+        cfg.platforms.ugv.enabled
+        and cfg.community.species_config is not None
+        and cfg.platforms.ugv.config is not None
+        and not _uses_static_survey(cfg)
+        and not _uses_uav_survey(cfg)
+    )
+
+
+def _ugv_survey_replication_row(
+    *,
+    scenario_id: str,
+    replication_id: int,
+    child_seed_manager: SeedManager,
+    budget_type_value: str,
+    result: UGVSurveyResult,
+    species: SpeciesConfig,
+    route_policy: str,
+) -> dict[str, object]:
+    """Build one replication-metrics row from a UGV-survey `UGVSurveyResult`.
+
+    Structurally identical to :func:`_uav_survey_replication_row`:
+    operational tallies come from ``result.operational``, and ecological
+    metrics come from the same
+    :func:`forest_acoustics.metrics.compute_ecological_metrics` call fed by
+    the single-season occupancy fit (see
+    :mod:`forest_acoustics.simulation.ugv_survey`'s module docstring for why
+    the UGV path's ``K = 1`` history makes that fit weakly identified --
+    expected, not special-cased here).
+    """
+    dh = result.detection_history
+
+    estimates = estimate_occupancy_all(dh)
+    psi_hat_sj = np.stack([e.psi_hat for e in estimates])
+    estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
+    true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
+
+    ecological = compute_ecological_metrics(
+        dh,
+        psi_hat_sj,
+        result.psi_true,
+        estimated_habitat_coef,
+        true_habitat_coef,
+        rare_mask,
+        split_m=_VERTICAL_SPLIT_M,
+    )
+
+    row: dict[str, object] = {
+        "scenario_id": scenario_id,
+        "replication_id": replication_id,
+        "seed": child_seed_manager.replication_seed(),
+        "platform": "ugv",
+        "policy": route_policy,
+        "budget_type": budget_type_value,
+        "simulator_version": simulator_version(),
+        "status": "completed",
+        "recording_time_s": result.operational["recording_time_s"],
+        "sensor_hours": result.operational["sensor_hours"],
+        "energy_wh": result.operational["energy_wh"],
+        "distance_m": result.operational["distance_m"],
+        "travel_time_s": result.operational["travel_time_s"],
+        "settling_time_s": result.operational["settling_time_s"],
+        "waypoints_visited": result.mission.waypoints_visited,
+        "waypoints_planned": result.mission.waypoints_planned,
+        "waypoints_inaccessible": result.mission.waypoints_inaccessible,
+        "effective_speed_ms": result.operational["effective_speed_ms"],
+        "sensor_quality": result.operational["sensor_quality"],
+        "n_sites": result.operational["n_sites"],
+        "n_occasions": result.operational["n_occasions"],
+        "n_calls": result.n_calls,
+        "n_detections": result.n_detections,
+        "returned_to_base": result.mission.returned_to_base,
+    }
+    row.update(ecological)
+    return row
+
+
+def _run_ugv_survey_replications(
+    state: RunState,
+    seed_manager: SeedManager,
+    budget_type_value: str,
+) -> tuple[list[dict[str, object]], list[dict]]:
+    """Run the Milestone-4 UGV-survey pipeline for every replication.
+
+    Returns ``(replication_rows, observation_rows)``, mirroring
+    :func:`_run_uav_survey_replications` -- ``observation_rows`` are taken
+    from replication ``0`` only (same documented MVP rationale).
+    """
+    assert state.config.community.species_config is not None
+    assert state.config.platforms.ugv.config is not None
+    species = SpeciesConfig.from_yaml(state.config.community.species_config)
+    ugv_cfg = UGVCfg.from_yaml(state.config.platforms.ugv.config)
+
+    replication_rows: list[dict[str, object]] = []
+    observation_rows: list[dict] = []
+    for replication_id in range(state.config.simulation.replications):
+        child_seed_manager = seed_manager.replication(replication_id)
+        result = run_ugv_survey(state.config, child_seed_manager)
+        replication_rows.append(
+            _ugv_survey_replication_row(
+                scenario_id=state.scenario_id,
+                replication_id=replication_id,
+                child_seed_manager=child_seed_manager,
+                budget_type_value=budget_type_value,
+                result=result,
+                species=species,
+                route_policy=ugv_cfg.route_policy,
+            )
+        )
+        if replication_id == 0:
+            observation_rows = build_ugv_observation_rows(result)
+    return replication_rows, observation_rows
+
+
 def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path:
     """Run one `forest_acoustics` simulation and write the standard output tree.
 
     Validates ``cfg`` and writes the standard provenance artifacts (resolved
     config, software environment, manifest) unconditionally. The scientific
-    computation then dispatches on :func:`_uses_static_survey` and
-    :func:`_uses_uav_survey`, in that order:
+    computation then dispatches on :func:`_uses_static_survey`,
+    :func:`_uses_uav_survey`, and :func:`_uses_ugv_survey`, in that order:
 
     - if the static platform is enabled with both a species-community
       config and a static-station config set, runs the Milestone-2
@@ -547,13 +713,19 @@ def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path
       per replication, writing the same shape of operational/richness
       metrics and occasion-level `observations.parquet` table (platform
       ``"uav"``);
+    - otherwise, if the UGV platform is enabled with both a species-community
+      config and a UGV config set, runs the Milestone-4 UGV-survey pipeline
+      (:func:`~forest_acoustics.simulation.ugv_survey.run_ugv_survey`) once
+      per replication, writing the same shape of operational/richness
+      metrics and occasion-level `observations.parquet` table (platform
+      ``"ugv"``);
     - otherwise, falls back unchanged to the Milestone-1 stub path: a
       placeholder synthetic landscape grid and stub per-(platform,
       replication) metrics drawn from :class:`SeedManager`-derived
       generators, with no `observations.parquet` written (there is no real
       per-occasion observation data to report in the stub path).
 
-    All three paths write the standard result tables (`replication_metrics`,
+    All four paths write the standard result tables (`replication_metrics`,
     `aggregated_metrics`, `scenario_table`, `failures`).
 
     Args:
@@ -657,6 +829,41 @@ def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path
             "replication_id": None,
             "seed": None,
             "platform": "uav",
+            "policy": "none",
+            "budget_type": budget_type_value,
+            "simulator_version": simulator_version(),
+            "status": "completed",
+            "priority": state.config.experiment.priority,
+            "n_platforms": 1,
+            "replications": state.config.simulation.replications,
+            "grid_nx": grid_nx,
+            "grid_ny": grid_ny,
+        }
+        write_scenario_table([scenario_row], state.output_dir)
+    elif _uses_ugv_survey(state.config):
+        replication_rows, observation_rows = _run_ugv_survey_replications(
+            state, seed_manager, budget_type_value
+        )
+        write_replication_metrics(replication_rows, state.output_dir)
+        write_observations(observation_rows, state.output_dir)
+
+        aggregated_rows = _aggregate_by_platform(
+            replication_rows,
+            scenario_id=state.scenario_id,
+            budget_type_value=budget_type_value,
+            metric_keys=_UGV_SURVEY_METRIC_KEYS,
+            platform_order=("ugv",),
+        )
+        write_aggregated_metrics(aggregated_rows, state.output_dir)
+
+        env_cfg = state.config.environment
+        grid_nx = int(round(env_cfg.width_m / env_cfg.resolution_m))
+        grid_ny = int(round(env_cfg.height_m / env_cfg.resolution_m))
+        scenario_row = {
+            "scenario_id": state.scenario_id,
+            "replication_id": None,
+            "seed": None,
+            "platform": "ugv",
             "policy": "none",
             "budget_type": budget_type_value,
             "simulator_version": simulator_version(),

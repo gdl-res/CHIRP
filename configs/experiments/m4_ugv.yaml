@@ -1,0 +1,54 @@
+# Milestone 4 end-to-end scenario: a small, slow, long-endurance UGV-only
+# survey with behavioral disturbance enabled. Only keys that differ from
+# configs/defaults/base.yaml are listed here; everything else falls back to
+# the base defaults.
+
+simulation:
+  duration_s: 86400       # one day
+  timestep_s: 1
+  master_seed: 20260727
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+  traversability_params:
+    # A moderately traversable forest: most candidate sites are reachable by
+    # the ground robot, but sparse obstacles occasionally isolate a target
+    # (exercising the inaccessible-target handling). Stronger traversability
+    # constraints are exercised in the verification/integration tests.
+    intercept: 2.5
+    passable_threshold: 0.5
+    obstacle_density: 0.05
+
+community:
+  composition: balanced
+  species_config: configs/species/default_guilds.yaml
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+
+disturbance:
+  enabled: true
+  behavioral_suppression: true
+  masking: true
+  suppression_amplitude: 0.6
+  radius_m: 40.0
+  recovery_time_s: 300.0
+
+platforms:
+  static:
+    enabled: false
+  uav:
+    enabled: false
+  ugv:
+    enabled: true
+    config: configs/platforms/ugv_default.yaml
+
+experiment:
+  priority: 1
+  budget_type: equal_time
+  output_dir: results/m4_ugv

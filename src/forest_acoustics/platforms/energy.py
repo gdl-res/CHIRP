@@ -25,7 +25,7 @@ from .payload import flight_power_w
 from .static import build_schedule
 
 if TYPE_CHECKING:
-    from forest_acoustics.config.models import StaticStationCfg, UAVCfg
+    from forest_acoustics.config.models import StaticStationCfg, UAVCfg, UGVCfg
 
 __all__ = [
     "data_volume_gb",
@@ -33,6 +33,7 @@ __all__ = [
     "recording_energy_wh",
     "recording_mode_power_w",
     "transit_energy_wh",
+    "ugv_drive_power_w",
     "within_energy_budget",
     "within_storage_budget",
 ]
@@ -119,6 +120,30 @@ def recording_mode_power_w(cfg: UAVCfg, mode: str) -> float:
     if mode == "idle":
         return cfg.power_idle_w
     raise ValueError(f"Unknown UAV mode: {mode!r}; expected hover/landed/transit/idle")
+
+
+def ugv_drive_power_w(cfg: UGVCfg, speed_ms: float) -> float:
+    """UGV driving electrical power draw, in watts (math-model doc §12.3, eq. 96/99).
+
+    ``P_drive(m, v) = power_drive_base_w
+                      + power_drive_payload_w_per_kg * payload_mass_kg
+                      + power_drive_speed_w_per_m2s2 * speed_ms**2``
+
+    ``speed_ms`` is taken as an explicit argument (rather than always reading
+    ``cfg.max_speed_ms``) so callers can evaluate driving power at the
+    payload-reduced effective speed
+    (:func:`~forest_acoustics.platforms.payload.ugv_effective_speed_ms`) that
+    a mission actually uses, or at any other speed for ablation/sensitivity
+    analysis. ``power_drive_base_w`` is validated ``> 0`` and the payload/
+    speed coefficients and ``payload_mass_kg`` are validated ``>= 0`` by
+    :class:`~forest_acoustics.config.models.UGVCfg`, so the result is always
+    ``> 0`` for any real ``speed_ms``.
+    """
+    return (
+        cfg.power_drive_base_w
+        + cfg.power_drive_payload_w_per_kg * cfg.payload_mass_kg
+        + cfg.power_drive_speed_w_per_m2s2 * speed_ms**2
+    )
 
 
 def match_budget_n_stations(

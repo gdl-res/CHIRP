@@ -26,7 +26,9 @@ from .models import (
     SourceCfg,
     SpeciesConfig,
     StaticStationCfg,
+    TraversabilityCfg,
     UAVCfg,
+    UGVCfg,
     VerticalCfg,
 )
 from .validation import ConfigError, validate_config
@@ -53,7 +55,9 @@ __all__ = [
     "SourceCfg",
     "SpeciesConfig",
     "StaticStationCfg",
+    "TraversabilityCfg",
     "UAVCfg",
+    "UGVCfg",
     "VerticalCfg",
     "dump_resolved_config",
     "load_config",

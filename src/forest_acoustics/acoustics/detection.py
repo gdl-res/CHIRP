@@ -87,6 +87,7 @@ def observe_calls(
     gen: np.random.Generator,
     t_s: float = 0.0,
     platform_noise_db: float = float("-inf"),
+    sensor_gain_db: float = 0.0,
 ) -> DetectionResult:
     """Observe every call in `calls` from one recording station.
 
@@ -181,7 +182,11 @@ def observe_calls(
     # static-station path and all Milestone-2 behavior are unchanged.
     noise = combine_levels_db(effective_noise_db(sensor, ambient), platform_noise_db)
 
-    gain_db = array_gain_db(sensor)
+    # Array gain (only when the sensor is a multi-mic array) plus an optional
+    # continuous ``sensor_gain_db`` SNR bonus (e.g. a UGV's heavier/better
+    # payload, math-model §12.4 eq 97). Both default to 0 dB, leaving the
+    # static and UAV paths unchanged.
+    gain_db = array_gain_db(sensor) + sensor_gain_db
     snr = snr_db(received + gain_db, noise)
 
     p_detect = detection_probability(snr, acoustics.detection_beta0, acoustics.detection_beta1)

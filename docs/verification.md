@@ -12,7 +12,7 @@ Run the full verification suite:
 pytest tests/verification/
 ```
 
-All 393 tests in the repository (unit, integration, regression,
+All 483 tests in the repository (unit, integration, regression,
 verification) currently pass (`pytest`).
 
 Note on test placement: the Milestone-3 UAV-mission and disturbance
@@ -23,6 +23,13 @@ exercise rather than as a separate `tests/verification/test_*_limits.py`
 file. They are listed here (not just in the unit/integration suites)
 because they satisfy specific CLAUDE.md Milestone-3 acceptance criteria and
 belong in this map for that reason.
+
+The Milestone-4 traversability and UGV-mission limiting-case checks live in
+the dedicated verification files `tests/verification/test_traversability_limits.py`
+and `tests/verification/test_ugv_mission_limits.py` (summarized in their own
+sections below), and are additionally exercised at the unit/integration level
+in `tests/unit/test_traversability.py`, `tests/unit/test_platforms_ugv.py`,
+and `tests/integration/test_ugv_survey.py`.
 
 ## `test_propagation_limits.py`
 
@@ -322,7 +329,43 @@ block:
 - **Suppression reduces calls** — a high-amplitude co-located platform lowers
   the expected surviving call count and never raises it.
 
-## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/Milestone-3 list
+## `test_traversability_limits.py` (Milestone-4 verification)
+
+Traversability-field and routing-graph invariants (math-model §4.4/§12.2;
+CLAUDE.md traversability "Tests must verify" list):
+
+- **Impassable cells excluded** — every graph node sits on a passable cell; no
+  node lies on an obstacle.
+- **Graph distance ≥ straight-line** — `path_length_m(a, b)` is never shorter
+  than the Euclidean distance between the two nodes.
+- **Cost rises with slope/roughness** — raising `edge_slope_weight` never
+  lowers the shortest-path cost between two fixed nodes (monotone).
+- **Unreachable → explicit failure** — on a disconnected map, some node pair
+  has `shortest_path_cost == inf`, `shortest_path == []`, `is_reachable`
+  False, and `connected_components` yields more than one label.
+
+## `test_ugv_mission_limits.py` (Milestone-4 verification)
+
+UGV-mission invariants (math-model §12-13; CLAUDE.md Milestone-4 acceptance):
+
+- **Paths respect obstacles** — every visited waypoint maps to a passable
+  graph node and no leg ever traverses an impassable cell.
+- **Disconnected targets reported** — with a barrier map, unreachable
+  candidates appear in `inaccessible_site_ids` / `waypoints_inaccessible`, are
+  never visited, and the mission still returns to base without violating the
+  reserve.
+- **Returns before reserve violation** — a small battery visits fewer sites
+  but returns with energy within `battery_wh * (1 - reserve_fraction)`; a large
+  battery visits all reachable sites.
+- **Payload reduces speed and raises drive energy** — larger `payload_mass_kg`
+  strictly lowers `ugv_effective_speed_ms` and raises `ugv_drive_power_w`, and
+  does not increase the number of waypoints visited.
+- **Sensor/payload ablation** — `ugv_sensor_quality_db` is 0 when the
+  per-kg gain is 0 (equal-sensor) and positive otherwise, and a higher
+  `sensor_gain_db` into `observe_calls` yields no fewer detections.
+- **Determinism** — identical seed ⇒ identical mission log and detection count.
+
+## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4 list
 
 | CLAUDE.md requirement | Covered by |
 |---|---|
@@ -330,17 +373,15 @@ block:
 | detection probability increases with SNR | `test_detection_limits.py` |
 | static stations do not move | `test_static_survey_limits.py` |
 | continuous recording ≥ strict-subset schedule (temporal coverage) | `test_static_survey_limits.py` |
-| identical seeds produce identical outputs | `test_static_survey_limits.py`, `test_uav_mission_limits.py` (survey level); `tests/regression/test_determinism.py` (engine/CLI level) |
+| identical seeds produce identical outputs | `test_static_survey_limits.py`, `test_uav_mission_limits.py`, `test_ugv_mission_limits.py` (survey level); `tests/regression/test_determinism.py` (engine/CLI level) |
 | equal platform parameters → equal expected performance (Monte Carlo) | `test_occupancy_recovery.py` (as "more effort helps, on average") |
 | combine acoustic power correctly, not by dB arithmetic | `test_propagation_limits.py` (`combine_levels_db`) |
 | UAV returns before violating return reserve | `test_uav_mission_limits.py` |
 | mode-dependent self-noise visible in outputs | `test_uav_mission_limits.py` |
 | zero disturbance reproduces undisturbed call rates; recovery → baseline; larger recovery time slows return; disturbance ↓ with distance | `test_disturbance_limits.py` |
-| disconnected/traversable UGV map, equal-sensor ablation across platforms | not applicable yet — UGV is Milestone 4, cross-platform ablations Milestone 5 |
+| UGV cannot cross impassable terrain; graph distance ≥ straight-line; unreachable → explicit failure | `test_traversability_limits.py` |
+| UGV paths respect obstacles; disconnected targets reported; payload/sensor ablations possible | `test_ugv_mission_limits.py` |
 
 Not yet covered (out of scope until the corresponding milestone lands):
-UAV/UGV limiting cases (return-before-reserve-violation, impassable-terrain
-routing, disconnected-graph handling), disturbance limiting cases (zero
-disturbance leaves calling unchanged, recovery approaches baseline, larger
-recovery time slows return to baseline), and checkpoint/resume
+cross-platform equal-budget ablations (Milestone 5), and checkpoint/resume
 determinism.

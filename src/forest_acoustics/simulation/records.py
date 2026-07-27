@@ -497,6 +497,79 @@ class MissionLog:
     n_return_events: int = 1
 
 
+@dataclass
+class UGVMissionLog:
+    """Summary outcome of one executed UGV mission (math-model doc §12-13).
+
+    A superset of :class:`MissionLog` tailored to a graph-constrained ground
+    mission: unlike the UAV, a UGV mission also tracks a per-waypoint
+    settling stage, sites that were unreachable on the traversability graph,
+    and the effective (payload-reduced) speed and sensor quality actually
+    used for the mission. This is a distinct record from :class:`MissionLog`
+    (which remains the UAV contract) rather than a modification of it.
+
+    Attributes
+    ----------
+    distance_m:
+        Total graph-routed transit distance traveled (base -> waypoints ->
+        base), following traversability-graph edges rather than straight
+        lines.
+    travel_time_s:
+        Total time spent in transit between waypoints (and to/from base),
+        excluding settling and recording time.
+    settling_time_s:
+        Total time spent settling (mechanical/vibration settle-down after
+        arrival, before recording) across all visited waypoints.
+    recording_time_s:
+        Total time spent recording across all visited waypoints (sum of
+        per-waypoint dwell durations actually completed).
+    energy_wh:
+        Total energy consumed by the mission.
+    energy_reserve_wh:
+        Battery energy remaining at mission end (should be >= 0 and, absent
+        a reserve violation, >= the configured return reserve).
+    returned_to_base:
+        Whether the platform completed the return-to-base leg.
+    reserve_violated:
+        Whether the mission would have needed to dip into the configured
+        return-energy reserve (an invariant violation the engine must avoid
+        by terminating the mission early).
+    waypoints_planned:
+        Number of waypoints the route policy selected for this mission.
+    waypoints_visited:
+        Number of waypoints actually reached, settled, and recorded at
+        before the mission ended.
+    waypoints_inaccessible:
+        Number of planned waypoints that could not be reached on the
+        traversability graph (disconnected component or no passable path).
+    inaccessible_site_ids:
+        Integer site identifiers of the inaccessible waypoints, for
+        diagnostics.
+    effective_speed_ms:
+        Payload-reduced transit speed actually used for this mission (see
+        ``UGVCfg.speed_payload_decay_per_kg``, eq. 98), i.e. ``v_max(m)``,
+        not the unladen ``max_speed_ms``.
+    sensor_quality:
+        Payload-dependent sensor-quality figure actually used for this
+        mission (see ``UGVCfg.sensor_quality_gain_per_kg``, eq. 97).
+    """
+
+    distance_m: float
+    travel_time_s: float
+    settling_time_s: float
+    recording_time_s: float
+    energy_wh: float
+    energy_reserve_wh: float
+    returned_to_base: bool
+    reserve_violated: bool
+    waypoints_planned: int
+    waypoints_visited: int
+    waypoints_inaccessible: int
+    inaccessible_site_ids: list[int]
+    effective_speed_ms: float
+    sensor_quality: float
+
+
 __all__ = [
     "CallSet",
     "DetectionHistory",
@@ -505,5 +578,6 @@ __all__ = [
     "Route",
     "SourcePopulation",
     "StationLayout",
+    "UGVMissionLog",
     "Waypoint",
 ]

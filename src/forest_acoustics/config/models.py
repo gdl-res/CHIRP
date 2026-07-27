@@ -104,6 +104,85 @@ class CanopyCfg(StrictModel):
         return v
 
 
+class TraversabilityCfg(StrictModel):
+    """Tunable coefficients for the UGV traversability model (math-model doc §4.4, §12.2).
+
+    The traversability score ``tau`` for a cell is a sigmoid of a linear
+    combination of per-cell penalty terms::
+
+        tau = sigmoid(intercept
+                      - slope_coef * slope_penalty
+                      - roughness_coef * roughness_penalty
+                      - vegetation_coef * vegetation_penalty
+                      - obstacle_coef * obstacle_indicator)
+
+    A cell is passable when ``tau >= passable_threshold``. The ``edge_*``
+    weights instead parameterize the *graph* edge cost used for UGV routing
+    (§12.2): a composite edge cost combining travel distance, slope, terrain
+    roughness, and obstacle proximity along an edge. ``obstacle_density`` is
+    the fraction of grid cells flagged as synthetic (impassable) obstacles
+    when generating a synthetic traversability raster.
+
+    All fields carry documented defaults so the traversability module can
+    fall back to them when a scenario omits this block entirely (see
+    ``EnvironmentCfg.traversability_params``).
+    """
+
+    #: Sigmoid coefficient weighting the per-cell slope penalty.
+    slope_coef: float = 5.0
+    #: Sigmoid coefficient weighting the per-cell terrain-roughness penalty.
+    roughness_coef: float = 3.0
+    #: Sigmoid coefficient weighting the per-cell vegetation-obstruction penalty.
+    vegetation_coef: float = 2.0
+    #: Sigmoid coefficient weighting the per-cell explicit-obstacle indicator.
+    obstacle_coef: float = 8.0
+    #: Sigmoid intercept (baseline traversability before penalties).
+    intercept: float = 2.0
+    #: Minimum ``tau`` for a cell to be considered passable.
+    passable_threshold: float = 0.5
+    #: Fraction of cells that are synthetic (impassable) obstacles when
+    #: generating a synthetic traversability raster.
+    obstacle_density: float = 0.15
+    #: Graph edge-cost weight applied to raw travel distance (§12.2).
+    edge_distance_weight: float = 1.0
+    #: Graph edge-cost weight applied to slope along an edge.
+    edge_slope_weight: float = 1.0
+    #: Graph edge-cost weight applied to terrain roughness along an edge.
+    edge_roughness_weight: float = 1.0
+    #: Graph edge-cost weight applied to obstacle proximity along an edge.
+    edge_obstacle_weight: float = 1.0
+
+    @field_validator(
+        "slope_coef",
+        "roughness_coef",
+        "vegetation_coef",
+        "obstacle_coef",
+        "edge_distance_weight",
+        "edge_slope_weight",
+        "edge_roughness_weight",
+        "edge_obstacle_weight",
+    )
+    @classmethod
+    def _coef_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"traversability coefficients/weights must be >= 0, got {v}")
+        return v
+
+    @field_validator("passable_threshold")
+    @classmethod
+    def _passable_threshold_in_range(cls, v: float) -> float:
+        if not (0.0 < v < 1.0):
+            raise ValueError(f"passable_threshold must be in (0, 1), got {v}")
+        return v
+
+    @field_validator("obstacle_density")
+    @classmethod
+    def _obstacle_density_in_range(cls, v: float) -> float:
+        if not (0.0 <= v <= 1.0):
+            raise ValueError(f"obstacle_density must be in [0, 1], got {v}")
+        return v
+
+
 class EnvironmentCfg(StrictModel):
     """Forest environment / landscape configuration."""
 
@@ -113,6 +192,13 @@ class EnvironmentCfg(StrictModel):
     resolution_m: float
     traversability: str
     canopy: CanopyCfg
+    #: Optional tunable coefficients for the UGV traversability model
+    #: (math-model doc §4.4, §12.2). ``None`` means the traversability
+    #: module falls back to :class:`TraversabilityCfg`'s documented
+    #: defaults; this keeps every Milestone-1/2/3 configuration, which omits
+    #: this field, loading unchanged. Does NOT repurpose or replace the
+    #: existing string ``traversability`` field above.
+    traversability_params: TraversabilityCfg | None = None
 
     @field_validator("width_m", "height_m", "resolution_m")
     @classmethod
@@ -718,6 +804,185 @@ class UAVCfg(StrictModel):
     @classmethod
     def from_yaml(cls, path: str | Path) -> UAVCfg:
         """Load and validate a UAV configuration from a YAML file."""
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        if data is None:
+            data = {}
+        return cls.model_validate(data)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 4: UGV platform configuration (math-model doc §4.4, §12-13).
+# ---------------------------------------------------------------------------
+
+
+class UGVCfg(StrictModel):
+    """UGV platform configuration: traversability-graph routing, energy, payload.
+
+    Loaded from its own standalone YAML file (referenced by
+    ``platforms.ugv.config`` in a :class:`RunConfig`); see
+    ``configs/platforms/ugv_default.yaml``.
+
+    Unlike the UAV, the UGV is slow but long-endurance and carries a larger
+    payload. Payload mass trades off against speed (eq. 98) but *improves*
+    sensor quality (eq. 97), and driving power depends on both payload and
+    speed (eq. 99, §12.4)::
+
+        v_max(m) = max_speed_ms * exp(-speed_payload_decay_per_kg * m)      # eq. 98
+        Q_sensor(m) = sensor_quality_gain_per_kg * m  (+ a fixed Q0 baseline) # eq. 97
+        P_drive(m, v) = power_drive_base_w
+                        + power_drive_payload_w_per_kg * m
+                        + power_drive_speed_w_per_m2s2 * v**2               # eq. 99, 96
+
+    A UGV mission has three per-waypoint stages (§13): transit (graph-routed),
+    settling (mechanical/vibration settle-down after arrival, before
+    recording), and recording (stationary dwell).
+    """
+
+    #: Launch/return-to-base position; ``None`` means the simulation engine
+    #: chooses the domain center.
+    base_x_m: float | None = None
+    base_y_m: float | None = None
+
+    #: Unladen top speed on the traversability graph, v0 (eq. 98).
+    max_speed_ms: float
+    #: Total usable battery energy. UGVs carry large batteries for long
+    #: endurance relative to a UAV.
+    battery_wh: float
+    #: Fraction of `battery_wh` reserved for the return-to-base leg.
+    reserve_fraction: float = 0.15
+    #: Carried sensor/array payload mass; larger than a typical UAV payload.
+    payload_mass_kg: float = 5.0
+    #: Payload-dependent speed decay rate, alpha_v (eq. 98):
+    #: ``v_max(m) = max_speed_ms * exp(-speed_payload_decay_per_kg * m)``.
+    speed_payload_decay_per_kg: float = 0.02
+    #: Payload-dependent sensor-quality gain, alpha_Q (eq. 97):
+    #: ``Q_sensor(m) = Q0 + sensor_quality_gain_per_kg * m``.
+    sensor_quality_gain_per_kg: float = 0.5
+
+    #: Driving power model coefficients (P0, alpha_P, av); see class
+    #: docstring (eq. 96, 99).
+    power_drive_base_w: float
+    power_drive_payload_w_per_kg: float = 0.0
+    power_drive_speed_w_per_m2s2: float = 0.0
+    #: Mode-dependent electrical power draw for settling and recording.
+    power_settle_w: float = 0.0
+    power_record_w: float = 0.0
+    power_idle_w: float = 0.0
+
+    #: Time to mechanically settle after arrival, before recording begins
+    #: (§13).
+    settling_time_s: float
+    #: Recording duration per waypoint; UGVs dwell far longer than a UAV.
+    dwell_s: float
+
+    #: Mode-dependent platform self-noise levels at the sensor. Recording
+    #: (stationary, motors off) is expected to be the quietest mode.
+    self_noise_transit_db: float
+    self_noise_settling_db: float
+    self_noise_recording_db: float
+
+    #: Mast-mounted microphone height above local ground.
+    mast_height_m: float = 2.0
+
+    #: Waypoint-selection policy (see `forest_acoustics.routing`).
+    route_policy: Literal["coverage", "nearest", "random", "stratified"] = "coverage"
+    #: Maximum number of candidate waypoints considered per mission.
+    n_waypoints: int
+
+    sensor: SensorCfg
+
+    @field_validator("max_speed_ms")
+    @classmethod
+    def _max_speed_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"max_speed_ms must be > 0, got {v}")
+        return v
+
+    @field_validator("battery_wh")
+    @classmethod
+    def _battery_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"battery_wh must be > 0, got {v}")
+        return v
+
+    @field_validator("reserve_fraction")
+    @classmethod
+    def _reserve_fraction_in_range(cls, v: float) -> float:
+        if not (0.0 <= v < 1.0):
+            raise ValueError(f"reserve_fraction must be in [0, 1), got {v}")
+        return v
+
+    @field_validator("payload_mass_kg")
+    @classmethod
+    def _payload_mass_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"payload_mass_kg must be >= 0, got {v}")
+        return v
+
+    @field_validator("speed_payload_decay_per_kg", "sensor_quality_gain_per_kg")
+    @classmethod
+    def _payload_coeffs_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(
+                "speed_payload_decay_per_kg and sensor_quality_gain_per_kg must be >= 0"
+            )
+        return v
+
+    @field_validator("power_drive_base_w")
+    @classmethod
+    def _power_drive_base_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"power_drive_base_w must be > 0, got {v}")
+        return v
+
+    @field_validator(
+        "power_drive_payload_w_per_kg",
+        "power_drive_speed_w_per_m2s2",
+        "power_settle_w",
+        "power_record_w",
+        "power_idle_w",
+    )
+    @classmethod
+    def _power_coeffs_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(
+                "power_drive_payload_w_per_kg, power_drive_speed_w_per_m2s2, "
+                "power_settle_w, power_record_w, and power_idle_w must all be >= 0"
+            )
+        return v
+
+    @field_validator("settling_time_s")
+    @classmethod
+    def _settling_time_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"settling_time_s must be >= 0, got {v}")
+        return v
+
+    @field_validator("dwell_s")
+    @classmethod
+    def _dwell_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"dwell_s must be > 0, got {v}")
+        return v
+
+    @field_validator("mast_height_m")
+    @classmethod
+    def _mast_height_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"mast_height_m must be >= 0, got {v}")
+        return v
+
+    @field_validator("n_waypoints")
+    @classmethod
+    def _n_waypoints_at_least_one(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError(f"n_waypoints must be >= 1, got {v}")
+        return v
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> UGVCfg:
+        """Load and validate a UGV configuration from a YAML file."""
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         if data is None:

@@ -2,7 +2,7 @@
 
 `forest_acoustics` runs are configured entirely through YAML files validated
 against a pydantic v2 schema (`forest_acoustics.config.models.RunConfig`).
-This document describes the current schema (through Milestone 4), its
+This document describes the current schema (through Milestone 5), its
 defaults, the merge and validation rules, and the unit-suffix convention
 used throughout.
 
@@ -17,7 +17,11 @@ behavioral-suppression parameters. See "Milestone-3 additions" below.
 Milestone 4 adds a fifth standalone schema, `UGVCfg` (referenced by
 `platforms.ugv.config`), plus `TraversabilityCfg`, an optional nested block
 of `EnvironmentCfg` (`environment.traversability_params`). See
-"Milestone-4 additions" below.
+"Milestone-4 additions" below. Milestone 5 adds a sixth, wholly separate
+top-level schema, `ExperimentManifest` — not a `RunConfig` at all, but a
+factor/level matrix that expands into many `RunConfig`s (see "Milestone-5
+additions: the experiment manifest" below and `docs/experiment_execution.md`
+for how it is used).
 
 ## Unit-suffix convention
 
@@ -701,6 +705,152 @@ own comment: "most candidate sites are reachable ... but sparse obstacles
 occasionally isolate a target". See `docs/architecture.md`'s "Milestone 4
 status" for the resulting data flow and demonstrated outcome, and
 `docs/reproducibility.md` for the UGV-survey RNG stream usage.
+
+## Milestone-5 additions: the experiment manifest
+
+`ExperimentManifest` (`forest_acoustics.config.models.ExperimentManifest`) is
+a **separate top-level schema, not nested inside `RunConfig`**. It describes
+a scenario matrix: a base `RunConfig` YAML file crossed with named factors,
+each factor an ordered list of level names, each level a config-override
+fragment to deep-merge onto the base config for any cell that selects it.
+Loaded from its own standalone YAML file via `ExperimentManifest.from_yaml(path)`
+(also exposed as `forest_acoustics.experiments.load_experiment_manifest`).
+Rejects unknown fields (`extra="forbid"`), like every other config section.
+
+| Field | Type | Constraint |
+|---|---|---|
+| `name` | str | — |
+| `base_config` | str | path to a base `RunConfig` YAML fragment, resolved the same way as other config-path fields (relative to the caller's working directory, by convention the repository root) |
+| `output_dir` | str | destination directory for the experiment batch's outputs (see `docs/output_schema.md`) |
+| `replications` | int | `>= 1`; overrides the merged config's `simulation.replications` for **every** cell |
+| `master_seed` | int \| null | if set, overrides the merged config's `simulation.master_seed` for every cell; if `null`, each cell keeps whatever its own merge resolves to |
+| `factors` | `dict[str, list[str]]` | factor name -> ordered list of level names selected for this manifest; must be non-empty, and every factor must list at least one level |
+| `levels` | `dict[str, dict[str, dict]]` | factor name -> level name -> nested config-override dict, merged onto the base config dict for any cell that selects that level |
+
+Validation (`ExperimentManifest`'s own `model_validator`, raised as a
+pydantic `ValidationError` — the same clean `ERROR: <message>` CLI contract
+as any other config error):
+
+- `factors` must be non-empty.
+- Every factor named in `factors` must have a corresponding entry in
+  `levels`.
+- Every factor must list at least one level name.
+- Every level name listed under a factor in `factors` must have a
+  corresponding entry under that factor in `levels`.
+
+### The factors/levels override mechanism and deep-merge precedence
+
+`forest_acoustics.experiments.matrix.generate_scenarios` expands a manifest
+into one `ScenarioCell` per combination in the Cartesian product of
+`factors`' levels (see `docs/architecture.md`'s "Milestone 5 status" and
+`docs/experiment_execution.md`). For each combination:
+
+1. Start from the base config dict: `base_config`'s YAML deep-merged over
+   `configs/defaults/base.yaml`, exactly as `config.loading.load_config`
+   resolves a single config.
+2. For each factor, **in the order the factor names appear in the
+   manifest's `factors` mapping**, deep-merge that combination's selected
+   level's override dict onto the running config dict. Deep-merge follows
+   the same recursive-dict-merge / scalar-and-list-replace semantics as
+   `load_config`'s own merge (see "How configuration is resolved" above).
+3. **A later-listed factor's override wins over an earlier-listed factor's
+   override on any key both happen to set.** For example, in
+   `configs/experiments/priority1_pilot.yaml` (`factors: {platform: [...],
+   traversability: [...], budget: [...]}`), `budget`'s level overrides would
+   win over `traversability`'s on any shared key, since `budget` is listed
+   last — in the bundled pilot, no two factors actually touch the same key,
+   so this precedence rule is not exercised by the pilot itself, but it is
+   exercised (and tested) directly: see `tests/unit/test_experiment_matrix.py::test_later_factor_overrides_earlier_on_shared_key`.
+4. Apply `replications`/`master_seed` (if set) onto the merged
+   `simulation` block.
+5. Construct and validate a `RunConfig` from the fully merged dict; a cell
+   that fails to construct/validate raises `ValueError` naming the
+   offending `factor_levels`, rather than silently being dropped from the
+   matrix.
+
+Each cell's `scenario_id` is the first 12 hex characters of the SHA-256
+digest of its `factor_levels` dict, JSON-serialized with sorted keys — stable
+regardless of Python dict iteration/insertion order, and identical across
+repeated calls to `generate_scenarios` for the same manifest.
+
+### The Priority-1 pilot manifest and base config
+
+`configs/experiments/priority1_pilot.yaml` is the bundled example: a 3
+(`platform`: static/uav/ugv) x 2 (`traversability`: high/low) x 2 (`budget`:
+equal_time/equal_cost) = 12-cell matrix over
+`configs/experiments/pilot_base.yaml`:
+
+```yaml
+name: priority1_pilot
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority1_pilot
+replications: 2
+master_seed: 20260727
+
+factors:
+  platform: [static, uav, ugv]
+  traversability: [high, low]
+  budget: [equal_time, equal_cost]
+
+levels:
+  platform:
+    static:
+      platforms:
+        static: {enabled: true, config: configs/platforms/static_default.yaml}
+        uav: {enabled: false}
+        ugv: {enabled: false}
+    uav:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: true, config: configs/platforms/uav_default.yaml}
+        ugv: {enabled: false}
+    ugv:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: false}
+        ugv: {enabled: true, config: configs/platforms/ugv_default.yaml}
+
+  traversability:
+    high:
+      environment:
+        traversability_params: {intercept: 3.0, passable_threshold: 0.4}
+    low:
+      environment:
+        traversability_params: {intercept: 1.8, passable_threshold: 0.55}
+
+  budget:
+    equal_time:
+      experiment: {budget_type: equal_time}
+    equal_cost:
+      experiment: {budget_type: equal_cost}
+```
+
+(abridged — see the full file for its explanatory header comments.)
+`pilot_base.yaml` is a small/fast base scenario (400 m x 400 m, 20 m
+resolution, one day duration, the bundled `default_guilds.yaml` community)
+with **all three platforms disabled**: each cell's `platform` factor level
+is what re-enables exactly one of them, so a misconfigured cell that failed
+to re-enable any platform would be caught immediately by
+`validate_config`'s "at least one platform enabled" check rather than
+silently running all three at once.
+
+The `platform` factor is what makes this a **cross-platform** comparison
+matrix — a manifest is not required to vary platform at all (it could
+instead vary only, say, `traversability` for a UGV-only sensitivity sweep),
+but the Priority-1 pilot's whole purpose is to compare `static`/`uav`/`ugv`
+head-to-head, so each of the twelve cells enables exactly one platform.
+
+The `budget` factor here is a **reported label only**: it sets each cell's
+`experiment.budget_type` provenance column but does not itself constrain any
+cell's resource use (mission duration, replication count, fleet size, ...)
+to be equal across platforms. Real, automatic budget matching across
+cost/time/energy/labor/audio budgets (CLAUDE.md's "Budget matching") is a
+later milestone — treat `budget` as documentation of *intent*, not an
+enforced constraint, until that milestone lands.
+
+See `docs/experiment_execution.md` for how to run this manifest, and
+`docs/architecture.md`'s "Milestone 5 status" for the platform-comparison
+outcome it produces.
 
 ## Cross-field validation
 

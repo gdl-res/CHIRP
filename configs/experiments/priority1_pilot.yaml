@@ -1,0 +1,88 @@
+# Priority-1 pilot scenario matrix (CLAUDE.md "Priority 1: core platform
+# comparison"): a 3 (platform) x 2 (traversability) x 2 (budget) = 12-cell
+# factor grid over the small/fast base scenario in `pilot_base.yaml`.
+#
+# Schema: forest_acoustics.config.ExperimentManifest. Expanded into
+# per-cell RunConfigs by
+# forest_acoustics.experiments.matrix.generate_scenarios: for each cell, the
+# selected level's override dict for each factor below is deep-merged, in
+# the order the factors are listed here (platform -> traversability ->
+# budget; later factors win on a shared key), onto a copy of the
+# fully-resolved `pilot_base.yaml` config dict; the result is validated as a
+# RunConfig.
+#
+# `traversability` parameterizes the UGV traversability-graph model
+# (environment.traversability_params); static and UAV cells simply carry the
+# override unused (they ignore traversability_params entirely) -- that is
+# expected, not a bug.
+#
+# `budget` only sets the reported `experiment.budget_type` label for this
+# pilot. Full budget matching (actually constraining e.g. replication count,
+# mission duration, or fleet size to hold a resource equal across platforms)
+# is a later milestone; see CLAUDE.md "Budget matching". Treat this factor
+# here as a provenance label, not yet an enforced resource constraint.
+
+name: priority1_pilot
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority1_pilot
+replications: 2
+master_seed: 20260727
+
+factors:
+  platform: [static, uav, ugv]
+  traversability: [high, low]
+  budget: [equal_time, equal_cost]
+
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+
+  traversability:
+    # Mostly affects UGV routing; kept as a factor so UGV cells can be
+    # compared under easy vs. hard terrain (CLAUDE.md primary research
+    # question: "When does UGV endurance and payload compensate for low
+    # speed and limited traversability?").
+    high:
+      environment:
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+    low:
+      environment:
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+
+  budget:
+    equal_time:
+      experiment:
+        budget_type: equal_time
+    equal_cost:
+      experiment:
+        budget_type: equal_cost

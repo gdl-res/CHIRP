@@ -1,9 +1,9 @@
 # Architecture
 
 This document describes the software architecture of `forest_acoustics` as
-it exists today (through Milestone 4: UGV traversability-graph routing,
-mission planning, and payload tradeoffs) and the design target it is being
-built toward.
+it exists today (through Milestone 5: the common experiment-batch runner —
+scenario matrices, checkpointed/resumable execution, and aggregation) and
+the design target it is being built toward.
 
 ## Design target: the coupled generative process
 
@@ -35,11 +35,20 @@ into the calling process before detection (Milestone 3). A UGV survey runs
 the same chain again, but constrained to a traversability graph: routing is
 graph-cost-ordered rather than straight-line, some candidate sites can be
 reported inaccessible, and the long per-site dwell gives disturbed calling a
-window to recover before the recording window opens (Milestone 4). Combined
-multi-platform runs (static + UAV + UGV in one scenario), the experiment
-scenario matrix, and sensitivity/Pareto analysis are not implemented yet —
-they remain Milestone 5+ scope. See "Milestone 2 status", "Milestone 3
-status", and "Milestone 4 status" below for exactly what runs today.
+window to recover before the recording window opens (Milestone 4).
+
+**Milestone 5 adds the experiment-batch layer on top of this**: a single
+scenario matrix (a base config crossed with named factors/levels) is expanded
+into many independent per-cell `RunConfig`s, each executed through the exact
+same single-run pipeline described above, with per-cell failure capture,
+checkpointing, resumability, and cross-cell aggregation into a
+platform-comparison table. This is orchestration around the existing
+single-run pipeline, not a new scientific model — see "Milestone 5 status"
+below. Combined multi-platform runs (static + UAV + UGV dispatched together
+*within one run*, merging their outputs into one set of result tables) and
+sensitivity/Pareto analysis are still not implemented. See "Milestone 2
+status", "Milestone 3 status", "Milestone 4 status", and "Milestone 5
+status" below for exactly what runs today.
 
 ## Package layout
 
@@ -50,9 +59,9 @@ infrastructure:
 | Subpackage | Intended responsibility | State |
 |---|---|---|
 | `forest_acoustics.config` | Config schema (pydantic v2), YAML loading/merging, cross-field validation | **Implemented**, extended in M2 with species/sensor/static-station schemas |
-| `forest_acoustics.simulation` | Seed management, run state, the run engine, the M2/M3/M4 survey orchestrators | **Implemented** (M1 stub engine + M2 static-survey path + M3 UAV-survey path + M4 UGV-survey path) |
-| `forest_acoustics.io` | Output-tree layout, parquet result writers (incl. `observations.parquet`), manifest/software-environment provenance | **Implemented** |
-| `forest_acoustics.cli` | `forest-acoustics` command-line entry point | **Implemented (3 commands)** |
+| `forest_acoustics.simulation` | Seed management, run state, the run engine, the M2/M3/M4 survey orchestrators, M5 checkpointing | **Implemented** (M1 stub engine + M2 static-survey path + M3 UAV-survey path + M4 UGV-survey path; M5 adds `simulation.checkpoint`: `read_completed`/`mark_completed`/`write_checkpoint`/`is_completed` over an atomically-written `checkpoint.json`) |
+| `forest_acoustics.io` | Output-tree layout, parquet result writers (incl. `observations.parquet`, `failures.parquet`, `scenario_table.parquet`), manifest/software-environment provenance | **Implemented** |
+| `forest_acoustics.cli` | `forest-acoustics` command-line entry point | **Implemented (6 commands)**: `validate-config`, `run`, `verify` (M1), plus M5's `run-experiment`, `resume`, `aggregate` |
 | `forest_acoustics.environment` | Terrain, canopy, habitat, ambient noise, traversability | **Implemented** (flat terrain only for ground elevation). Milestone 4 adds `environment.traversability`: `traversability_field`/`passable_mask` (per-cell sigmoid passability score) and `TraversabilityGraph`/`build_traversability_graph` (weighted 8-connected grid graph over passable cells, Dijkstra shortest paths, reachability, connected components) |
 | `forest_acoustics.ecology` | Occupancy, vertical distribution, calling; one caller per occupied site | **Implemented** (abundance beyond "one caller" and movement are later extensions) |
 | `forest_acoustics.acoustics` | Source-sensor distance, propagation/attenuation, masking, detection | **Implemented** (minimum-viable model; directivity is a later extension). `observe_calls` accepts an optional `platform_noise_db` (mode-dependent UAV/UGV self-noise, power-combined into the noise floor) and an optional `sensor_gain_db` (a continuous SNR bonus, default `0.0`, added M4 for the UGV payload-to-sensor-quality effect) |
@@ -61,7 +70,7 @@ infrastructure:
 | `forest_acoustics.platforms` | Static/UAV/UGV models, energy, payload | **Implemented for `static`, `uav`, and `ugv`**: `platforms.uav` (3-D waypoint kinematics, `plan_mission`); `platforms.ugv` (graph-constrained mission planning, `plan_mission` aliased as `plan_ugv_mission`, `self_noise_db` aliased as `ugv_self_noise_db`, `recording_position` aliased as `ugv_recording_position`); `platforms.payload` (UAV payload-dependent flight power/endurance, plus UGV `ugv_effective_speed_ms`/`ugv_sensor_quality_db`); `platforms.energy` (mode power, transit energy, plus UGV `ugv_drive_power_w`) |
 | `forest_acoustics.routing` | Routing graph, site-selection/scheduling policies | **Implemented, UAV-only**: `RoutePolicy` protocol plus `RandomRoutePolicy`, `CoveragePolicy` (greedy nearest-neighbor, aliased `NearestPolicy`), `StratifiedPolicy`, `make_policy(name)`, `euclidean_distance_matrix`, `route_length_m` — straight-line Euclidean distance only, consumed by the UAV-survey path. The UGV path does **not** use this package: `platforms.ugv.plan_mission` performs its own deterministic greedy nearest-neighbor tour directly over `TraversabilityGraph` cost (see "Milestone 4 status" below); `UGVCfg.route_policy` is carried through to output provenance but not yet consumed to choose an ordering. Static-station placement still lives in `platforms.static`, not here |
 | `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational; efficiency/disturbance/Pareto are later milestones |
-| `forest_acoustics.experiments` | Scenario matrices, replication, aggregation | Empty package (docstring only) — Milestone 5 |
+| `forest_acoustics.experiments` | Scenario matrices, replication, aggregation | **Implemented (Milestone 5)**: `experiments.manifests` (`load_experiment_manifest`, thin wrapper over `ExperimentManifest.from_yaml`); `experiments.matrix` (`generate_scenarios`, `ScenarioCell`, `scenario_factor_columns`); `experiments.runner` (`run_experiment`, `experiment_platform`); `experiments.aggregation` (`collect_replication_metrics`, `aggregate_metrics`, `platform_comparison`, `aggregate_experiment`, `ECOLOGICAL_METRICS`) |
 | `forest_acoustics.inference` | Detection-history summaries, single-season occupancy MLE, richness | **Implemented**; community-level inference is a later extension |
 | `forest_acoustics.visualization` | Maps, trajectories, diagnostics, phase diagrams | Empty package (docstring only) |
 
@@ -209,12 +218,13 @@ three paths, decided by `_uses_static_survey(cfg)` then
 
 Static takes precedence over UAV: a config with both platforms fully wired
 still resolves unambiguously to the static path. Combined multi-platform
-dispatch — running static, UAV, and (later) UGV pipelines together and
-merging their outputs into one set of result tables — is not implemented;
-it is Milestone 5+ scope. All three paths write the same provenance
-artifacts and the four standard result tables; the static and UAV paths
-additionally write `observations.parquet` and populate real (non-stub)
-metric columns.
+dispatch — running static, UAV, and (later) UGV pipelines together *within
+one run* and merging their outputs into one set of result tables — is still
+not implemented (see "Milestone 5 status" below for how the experiment
+matrix instead runs one platform per scenario cell). All three paths write
+the same provenance artifacts and the four standard result tables; the
+static and UAV paths additionally write `observations.parquet` and populate
+real (non-stub) metric columns.
 
 ### The UAV-survey data flow
 
@@ -330,13 +340,13 @@ order:
 Static takes precedence over UAV, which takes precedence over UGV: a config
 with several platforms fully wired still resolves unambiguously to the
 highest-precedence path. **Combined multi-platform dispatch — running
-static, UAV, and UGV pipelines together in one scenario and merging their
-outputs into one set of result tables — is not implemented; it remains
-Milestone 5+ scope**, along with the experiment scenario matrix,
-checkpointing/resumability, and sensitivity/Pareto analysis. All four paths
-write the same provenance artifacts and the four standard result tables; the
-static, UAV, and UGV paths additionally write `observations.parquet` and
-populate real (non-stub) metric columns.
+static, UAV, and UGV pipelines together *within one run* and merging their
+outputs into one set of result tables — is still not implemented** (see
+"Milestone 5 status" below for how the experiment matrix instead runs one
+platform per scenario cell, and defers sensitivity/Pareto analysis to a
+later milestone). All four paths write the same provenance artifacts and the
+four standard result tables; the static, UAV, and UGV paths additionally
+write `observations.parquet` and populate real (non-stub) metric columns.
 
 ### The UGV-survey data flow
 
@@ -455,8 +465,11 @@ at different `TraversabilityCfg` settings (see `docs/configuration.md`).
 ### What is still not implemented (updated again)
 
 - Combined multi-platform dispatch: running static + UAV + UGV pipelines
-  together in one scenario and merging their outputs into one set of result
-  tables — Milestone 5+.
+  together *within one run* and merging their outputs into one set of result
+  tables. (The Milestone-5 experiment matrix runs static, UAV, and UGV
+  cells side by side as separate scenario cells within one experiment batch
+  — see "Milestone 5 status" below — which is different from a single run
+  dispatching more than one platform pipeline at once.)
 - `UGVCfg.route_policy` is recorded into output provenance (the `policy`
   column) but not yet consumed to choose a waypoint ordering:
   `plan_ugv_mission` always performs its own deterministic greedy
@@ -472,9 +485,11 @@ at different `TraversabilityCfg` settings (see `docs/configuration.md`).
   classification, etc.). `run_static_survey`, `run_uav_survey`, and
   `run_ugv_survey` are each a single coupled function call per replication,
   not an event loop.
-- Checkpointing/resumability, experiment scenario matrices spanning multiple
-  configurations, community-level inference beyond richness/occupancy, and
-  Pareto/sensitivity analysis.
+- Community-level inference beyond richness/occupancy, and
+  Pareto/sensitivity analysis (Sobol or equivalent) — Milestone 7.
+- Automatic, enforced budget matching (equal cost/energy/labor/audio actually
+  constraining a cell's resource use across platforms). Milestone 5's
+  `budget` factor is a reported label only — see "Milestone 5 status" below.
 - Non-flat terrain, imported DEM/canopy rasters, and barriers/edge structure
   (the traversability model's slope/roughness penalties are computed from
   the same flat-ground-elevation and synthetic-canopy fields the static/UAV
@@ -482,6 +497,115 @@ at different `TraversabilityCfg` settings (see `docs/configuration.md`).
 
 Any documentation elsewhere in this repository describing the above as
 already implemented refers to the target design, not current behavior.
+
+## Milestone 5 status: the experiment-batch runner
+
+Milestone 5 adds the scenario-matrix / replication / checkpoint /
+aggregation layer described in `CLAUDE.md`'s "Experiment orchestration" and
+"Common experiment runner" sections. It is a pure orchestration layer around
+the existing per-run pipeline (`forest_acoustics.simulation.engine.run_simulation`,
+Milestones 1-4) — no new environment/ecology/acoustics/disturbance model was
+added.
+
+### Data flow: manifest -> scenario matrix -> per-cell run -> aggregation
+
+```text
+ExperimentManifest (YAML)
+  -> generate_scenarios(manifest)          # experiments.matrix
+       Cartesian product of factors x levels, deep-merged onto base_config
+       -> list[ScenarioCell(scenario_id, factor_levels, config: RunConfig)]
+  -> run_experiment(manifest, output_dir)  # experiments.runner
+       for each cell:
+         run_simulation(cell.config, output_dir/"cells"/<scenario_id>)
+         success -> mark_completed(output_dir, scenario_id)   # simulation.checkpoint
+         failure -> append to failures.parquet, cell stays unmarked
+       writes scenario_table.parquet, resolved_manifest.yaml, manifest.json
+  -> aggregate_experiment(output_dir)      # experiments.aggregation
+       collect_replication_metrics -> replication_metrics.parquet
+       aggregate_metrics            -> aggregated_metrics.parquet
+       platform_comparison          -> platform_comparison.parquet
+```
+
+- **`forest_acoustics.experiments.matrix.generate_scenarios`** takes the
+  Cartesian product of a manifest's `factors` (one level per factor per
+  cell), deep-merges each selected level's override dict onto a copy of the
+  manifest's base config dict (`base_config` YAML deep-merged over
+  `configs/defaults/base.yaml`, exactly as `config.loading.load_config`
+  resolves a single config), in `factors`-dict order — a later-listed factor
+  wins over an earlier one on a shared key — then applies
+  `manifest.replications`/`manifest.master_seed` and constructs+validates a
+  `RunConfig` per cell. Each cell's `scenario_id` is the first 12 hex
+  characters of the SHA-256 digest of its sorted `factor_levels` dict, so it
+  is stable across repeated calls and independent of Python dict iteration
+  order.
+- **`forest_acoustics.experiments.runner.run_experiment`** executes each
+  cell's `RunConfig` through the *unmodified* single-run `run_simulation`,
+  writing its output into `<output_dir>/cells/<scenario_id>/` — i.e. every
+  cell reuses the exact per-run output tree and provenance machinery
+  described under Milestones 1-4 (`docs/reproducibility.md`), rather than a
+  parallel implementation. A cell that raises is caught, recorded as a
+  `failures.parquet` row (with a short traceback), and does **not** abort
+  the batch or get marked completed in `checkpoint.json`; a later
+  `resume=True` call retries exactly the cells missing from the checkpoint.
+  A fresh (non-resume) call resets the checkpoint before running so a batch
+  re-run into the same `output_dir` never inherits stale completions from
+  an earlier, unrelated run.
+- **Two distinct notions of "scenario id"** exist by design and must not be
+  confused: `run_simulation`'s own internal `scenario_id` (a hash of that
+  cell's fully resolved `RunConfig`, used e.g. for its own `manifest.json`)
+  versus the experiment runner's `scenario_id` (a hash of the cell's
+  `factor_levels`, used as the `cells/<id>` directory name and the
+  authoritative id in `scenario_table.parquet`). `experiments.aggregation.collect_replication_metrics`
+  explicitly relabels each cell's replication rows from the internal id to
+  the directory (experiment) id before joining in the `factor_<name>`
+  columns, so downstream aggregation groups by the experiment matrix's
+  cells, not by incidental config-hash collisions.
+- **`forest_acoustics.experiments.aggregation`** unions every
+  `cells/*/replication_metrics.parquet` (different platforms emit different
+  operational columns; missing values become `NaN` rather than raising),
+  computes per-`(scenario_id, platform, factor_<name>...)` group means and
+  standard errors (`aggregate_metrics`), then pivots the platforms'
+  `<primary_metric>_mean` per non-platform factor combination into a
+  winner-take-all `platform_comparison.parquet` — the platform-selection /
+  phase-diagram input CLAUDE.md's Priority-1 experiments call for. Ties are
+  broken by choosing the alphabetically-first tied platform.
+- **Budget matching remains a label, not an enforced constraint.** The
+  bundled pilot's `budget` factor (`equal_time`/`equal_cost`) only sets the
+  reported `experiment.budget_type` provenance column for each cell; it does
+  not yet constrain any cell's actual resource use (mission duration,
+  replication count, fleet size, ...) to be equal across platforms. Real,
+  automatic budget matching across cost/time/energy/labor/audio budgets
+  (CLAUDE.md's "Budget matching") is Milestone 6+ scope.
+
+### CLI
+
+`forest-acoustics run-experiment MANIFEST [-o DIR] [--no-aggregate]
+[--primary-metric NAME] [--lower-is-better]` runs `run_experiment` then (by
+default) `aggregate_experiment`. `forest-acoustics resume DIR` reloads
+`<DIR>/resolved_manifest.yaml` and re-invokes `run_experiment(..., resume=True)`
+followed by aggregation. `forest-acoustics aggregate DIR [--primary-metric
+NAME] [--lower-is-better]` re-runs only the aggregation stage over an
+existing `<DIR>/scenario_table.parquet` + `<DIR>/cells/`. All three follow
+the same `ERROR: <message>` / non-zero-exit contract as the Milestone-1
+commands.
+
+### The Priority-1 pilot (`configs/experiments/priority1_pilot.yaml`)
+
+A 3 (`platform`: static/uav/ugv) x 2 (`traversability`: high/low) x 2
+(`budget`: equal_time/equal_cost) = 12-cell matrix over
+`configs/experiments/pilot_base.yaml`, 2 replications per cell, `master_seed:
+20260727`. Running it end-to-end (verified during this documentation pass,
+into a scratch output directory) produces the expected Priority-1 outcome:
+the static network and the UGV both reach `richness_recall_mean = 1.0` in
+high-traversability terrain, the UGV's recall drops to `0.667` in
+low-traversability terrain (some candidate sites become unreachable), the
+UAV recovers only `0.708` recall in every cell (short-endurance
+undersampling, independent of terrain), and `platform_comparison.parquet`
+picks `static` as `best_platform` for all four non-platform factor
+combinations (its tie with the UGV in high-traversability cells is broken
+alphabetically). This is exactly the platform-selection pattern CLAUDE.md's
+Priority-1 research questions ask the simulator to expose — see
+`docs/experiment_execution.md` for how to reproduce it.
 
 ### Implementation note: the `simulation` <-> `acoustics` import cycle
 
@@ -505,12 +629,9 @@ fix, not a public API change.
 
 ## Roadmap (subsequent milestones)
 
-Milestone 4 is complete (see "Milestone 4 status" above). The following is
+Milestone 5 is complete (see "Milestone 5 status" above). The following is
 the milestone order from `CLAUDE.md` for what remains:
 
-- **Milestone 5** — common experiment runner: scenario matrix, replications,
-  checkpoints, aggregation, standard output schema at experiment-batch
-  scale.
 - **Milestone 6** — disturbance study: suppression, recovery, repeated
   exposure, approach disturbance, effective recording-time calculations.
 - **Milestone 7** — ablations and sensitivity: causal platform ablations,

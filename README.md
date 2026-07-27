@@ -7,18 +7,26 @@ of forest environment, animal calling behavior, acoustic propagation, and
 platform observation. See `CLAUDE.md` for the full project specification,
 scientific scope, and milestone plan.
 
-**Current status: Milestone 2 (static-station reference pipeline).**
+**Current status: Milestone 5 (common experiment-batch runner).**
 Configuration loading/validation, deterministic seed management,
-provenance/result I/O, and the CLI (Milestone 1) are implemented and
-tested. On top of that, a real, end-to-end **static acoustic survey** is
-now implemented and tested: synthetic forest environment (terrain, canopy,
-habitat, ambient noise) → habitat-dependent occupancy and per-caller source
-placement → inhomogeneous-Poisson calling → acoustic propagation and
-probabilistic detection → occupancy/richness inference and ecological +
-operational metrics. UAV and UGV platform models, routing, behavioral
-disturbance, the experiment-batch runner, and Pareto/sensitivity analysis
-are not implemented yet. See `docs/architecture.md` for exactly what is
-real today versus planned.
+provenance/result I/O, and the CLI (Milestone 1) are implemented and tested.
+On top of that, real, end-to-end surveys are implemented for all three
+platforms: a **static acoustic station network** (Milestone 2), a mobile
+**UAV** survey with waypoint routing, energy-feasible mission planning, and
+platform-induced behavioral disturbance (Milestone 3), and a
+traversability-graph-constrained **UGV** survey with inaccessible-target
+reporting, settling/dwell staging, and payload-coupled speed/energy/sensor
+tradeoffs (Milestone 4) — each running the same coupled
+environment → occupancy/sources/calls → acoustic detection → ecological
+inference pipeline. Milestone 5 adds the **experiment-batch layer** on top:
+a scenario matrix (a base config crossed with named factors/levels) expands
+into many independent per-cell runs, executed with per-cell failure capture,
+checkpointing, and resumability, then aggregated into a platform-comparison
+table — the platform-selection / phase-diagram input CLAUDE.md's Priority-1
+research questions call for. Combined multi-platform dispatch *within one
+run*, the disturbance *study* (sweeps, habituation), causal ablations, and
+Pareto/sensitivity analysis are not implemented yet. See
+`docs/architecture.md` for exactly what is real today versus planned.
 
 ## Install
 
@@ -32,7 +40,9 @@ pip install -e ".[dev]"
 ## Quickstart
 
 The package installs a `forest-acoustics` command-line interface:
-`validate-config`, `run`, and `verify`.
+`validate-config`, `run`, `verify` (single scenarios), and
+`run-experiment`, `resume`, `aggregate` (experiment batches — see
+"Experiment quickstart" below).
 
 ### Milestone-1 smoke scenario
 
@@ -135,6 +145,53 @@ array-equipped payload, and vary `payload_mass_kg` for the mobility/energy
 tradeoff. See `docs/configuration.md` for the `UGVCfg`/`TraversabilityCfg`
 schemas.
 
+### Milestone-5 experiment quickstart: the Priority-1 pilot
+
+The bundled `configs/experiments/priority1_pilot.yaml` manifest runs a 3
+(`platform`: static/uav/ugv) x 2 (`traversability`: high/low) x 2 (`budget`:
+equal_time/equal_cost) = 12-cell scenario matrix, comparing all three
+platforms head-to-head on the same small forest and community:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority1_pilot.yaml
+```
+
+This expands the manifest into its 12 cells, runs each one through the
+same single-run pipeline used above (with per-cell failure capture and
+checkpointing), and by default aggregates the results into
+`replication_metrics.parquet`, `aggregated_metrics.parquet`, and
+`platform_comparison.parquet` under `results/priority1_pilot/` (pass
+`-o/--output-dir DIR` to redirect it). If interrupted partway through:
+
+```bash
+forest-acoustics resume results/priority1_pilot
+```
+
+`resume` skips every cell already recorded complete and retries only the
+rest (a cell that previously failed is always retried, never skipped). To
+(re-)compute just the aggregation stage, e.g. under a different comparison
+metric, without re-running any simulation:
+
+```bash
+forest-acoustics aggregate results/priority1_pilot --primary-metric occupancy_rmse --lower-is-better
+```
+
+`platform_comparison.parquet` is the platform-selection / phase-diagram
+table: for every combination of the non-platform factors
+(`traversability` x `budget`), it reports each platform's mean primary
+metric and picks a winner. Running the bundled pilot reproduces the
+expected Priority-1 pattern: static and the UGV both reach full richness
+recall in high-traversability terrain, the UGV degrades where low
+traversability isolates sites, and the UAV recovers less recall everywhere
+(a single short, endurance-limited pass samples far fewer site-occasions
+than a persistent network) — `static` wins every factor combination. The
+`budget` factor is a reported `experiment.budget_type` label only in this
+pilot, not yet an enforced resource constraint (see `docs/configuration.md`
+and `docs/architecture.md`). See `docs/experiment_execution.md` for the
+full task-oriented guide (writing a manifest, authoring factor overrides,
+choosing a primary metric) and `docs/output_schema.md` for every file's
+schema.
+
 ### Installation self-checks
 
 Run the built-in installation self-check. `forest-acoustics verify` runs the
@@ -162,14 +219,23 @@ forest-acoustics --version
 
 ## Where results go
 
-Each run writes a standard output tree — `manifest.json`,
-`resolved_config.yaml`, `software_environment.txt`, the result tables
-(`replication_metrics.parquet`, `aggregated_metrics.parquet`,
+Each single run (`forest-acoustics run`) writes a standard output tree —
+`manifest.json`, `resolved_config.yaml`, `software_environment.txt`, the
+result tables (`replication_metrics.parquet`, `aggregated_metrics.parquet`,
 `scenario_table.parquet`, `failures.parquet`), and empty `logs/`,
 `checkpoints/`, `figures/` subdirectories — under the run's output
-directory. Static-survey runs additionally write `observations.parquet`.
-See `docs/reproducibility.md` for the full schema and the determinism
-guarantees that apply to it.
+directory. Static-, UAV-, and UGV-survey runs additionally write
+`observations.parquet`. See `docs/reproducibility.md` for the full schema
+and the determinism guarantees that apply to it.
+
+An experiment batch (`forest-acoustics run-experiment`) writes one such
+tree per scenario cell under `cells/<scenario_id>/`, plus a
+batch-level `manifest.json`, `resolved_manifest.yaml`, `scenario_table.parquet`,
+`checkpoint.json`, `failures.parquet`, and (after aggregation)
+`replication_metrics.parquet`, `aggregated_metrics.parquet`, and
+`platform_comparison.parquet` at the top of its own output directory. See
+`docs/output_schema.md` for the full experiment-batch schema and
+`docs/experiment_execution.md` for how to produce it.
 
 ## Tests
 
@@ -177,22 +243,28 @@ guarantees that apply to it.
 pytest
 ```
 
-290 tests currently pass across `tests/unit/`, `tests/integration/`,
+547 tests currently pass across `tests/unit/`, `tests/integration/`,
 `tests/regression/`, and `tests/verification/` (limiting-case and
 invariant checks — propagation-distance monotonicity, detection-increases-
 with-SNR, stations-don't-move, continuous-recording-covers-at-least-as-
 much-time, more-stations-improves-richness-recall, occupancy-estimate
-recovery, and more; see `docs/verification.md`).
+recovery, checkpoint/resume idempotence, and more; see
+`docs/verification.md`).
 
 ## Documentation
 
-- `docs/architecture.md` — module map, the static-survey data flow, and
-  what is implemented vs. planned.
-- `docs/configuration.md` — full configuration schema (including the
-  Milestone-2 species/sensor/static-station schemas), defaults, units, and
-  validation rules.
+- `docs/architecture.md` — module map, the per-platform survey data flows,
+  the Milestone-5 experiment-batch data flow, and what is implemented vs.
+  planned.
+- `docs/configuration.md` — full configuration schema (species/sensor/
+  static-station/UAV/UGV/traversability schemas plus the Milestone-5
+  `ExperimentManifest` schema), defaults, units, and validation rules.
+- `docs/experiment_execution.md` — task-oriented guide to writing an
+  experiment manifest and running/resuming/aggregating a scenario matrix.
+- `docs/output_schema.md` — the experiment-batch output-directory schema
+  (manifest, checkpoint, per-cell trees, aggregated tables).
 - `docs/reproducibility.md` — seed derivation, output/provenance schema,
-  and determinism guarantees.
+  and determinism guarantees (single-run and experiment-batch).
 - `docs/verification.md` — the limiting-case and invariant checks in
   `tests/verification/` and what each one guarantees.
 - `CLAUDE.md` — full project specification and milestone plan.

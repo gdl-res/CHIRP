@@ -16,6 +16,7 @@ CLI entry point must never crash with a traceback for user-facing errors.
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 from typing import NoReturn
@@ -25,7 +26,18 @@ import yaml
 from pydantic import ValidationError
 
 from forest_acoustics import __version__
-from forest_acoustics.config import ConfigError, RunConfig, load_config, validate_config
+from forest_acoustics.config import (
+    ConfigError,
+    ExperimentManifest,
+    RunConfig,
+    load_config,
+    validate_config,
+)
+from forest_acoustics.experiments import (
+    aggregate_experiment,
+    load_experiment_manifest,
+    run_experiment,
+)
 from forest_acoustics.io import simulator_version
 from forest_acoustics.simulation.engine import run_simulation
 
@@ -37,6 +49,7 @@ _EXPECTED_ERRORS: tuple[type[Exception], ...] = (
     yaml.YAMLError,
     TypeError,
     OSError,
+    KeyError,
 )
 
 #: Path to the priority-0 smoke scenario, relative to the repository root.
@@ -142,6 +155,167 @@ def run_cmd(path: str, output_dir: str | None) -> None:
     except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
         _fail(f"unexpected error: {exc}")
     click.echo(str(run_dir))
+
+
+def _read_experiment_manifest_json(output_dir: Path) -> dict[str, object]:
+    """Read `<output_dir>/manifest.json`, converting expected failures into `_fail`."""
+    manifest_path = output_dir / "manifest.json"
+    try:
+        with manifest_path.open(encoding="utf-8") as f:
+            return json.load(f)
+    except _EXPECTED_ERRORS as exc:
+        _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
+        _fail(f"unexpected error: {exc}")
+
+
+def _print_experiment_summary(output_dir: Path) -> None:
+    """Print a concise scenario/completed/failed summary plus written tables.
+
+    Reads `n_scenarios` / `n_completed` / `n_failed` / `status` from
+    `<output_dir>/manifest.json` (written by `run_experiment`), and lists
+    whichever of the standard experiment-batch tables exist under
+    `output_dir` (present tables depend on whether aggregation ran).
+    """
+    info = _read_experiment_manifest_json(output_dir)
+    click.echo(f"output_dir: {output_dir}")
+    click.echo(
+        f"scenarios={info.get('n_scenarios', '?')} "
+        f"completed={info.get('n_completed', '?')} "
+        f"failed={info.get('n_failed', '?')} "
+        f"status={info.get('status', '?')}"
+    )
+    table_names = (
+        "scenario_table.parquet",
+        "replication_metrics.parquet",
+        "aggregated_metrics.parquet",
+        "platform_comparison.parquet",
+        "failures.parquet",
+    )
+    written = [name for name in table_names if (output_dir / name).is_file()]
+    click.echo(f"tables: {', '.join(written) if written else '(none)'}")
+
+
+@main.command("run-experiment")
+@click.argument("manifest_path", type=click.Path(exists=False))
+@click.option(
+    "-o",
+    "--output-dir",
+    "output_dir",
+    type=click.Path(file_okay=False),
+    default=None,
+    help="Destination directory for the experiment batch (defaults to the manifest's output_dir).",
+)
+@click.option(
+    "--no-aggregate",
+    is_flag=True,
+    default=False,
+    help="Skip aggregation (replication/aggregated/platform-comparison tables) after the batch"
+    " runs.",
+)
+@click.option(
+    "--primary-metric",
+    "primary_metric",
+    default="richness_recall",
+    show_default=True,
+    help="Ecological metric used for the platform-comparison table.",
+)
+@click.option(
+    "--lower-is-better",
+    is_flag=True,
+    default=False,
+    help="Treat lower --primary-metric values as better (e.g. an error metric) instead of higher.",
+)
+def run_experiment_cmd(
+    manifest_path: str,
+    output_dir: str | None,
+    no_aggregate: bool,
+    primary_metric: str,
+    lower_is_better: bool,
+) -> None:
+    """Load MANIFEST_PATH and execute its full experiment scenario matrix."""
+    try:
+        manifest = load_experiment_manifest(manifest_path)
+    except _EXPECTED_ERRORS as exc:
+        _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
+        _fail(f"unexpected error: {exc}")
+
+    try:
+        result_dir = run_experiment(manifest, output_dir=output_dir)
+        if not no_aggregate:
+            aggregate_experiment(
+                result_dir, primary_metric=primary_metric, higher_is_better=not lower_is_better
+            )
+    except _EXPECTED_ERRORS as exc:
+        _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
+        _fail(f"unexpected error: {exc}")
+
+    _print_experiment_summary(result_dir)
+
+
+@main.command("resume")
+@click.argument("output_dir", type=click.Path(exists=False, file_okay=False))
+def resume_cmd(output_dir: str) -> None:
+    """Resume an interrupted experiment batch under OUTPUT_DIR."""
+    dir_path = Path(output_dir)
+    resolved_manifest_path = dir_path / "resolved_manifest.yaml"
+    if not resolved_manifest_path.is_file():
+        _fail(f"not an experiment directory (missing resolved_manifest.yaml): {dir_path}")
+
+    try:
+        manifest = ExperimentManifest.from_yaml(resolved_manifest_path)
+        result_dir = run_experiment(manifest, output_dir=dir_path, resume=True)
+        aggregate_experiment(result_dir)
+    except _EXPECTED_ERRORS as exc:
+        _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
+        _fail(f"unexpected error: {exc}")
+
+    _print_experiment_summary(result_dir)
+
+
+@main.command("aggregate")
+@click.argument("output_dir", type=click.Path(exists=False, file_okay=False))
+@click.option(
+    "--primary-metric",
+    "primary_metric",
+    default="richness_recall",
+    show_default=True,
+    help="Ecological metric used for the platform-comparison table.",
+)
+@click.option(
+    "--lower-is-better",
+    is_flag=True,
+    default=False,
+    help="Treat lower --primary-metric values as better (e.g. an error metric) instead of higher.",
+)
+def aggregate_cmd(output_dir: str, primary_metric: str, lower_is_better: bool) -> None:
+    """(Re-)aggregate an experiment batch's per-cell metrics under OUTPUT_DIR."""
+    dir_path = Path(output_dir)
+    if not (dir_path / "scenario_table.parquet").is_file() or not (dir_path / "cells").is_dir():
+        _fail(
+            "not an experiment output directory "
+            f"(missing scenario_table.parquet or cells/): {dir_path}"
+        )
+
+    try:
+        aggregate_experiment(
+            dir_path, primary_metric=primary_metric, higher_is_better=not lower_is_better
+        )
+    except _EXPECTED_ERRORS as exc:
+        _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
+        _fail(f"unexpected error: {exc}")
+
+    table_names = (
+        "replication_metrics.parquet",
+        "aggregated_metrics.parquet",
+        "platform_comparison.parquet",
+    )
+    for name in table_names:
+        click.echo(str(dir_path / name))
 
 
 def _resolve_smoke_config_path() -> Path | None:

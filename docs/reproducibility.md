@@ -372,6 +372,55 @@ resulting tables after sorting by `["platform", "replication_id"]`:
 Both also assert that `make_run_id` is stable across repeated loads of the
 same config file.
 
+## Experiment-level reproducibility
+
+Milestone 5's experiment-batch layer (`forest_acoustics.experiments`, see
+`docs/architecture.md`'s "Milestone 5 status" and `docs/output_schema.md`)
+is built entirely on top of the single-run determinism guarantees above —
+each scenario cell is just a `RunConfig`, executed through the unmodified
+`run_simulation`. The additional guarantees specific to the batch layer:
+
+- **Deterministic scenario order and ids.** `experiments.matrix.generate_scenarios`
+  iterates a manifest's `factors` in Cartesian-product order, always
+  producing the same list of cells (same order, same `factor_levels`) for
+  an unchanged manifest. Each cell's `scenario_id` is the first 12 hex
+  characters of the SHA-256 digest of its `factor_levels` dict, serialized
+  with sorted keys — stable regardless of Python dict iteration order, and
+  verified stable across repeated calls to `generate_scenarios` for the
+  same manifest
+  (`tests/unit/test_experiment_matrix.py::test_generate_scenarios_scenario_ids_unique_and_stable`,
+  `::test_scenario_id_stable_regardless_of_factor_levels_dict_order`).
+- **Per-cell determinism.** Every cell's own randomness follows the same
+  `SeedManager` discipline as a standalone run (see "Seed derivation model"
+  above): two independent fresh batches of the same manifest into different
+  output directories produce byte-identical `scenario_table.parquet` and
+  byte-identical per-cell `replication_metrics.parquet` content
+  (`tests/integration/test_experiment_runner.py::test_reproducibility_two_fresh_runs_identical`).
+- **Checkpoint/resume idempotence.** `checkpoint.json` is written
+  atomically (`simulation.checkpoint.write_checkpoint`: temp file +
+  `os.replace`), so a process killed mid-write never leaves it corrupt for
+  a later `resume` to read. Marking an already-completed `scenario_id`
+  completed again is a no-op on content. Resuming a batch in which every
+  cell already succeeded re-writes the same `checkpoint.json` content and
+  skips every cell (no cell is re-executed); resuming a batch with a failed
+  cell retries only that cell, since a failed cell is never added to
+  `checkpoint.json` in the first place — see
+  `tests/integration/test_experiment_runner.py::test_resume_reruns_only_missing_cell`
+  and `::test_failed_cell_recorded_and_recovered_on_resume`.
+- **Only `manifest.json`'s `created_utc` is non-deterministic**, exactly as
+  for a single run — every other field of the experiment-level
+  `manifest.json` (`run_id`, `master_seed`, `simulator_version`, `config`,
+  `name`, `n_scenarios`, `n_completed`, `n_failed`) is a pure function of
+  the resolved manifest and the batch's outcome, and `status` only depends
+  on whether any cell failed, not on wall-clock timing.
+- **All experiment-level parquet tables are fully deterministic** in both
+  content and column order: `replication_metrics.parquet`,
+  `aggregated_metrics.parquet`, and `platform_comparison.parquet` build their
+  column order from explicit ordered lists throughout — the provenance columns
+  come from a fixed ordered tuple (`experiments.aggregation._NON_METRIC_COLUMNS`,
+  matching `io.results.PROVENANCE_COLUMNS`) and the remaining metric/factor
+  columns are sorted — so none of them depends on `PYTHONHASHSEED`.
+
 ## Implementation note: lazy `engine`/`survey`/`uav_survey`/`ugv_survey` exports
 
 `forest_acoustics.simulation.__init__` imports the lightweight `records`,

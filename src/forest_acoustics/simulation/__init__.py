@@ -2,8 +2,10 @@
 
 Import-cycle note
 -----------------
-The lightweight data/support modules (``records``, ``seeds``, ``state``) are
-imported eagerly. The heavier ``engine`` and ``survey`` modules are exposed
+The lightweight data/support modules (``records``, ``seeds``, ``state``,
+``checkpoint``) are imported eagerly -- ``checkpoint`` only depends on the
+standard library (``json``, ``os``, ``pathlib``), so it introduces no import
+cycle. The heavier ``engine`` and ``survey`` modules are exposed
 *lazily* via :pep:`562` ``__getattr__`` because they import the
 :mod:`forest_acoustics.acoustics` package, which in turn imports
 :mod:`forest_acoustics.simulation.records` -- importing that submodule runs this
@@ -19,6 +21,12 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
+from forest_acoustics.simulation.checkpoint import (
+    is_completed,
+    mark_completed,
+    read_completed,
+    write_checkpoint,
+)
 from forest_acoustics.simulation.records import (
     CallSet,
     DetectionHistory,
@@ -100,9 +108,13 @@ __all__ = [
     "build_observation_rows",
     "build_ugv_observation_rows",
     "build_uav_observation_rows",
+    "is_completed",
     "make_run_id",
+    "mark_completed",
+    "read_completed",
     "run_simulation",
     "run_static_survey",
     "run_ugv_survey",
     "run_uav_survey",
+    "write_checkpoint",
 ]

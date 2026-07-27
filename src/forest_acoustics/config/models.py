@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from enum import Enum
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
@@ -983,6 +983,81 @@ class UGVCfg(StrictModel):
     @classmethod
     def from_yaml(cls, path: str | Path) -> UGVCfg:
         """Load and validate a UGV configuration from a YAML file."""
+        with open(path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        if data is None:
+            data = {}
+        return cls.model_validate(data)
+
+
+# ---------------------------------------------------------------------------
+# Milestone 5: experiment manifest / scenario-matrix schema.
+#
+# An `ExperimentManifest` describes a factor grid over a base `RunConfig`:
+# each named factor lists an ordered set of level names, and `levels` maps
+# each (factor, level) pair to a nested-dict of config overrides. See
+# `forest_acoustics.experiments.matrix.generate_scenarios` for how the
+# Cartesian product of factor levels is expanded into one resolved,
+# validated `RunConfig` per scenario cell (each level's override dict is
+# deep-merged, in factor order, onto a copy of the base config dict; later
+# factors win on a shared key).
+# ---------------------------------------------------------------------------
+
+
+class ExperimentManifest(StrictModel):
+    """A scenario-matrix manifest: a base config plus named factors/levels.
+
+    Loaded from its own standalone YAML file via :meth:`from_yaml` (see
+    ``configs/experiments/priority1_pilot.yaml``). ``base_config`` is a path
+    to a base :class:`RunConfig` YAML fragment, resolved the same way as
+    other config-path fields in this module (relative to the caller's
+    working directory, by convention the repository root).
+    """
+
+    name: str
+    base_config: str
+    output_dir: str
+    #: Overrides the base config's `simulation.replications` for every cell.
+    replications: int
+    #: If set, overrides the base config's `simulation.master_seed` for every
+    #: cell; if `None`, each cell keeps whatever the merged config resolves to.
+    master_seed: int | None = None
+    #: factor name -> ordered list of level names selected for this manifest.
+    factors: dict[str, list[str]]
+    #: factor name -> level name -> nested config-override dict, merged onto
+    #: the base config dict for any cell that selects that level.
+    levels: dict[str, dict[str, dict[str, Any]]]
+
+    @field_validator("replications")
+    @classmethod
+    def _replications_at_least_one(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("replications must be >= 1")
+        return v
+
+    @model_validator(mode="after")
+    def _factors_and_levels_consistent(self) -> ExperimentManifest:
+        if not self.factors:
+            raise ValueError("factors must be non-empty")
+        for factor_name, level_names in self.factors.items():
+            if factor_name not in self.levels:
+                raise ValueError(
+                    f"factor {factor_name!r} is listed in `factors` but has no entry in `levels`"
+                )
+            if not level_names:
+                raise ValueError(f"factor {factor_name!r} must list at least one level")
+            available = self.levels[factor_name]
+            for level_name in level_names:
+                if level_name not in available:
+                    raise ValueError(
+                        f"factor {factor_name!r} lists level {level_name!r}, which "
+                        f"has no entry in levels[{factor_name!r}]"
+                    )
+        return self
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> ExperimentManifest:
+        """Load and validate an experiment manifest from a YAML file."""
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         if data is None:

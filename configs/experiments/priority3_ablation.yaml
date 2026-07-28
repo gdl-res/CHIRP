@@ -1,0 +1,116 @@
+# Priority-3 causal-ablation scenario matrix (CLAUDE.md "Priority 3: causal
+# platform ablations"; math-model doc Priority 3 / experiment-matrix
+# §4.7-4.9): a 2 (platform) x 2 (disturbance) x 2 (masking) = 8-cell factor
+# grid over the small/fast base scenario in `pilot_base.yaml`, restricted to
+# the two mobile platforms (UAV, UGV) -- the static platform never moves and
+# so has no approach-disturbance or transit self-noise to ablate against
+# (CLAUDE.md: "static stations ... no routing").
+#
+# Schema: forest_acoustics.config.ExperimentManifest. Expanded into
+# per-cell RunConfigs by forest_acoustics.experiments.matrix.generate_scenarios
+# exactly as in priority1_pilot.yaml / priority2_disturbance.yaml: for each
+# cell, the selected level's override dict for each factor below is
+# deep-merged, in the order the factors are listed here (later factors win
+# on a shared key), onto a copy of the fully-resolved `pilot_base.yaml`
+# config dict; the result is validated as a RunConfig.
+#
+# Purpose: this manifest's `aggregated_metrics.parquet` is the direct input
+# to `forest_acoustics.experiments.ablation.ablation_summary`, which
+# decomposes each platform's ecological error (e.g. `occupancy_rmse_mean`)
+# into a main effect of `disturbance` (behavioral suppression), a main
+# effect of `masking` (acoustic self-noise), and their interaction -- the
+# causal question "does this platform's disadvantage come from disturbing
+# animal behavior, from acoustically masking calls, or both?"
+#
+# Why `disturbance` and `masking` are independent RunConfig-level factors
+# ----------------------------------------------------------------------
+# `disturbance.enabled` / `disturbance.behavioral_suppression` gate the
+# BEHAVIORAL-disturbance mechanism only (see
+# forest_acoustics.disturbance.suppression: suppression is applied only if
+# `cfg.enabled and cfg.behavioral_suppression`); `disturbance.masking`
+# independently gates the ACOUSTIC-masking mechanism only (see
+# forest_acoustics.simulation.uav_survey / ugv_survey: the mode-dependent
+# platform self-noise is combined into the noise floor only if
+# `cfg.disturbance.masking` is true, entirely independent of `enabled` /
+# `behavioral_suppression`). The two switches are already orthogonal in the
+# implementation; this manifest only has to avoid *overwriting* one factor's
+# intended value with the other's when both write into the same
+# `disturbance:` config block during the matrix's deep-merge.
+#
+# IMPORTANT ordering: `platform`, then `disturbance`, then `masking`.
+# `generate_scenarios` deep-merges factor overrides in listed order, later
+# factors winning on a shared key. Both `disturbance` and `masking` write
+# into the `disturbance:` block, so `masking` is listed LAST so its
+# `masking:` value always wins over whatever the `disturbance` factor's
+# override happened to leave in place. To keep the two factors cleanly
+# independent (rather than relying on override order alone), the
+# `disturbance` factor's levels below deliberately do NOT set `masking` at
+# all -- they only set `enabled` / `behavioral_suppression` /
+# `suppression_amplitude` -- so every one of the 2x2 (disturbance, masking)
+# combinations is reachable and unambiguous regardless of factor order.
+
+name: priority3_ablation
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority3_ablation
+replications: 3
+master_seed: 20260728
+
+factors:
+  platform: [uav, ugv]
+  # Quoted: bare `on`/`off` are YAML 1.1 boolean literals (parsed as
+  # true/false), not strings -- quoting keeps these as the level-name
+  # strings `generate_scenarios` and `ablation.factorial_effects` expect.
+  disturbance: ["on", "off"]
+  masking: ["on", "off"]
+
+levels:
+  platform:
+    # Mirrors priority1_pilot.yaml's `platform` factor levels: each level
+    # enables exactly one platform and points it at its default
+    # platform-config file, leaving the other two platforms (including
+    # static, which this ablation study excludes entirely) disabled.
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+
+  disturbance:
+    # The BEHAVIORAL-disturbance causal factor: does the platform's approach
+    # suppress calling near it? Deliberately omits `masking` (see header
+    # note) so this factor and the `masking` factor below stay independent.
+    # Keys quoted for the same reason as the `factors:` list above.
+    "on":
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        suppression_amplitude: 0.7
+    "off":
+      disturbance:
+        enabled: false
+        behavioral_suppression: false
+
+  masking:
+    # The ACOUSTIC-masking causal factor: does the platform's own
+    # transit/hover/recording self-noise raise the noise floor and mask
+    # calls? Listed last so it always wins the `disturbance:` block merge
+    # (see header "IMPORTANT ordering" note).
+    "on":
+      disturbance:
+        masking: true
+    "off":
+      disturbance:
+        masking: false

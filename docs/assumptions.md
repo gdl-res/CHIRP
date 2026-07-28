@@ -163,3 +163,13 @@ document is a complete register of what to check before trusting a result.
   a scenario cell's resource use to match that budget across platforms;
   matched networks/missions must currently be constructed by hand (e.g. via
   `platforms.energy.match_budget_n_stations`).
+- **Composite loss is sensitive to the weakly-identified habitat coefficient
+  under mobile (K=1) surveys** — the default `composite_ecological_loss`
+  (Milestone 7) sums `|habitat_effect_bias|`, and a single-occasion mobile
+  survey can leave the occupancy MLE's habitat coefficient poorly identified,
+  so that term can dominate and inflate a mobile platform's composite loss.
+  For mobile-platform comparison prefer a robust primary metric
+  (`richness_recall` or `occupancy_rmse`) via `platform_comparison` /
+  `ranking_uncertainty`'s `metric=` argument, or down-weight
+  `habitat_effect_bias` in the loss weights, rather than reading the raw
+  default composite loss as a platform verdict.

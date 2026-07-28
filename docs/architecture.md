@@ -1,10 +1,13 @@
 # Architecture
 
 This document describes the software architecture of `forest_acoustics` as
-it exists today (through Milestone 6: the disturbance study — effective-
-recording-time/settling analytics, repeated-exposure/habituation analysis,
-independently toggleable behavioral suppression and acoustic masking, and
-approach disturbance) and the design target it is being built toward.
+it exists today (through Milestone 7: causal platform ablations, global
+[Sobol] sensitivity analysis, composite-loss/Pareto-front analysis, bootstrap
+ranking uncertainty, and phase-diagram/Pareto-front plotting layered on top
+of Milestone 6's disturbance study — effective-recording-time/settling
+analytics, repeated-exposure/habituation analysis, independently toggleable
+behavioral suppression and acoustic masking, and approach disturbance) and
+the design target it is being built toward.
 
 ## Design target: the coupled generative process
 
@@ -61,12 +64,25 @@ disturbance diagnostics into `replication_metrics.parquet`. It is analytics
 and wiring layered on the existing Milestone-3 disturbance mechanism, not a
 new spatial/temporal disturbance model — see "Milestone 6 status" below.
 
+**Milestone 7 adds the ablation/sensitivity/Pareto ANALYSIS layer**: a causal
+2-level factorial decomposition of a mobile platform's ecological error into
+independently switchable factors (`experiments.ablation`), variance-based
+global sensitivity indices for continuous/multi-level parameters
+(`experiments.sensitivity`), a composite ecological loss plus multi-objective
+Pareto-front analysis and bootstrap platform-ranking-uncertainty
+(`metrics.pareto`), and phase-diagram/Pareto-front PNG plotting plus a new
+`plot-phase-diagram` CLI command (`visualization.phase_diagrams`). Like
+Milestones 5 and 6, this is pure analysis over the tables the Milestone-5
+runner/aggregation layer already produces (`aggregated_metrics.parquet`,
+`replication_metrics.parquet`, `platform_comparison.parquet`) — no new
+environment/ecology/acoustics/disturbance model, and no change to how a
+single scenario cell is simulated. See "Milestone 7 status" below.
+
 Combined multi-platform runs (static + UAV + UGV dispatched together *within
-one run*, merging their outputs into one set of result tables), causal
-platform ablations, and sensitivity/Pareto analysis are still not
+one run*, merging their outputs into one set of result tables) are still not
 implemented. See "Milestone 2 status", "Milestone 3 status", "Milestone 4
-status", "Milestone 5 status", and "Milestone 6 status" below for exactly
-what runs today.
+status", "Milestone 5 status", "Milestone 6 status", and "Milestone 7
+status" below for exactly what runs today.
 
 ## Package layout
 
@@ -79,7 +95,7 @@ infrastructure:
 | `forest_acoustics.config` | Config schema (pydantic v2), YAML loading/merging, cross-field validation | **Implemented**, extended in M2 with species/sensor/static-station schemas |
 | `forest_acoustics.simulation` | Seed management, run state, the run engine, the M2/M3/M4 survey orchestrators, M5 checkpointing | **Implemented** (M1 stub engine + M2 static-survey path + M3 UAV-survey path + M4 UGV-survey path; M5 adds `simulation.checkpoint`: `read_completed`/`mark_completed`/`write_checkpoint`/`is_completed` over an atomically-written `checkpoint.json`) |
 | `forest_acoustics.io` | Output-tree layout, parquet result writers (incl. `observations.parquet`, `failures.parquet`, `scenario_table.parquet`), manifest/software-environment provenance | **Implemented** |
-| `forest_acoustics.cli` | `forest-acoustics` command-line entry point | **Implemented (6 commands)**: `validate-config`, `run`, `verify` (M1), plus M5's `run-experiment`, `resume`, `aggregate` |
+| `forest_acoustics.cli` | `forest-acoustics` command-line entry point | **Implemented (7 commands)**: `validate-config`, `run`, `verify` (M1), M5's `run-experiment`, `resume`, `aggregate`, plus M7's `plot-phase-diagram` |
 | `forest_acoustics.environment` | Terrain, canopy, habitat, ambient noise, traversability | **Implemented** (flat terrain only for ground elevation). Milestone 4 adds `environment.traversability`: `traversability_field`/`passable_mask` (per-cell sigmoid passability score) and `TraversabilityGraph`/`build_traversability_graph` (weighted 8-connected grid graph over passable cells, Dijkstra shortest paths, reachability, connected components) |
 | `forest_acoustics.ecology` | Occupancy, vertical distribution, calling; one caller per occupied site | **Implemented** (abundance beyond "one caller" and movement are later extensions) |
 | `forest_acoustics.acoustics` | Source-sensor distance, propagation/attenuation, masking, detection | **Implemented** (minimum-viable model; directivity is a later extension). `observe_calls` accepts an optional `platform_noise_db` (mode-dependent UAV/UGV self-noise, power-combined into the noise floor) and an optional `sensor_gain_db` (a continuous SNR bonus, default `0.0`, added M4 for the UGV payload-to-sensor-quality effect) |
@@ -87,13 +103,14 @@ infrastructure:
 | `forest_acoustics.sensors` | Microphone response, platform self-noise table, classifiers | **Implemented** for the static pipeline; the UAV and UGV paths instead read self-noise directly from `UAVCfg`/`UGVCfg` (`platforms.uav.self_noise_db` / `platforms.ugv.self_noise_db`, see below), so `sensors.platform_noise.PLATFORM_NOISE_DB`'s UAV/UGV entries remain provisional placeholders, unused by either real pipeline |
 | `forest_acoustics.platforms` | Static/UAV/UGV models, energy, payload | **Implemented for `static`, `uav`, and `ugv`**: `platforms.uav` (3-D waypoint kinematics, `plan_mission`); `platforms.ugv` (graph-constrained mission planning, `plan_mission` aliased as `plan_ugv_mission`, `self_noise_db` aliased as `ugv_self_noise_db`, `recording_position` aliased as `ugv_recording_position`); `platforms.payload` (UAV payload-dependent flight power/endurance, plus UGV `ugv_effective_speed_ms`/`ugv_sensor_quality_db`); `platforms.energy` (mode power, transit energy, plus UGV `ugv_drive_power_w`) |
 | `forest_acoustics.routing` | Routing graph, site-selection/scheduling policies | **Implemented, UAV-only**: `RoutePolicy` protocol plus `RandomRoutePolicy`, `CoveragePolicy` (greedy nearest-neighbor, aliased `NearestPolicy`), `StratifiedPolicy`, `make_policy(name)`, `euclidean_distance_matrix`, `route_length_m` — straight-line Euclidean distance only, consumed by the UAV-survey path. The UGV path does **not** use this package: `platforms.ugv.plan_mission` performs its own deterministic greedy nearest-neighbor tour directly over `TraversabilityGraph` cost (see "Milestone 4 status" below); `UGVCfg.route_policy` is carried through to output provenance but not yet consumed to choose an ordering. Static-station placement still lives in `platforms.static`, not here |
-| `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational (M2-M4); `metrics.disturbance` (M6) adds `analytic_recovery_curve`, `recovery_curve_from_experiment`, `min_settling_report`, `ignoring_disturbance_bias`. Efficiency and Pareto metrics are later milestones |
-| `forest_acoustics.experiments` | Scenario matrices, replication, aggregation | **Implemented (Milestone 5)**: `experiments.manifests` (`load_experiment_manifest`, thin wrapper over `ExperimentManifest.from_yaml`); `experiments.matrix` (`generate_scenarios`, `ScenarioCell`, `scenario_factor_columns`); `experiments.runner` (`run_experiment`, `experiment_platform`); `experiments.aggregation` (`collect_replication_metrics`, `aggregate_metrics`, `platform_comparison`, `aggregate_experiment`, `ECOLOGICAL_METRICS`) |
+| `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational (M2-M4); `metrics.disturbance` (M6) adds `analytic_recovery_curve`, `recovery_curve_from_experiment`, `min_settling_report`, `ignoring_disturbance_bias`; `metrics.pareto` (M7) adds `composite_ecological_loss`/`add_composite_loss`, `is_dominated`/`pareto_front`, `ranking_uncertainty`. Efficiency metrics (per-joule/per-dollar) are a later extension |
+| `forest_acoustics.experiments` | Scenario matrices, replication, aggregation, ablation, sensitivity | **Implemented (Milestone 5 + Milestone 7)**: `experiments.manifests` (`load_experiment_manifest`, thin wrapper over `ExperimentManifest.from_yaml`); `experiments.matrix` (`generate_scenarios`, `ScenarioCell`, `scenario_factor_columns`); `experiments.runner` (`run_experiment`, `experiment_platform`); `experiments.aggregation` (`collect_replication_metrics`, `aggregate_metrics`, `platform_comparison`, `aggregate_experiment`, `ECOLOGICAL_METRICS`); M7 adds `experiments.ablation` (`factorial_effects`, `ablation_summary` — 2-level factorial main effects/interactions) and `experiments.sensitivity` (`sobol_sample`, `sobol_indices`, `analyze_sobol`, `SobolResult` — Saltelli-sampled, Jansen-estimated Sobol indices, numpy-only) |
 | `forest_acoustics.inference` | Detection-history summaries, single-season occupancy MLE, richness | **Implemented**; community-level inference is a later extension |
-| `forest_acoustics.visualization` | Maps, trajectories, diagnostics, phase diagrams | Empty package (docstring only) |
+| `forest_acoustics.visualization` | Maps, trajectories, diagnostics, phase diagrams | **Implemented (Milestone 7, phase diagrams only)**: `visualization.phase_diagrams` (`plot_phase_diagram`, `plot_pareto_front`, `PLATFORM_COLORS`) renders PNGs from a `platform_comparison`-shaped table or a `pareto_front`-shaped table; matplotlib is imported lazily (Agg backend) inside each plotting function so the package — and `forest_acoustics` generally — imports without matplotlib installed. Maps, trajectories, and diagnostics remain unimplemented (docstring-only) |
 
-Each "empty" package currently contains only an `__init__.py` with a
-one-line docstring describing its future scope.
+Each package listed above as not yet implemented for a given sub-area
+currently contains only an `__init__.py` with a docstring describing its
+future scope for that sub-area.
 
 ## Milestone 1 status (unchanged, still present)
 
@@ -814,16 +831,187 @@ reading these outputs.
 - No automatic habituation/repeated-exposure tracking inside a survey (see
   "Repeated exposure and habituation" above).
 - No persistent displacement model.
-- No causal platform ablations or sensitivity analysis (Milestone 7).
+- No causal platform ablations or sensitivity analysis — added in Milestone 7,
+  see "Milestone 7 status" below.
+
+## Milestone 7 status: ablations, sensitivity, Pareto, and phase diagrams
+
+Milestone 7 is an **analysis layer**, not a new simulation model: every
+function it adds consumes tables the Milestone-5 runner/aggregation layer
+(`experiments.runner.run_experiment`, `experiments.aggregation.aggregate_experiment`)
+already produces — `aggregated_metrics.parquet`, `replication_metrics.parquet`,
+`platform_comparison.parquet` — or, for Sobol sensitivity, an arbitrary
+caller-supplied scalar function. No environment/ecology/acoustics/disturbance
+module changed, and no survey pipeline (`run_static_survey`/`run_uav_survey`/
+`run_ugv_survey`) changed.
+
+### Data flow: run a manifest -> analyze
+
+```text
+ExperimentManifest (YAML)                         arbitrary scalar function
+  -> run_experiment / aggregate_experiment              (or an aggregated
+       (Milestone 5, unchanged)                          metric column)
+       -> aggregated_metrics.parquet                          |
+       -> replication_metrics.parquet                         v
+       -> platform_comparison.parquet              experiments.sensitivity.analyze_sobol
+              |              |                            -> SobolResult
+              v              v                        (.first_order, .total_order)
+  experiments.ablation    metrics.pareto
+   .factorial_effects      .add_composite_loss
+   .ablation_summary       .pareto_front
+       -> per-platform      .ranking_uncertainty
+          main effects /        -> non-dominated scenarios,
+          2-way interactions       per-group prob_best per platform
+              |                        |
+              v                        v
+                visualization.phase_diagrams
+              .plot_phase_diagram / .plot_pareto_front
+                    -> figures/*.png
+```
+
+### Causal ablation (`experiments.ablation`)
+
+Implements CLAUDE.md's "Priority 3: causal platform ablations" as an
+ordinary 2-level (2^k) factorial design over the `factor_<name>` columns an
+aggregated-metrics table already carries (one column per manifest factor,
+per `experiments.matrix.scenario_factor_columns`): every included factor's
+two level strings are coded to `{-1, +1}` (lexicographic default, or an
+explicit `level_map` override), and the classic Yates main-effect /
+interaction-effect contrasts (`mean(metric | code=+1) - mean(metric |
+code=-1)`, generalized to the elementwise code product for pairwise
+interactions) are computed per `platform` (and any extra `group_cols`).
+
+- **`factorial_effects(aggregated, factors, metric, *, level_map=None,
+  group_cols=None)`** — the general-purpose function: one main effect per
+  factor plus one interaction effect per factor pair, returned as a tidy
+  `(platform, [group_cols...], term, effect)` DataFrame.
+- **`ablation_summary(experiment_dir, *, factors=("disturbance", "masking"),
+  metric="occupancy_rmse_mean", group_cols=None)`** — a thin convenience
+  wrapper that reads `<experiment_dir>/aggregated_metrics.parquet` and calls
+  `factorial_effects`.
+- **`configs/experiments/priority3_ablation.yaml`** — the bundled manifest:
+  2 (`platform`: uav/ugv) x 2 (`disturbance`: on/off) x 2 (`masking`: on/off)
+  = 8 cells over `pilot_base.yaml`, restricted to the two mobile platforms
+  (static never moves, so it has no approach disturbance or transit
+  self-noise to ablate against). `disturbance` gates
+  `DisturbanceCfg.enabled`/`behavioral_suppression` only; `masking` gates
+  `DisturbanceCfg.masking` only — the two mechanisms are already independent
+  in the UAV-/UGV-survey pipelines (Milestone 6), so `ablation_summary` on
+  this manifest's `aggregated_metrics.parquet` decomposes a platform's
+  ecological error into a behavioral-suppression main effect, an
+  acoustic-masking main effect, and their interaction.
+- Only `RunConfig`-level toggles (reachable by the matrix's deep-merge) are
+  ablatable this way today. Extending the same machinery to speed/endurance/
+  payload ablations is documented future work in the module's own docstring:
+  it requires those knobs to become `RunConfig`-level fields (they currently
+  live inside a referenced platform-config file, the same config-path-variant
+  limitation already noted for `configs/experiments/priority2_disturbance.yaml`'s
+  `settling` factor).
+
+### Global sensitivity analysis (`experiments.sensitivity`)
+
+A dependency-free (numpy-only), Saltelli-sampled, Jansen-estimator
+implementation of variance-based (Sobol) first- and total-order sensitivity
+indices, generic over any scalar function of a parameter vector — not
+specific to `forest_acoustics`'s own model:
+
+- **`sobol_sample(bounds, n_base, *, seed=0)`** — draws independent `(A, B)`
+  base matrices plus `D` "radial" `AB_i` matrices (`A` with column `i`
+  replaced by `B`'s column `i`); evaluating a model on all three costs
+  `n_base * (D + 2)` calls (the standard Saltelli sampling cost).
+- **`sobol_indices(y_a, y_b, y_ab)`** — the Jansen (1999) mean-squared-
+  difference estimators for `S_i` (first-order) and `S_Ti` (total-order),
+  clipped to `[0.0, 1.5]` (wide enough to show genuine estimator noise while
+  guarding against divide-by-near-zero outliers).
+- **`analyze_sobol(func, bounds, param_names, *, n_base=1024, seed=0) ->
+  SobolResult`** — the convenience entry point: samples, evaluates `func`
+  once per row, and returns a `SobolResult` (`.first_order`, `.total_order`,
+  `.as_dataframe()`).
+- Recovers the analytic Ishigami-function indices within tolerance
+  (`tests/unit/test_sensitivity.py`), the standard correctness check for a
+  Sobol implementation. Continuous or multi-level parameter studies (e.g. a
+  UGV's `payload_mass_kg` swept continuously) use this module, as opposed to
+  `experiments.ablation`'s strictly 2-level factorial design.
+
+### Composite loss, Pareto front, and ranking uncertainty (`metrics.pareto`)
+
+Answers CLAUDE.md's "which platform, and how sure are we" with three
+composable pieces, all pure functions over plain pandas structures:
+
+- **`composite_ecological_loss(row, weights=None)` /
+  `add_composite_loss(df, weights=None, out_col="composite_loss")`** — a
+  single scalar "how bad" error summarizing five ecological error terms
+  (`occupancy_rmse`, `1 - richness_recall`, `abs(vertical_guild_bias)`,
+  `abs(habitat_effect_bias)`, `false_absence_rate`), each weighted (default
+  `DEFAULT_LOSS_WEIGHTS`, all `1.0` — an explicit, overridable, unweighted
+  sum, per CLAUDE.md's "weights must be explicit and sensitivity-tested").
+  Works on either the aggregated (`<metric>_mean`-suffixed) or replication
+  (bare `<metric>`) table schema; a term whose underlying column is absent
+  is skipped rather than raising or contributing a spurious zero-weighted
+  value.
+- **`is_dominated(point, others, objectives, minimize)` /
+  `pareto_front(df, objectives, minimize)`** — standard multi-objective
+  Pareto dominance/front computation (CLAUDE.md's "Multi-objective
+  comparison: provide Pareto-front analysis. Do not rely only on one
+  weighted utility score"), `O(n^2)` pairwise, adequate for the modest
+  scenario-cell counts an experiment matrix produces.
+- **`ranking_uncertainty(replication_df, *, group_cols, platform_col,
+  metric, minimize, n_bootstrap=1000, seed=0)`** — the Milestone-7
+  acceptance criterion "uncertainty in rankings is reported": per scenario
+  group, bootstraps each platform's per-replication `metric` values and
+  reports `prob_best`, the fraction of bootstrap draws in which that
+  platform wins — a clear winner has `prob_best` near `1.0`, a near-tie
+  spreads probability across platforms.
+
+### Visualization and the `plot-phase-diagram` CLI command (`visualization.phase_diagrams`)
+
+- **`plot_phase_diagram(platform_comparison, factor_x, factor_y, *,
+  out_path, title=None)`** — a 2-D grid PNG, one cell per `(factor_x,
+  factor_y)` combination, colored by `best_platform` (from a
+  `platform_comparison`-shaped DataFrame or its serialized parquet path);
+  accepts bare or `factor_`-prefixed factor names; a combination absent from
+  the table renders as an explicit "no data" cell rather than being silently
+  skipped; ties across duplicate rows for one grid cell are resolved by mode,
+  alphabetically broken, matching `experiments.aggregation.platform_comparison`'s
+  own tie rule.
+- **`plot_pareto_front(df, objectives, minimize, *, out_path, label_col=None,
+  title=None)`** — a 2-objective scatter with the non-dominated subset
+  (via `metrics.pareto.pareto_front`) highlighted and connected; exactly 2
+  objectives are required (a scatter plot has two spatial axes).
+- Both lazily `import matplotlib` inside the function body (forcing the
+  non-interactive `Agg` backend before `pyplot` is imported), so
+  `forest_acoustics` — including `forest_acoustics.visualization` itself —
+  remains importable without matplotlib installed; only calling a plotting
+  function requires it (`pip install -e ".[viz]"` or `".[dev]"`, see
+  `docs/configuration.md`).
+- **CLI**: `forest-acoustics plot-phase-diagram OUTPUT_DIR [--factor-x NAME]
+  [--factor-y NAME] [-o OUT]` reads `OUTPUT_DIR/platform_comparison.parquet`
+  (auto-selecting the first two `factor_*` columns if `--factor-x`/
+  `--factor-y` are omitted) and writes `OUTPUT_DIR/figures/phase_diagram.png`
+  by default, following the same `ERROR: <message>` / non-zero-exit contract
+  as every other command.
+
+### What Milestone 7 does not add
+
+- Combined multi-platform dispatch within one run (still Milestone-4-era
+  scope, unchanged).
+- Automatic, enforced budget matching (still Milestone-5-era scope,
+  unchanged — see "Milestone 5 status" above).
+- Speed/endurance/payload ablation via `experiments.ablation`'s factorial
+  machinery (documented future work — those knobs are not yet `RunConfig`-
+  level fields).
+- Automatic per-survey habituation/repeated-exposure tracking (still
+  Milestone-6-era scope, unchanged).
+- Structural robustness (alternative call-process/propagation/disturbance
+  models, classifier error, real vs. synthetic landscapes) and a tagged
+  release — Milestone 8, not started.
 
 ## Roadmap (subsequent milestones)
 
-Milestones 5 and 6 are complete (see "Milestone 5 status" and "Milestone 6
-status" above). The following is the milestone order from `CLAUDE.md` for
-what remains:
+Milestones 5, 6, and 7 are complete (see "Milestone 5 status", "Milestone 6
+status", and "Milestone 7 status" above). The following is the milestone
+order from `CLAUDE.md` for what remains:
 
-- **Milestone 7** — ablations and sensitivity: causal platform ablations,
-  global sensitivity analysis, phase-diagram generation, Pareto analysis.
 - **Milestone 8** — robustness and release: structural alternatives,
   documentation, example configs, reproducibility scripts, performance
   profile, tagged release (human-owned, only when explicitly requested by

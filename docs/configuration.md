@@ -24,7 +24,13 @@ additions: the experiment manifest" below and `docs/experiment_execution.md`
 for how it is used). Milestone 6 adds two more `DisturbanceCfg` fields
 (`habituation_rate`, `approach_radius_m`) and the bundled
 `configs/experiments/priority2_disturbance.yaml` disturbance-study manifest
-— see "Milestone-6 additions" below.
+— see "Milestone-6 additions" below. Milestone 7 adds no new `RunConfig` or
+`ExperimentManifest` fields at all — it is a pure analysis layer over
+existing config/output schemas — but adds a bundled
+`configs/experiments/priority3_ablation.yaml` manifest (an ordinary
+`ExperimentManifest`, same schema as Priority 1/2) and a new optional
+`matplotlib` dependency (the `viz` extra) for the phase-diagram/Pareto-front
+plotting functions — see "Milestone-7 additions" below.
 
 ## Unit-suffix convention
 
@@ -917,6 +923,93 @@ validated and expanded by the unchanged Milestone-5
 `generate_scenarios`/`run_experiment` machinery — no manifest-schema or
 runner change was needed for Milestone 6. See `docs/experiment_execution.md`
 for how to run it and read its recovery curve.
+
+## Milestone-7 additions
+
+Milestone 7 (causal ablations, global sensitivity analysis, Pareto/ranking-
+uncertainty analysis, phase-diagram plotting) adds **no new fields** to
+`RunConfig`, `ExperimentManifest`, or any standalone schema — every M7
+function reads an already-produced output table (`aggregated_metrics.parquet`,
+`replication_metrics.parquet`, `platform_comparison.parquet`) or a
+caller-supplied function, not a new config section. It adds one bundled
+manifest and one new optional package dependency.
+
+### The Priority-3 ablation manifest (`configs/experiments/priority3_ablation.yaml`)
+
+An ordinary `ExperimentManifest` — same schema, same
+`generate_scenarios`/`run_experiment` machinery as Priority 1/2, no manifest-
+schema or runner change was needed for Milestone 7 either. It is a 2
+(`platform`: uav/ugv) x 2 (`disturbance`: on/off) x 2 (`masking`: on/off) =
+8-cell matrix over `configs/experiments/pilot_base.yaml`, restricted to the
+two mobile platforms (the static platform never moves, so it has no approach
+disturbance or transit self-noise to ablate against):
+
+```yaml
+name: priority3_ablation
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority3_ablation
+replications: 3
+master_seed: 20260728
+
+factors:
+  platform: [uav, ugv]
+  disturbance: ["on", "off"]
+  masking: ["on", "off"]
+
+levels:
+  platform:
+    uav:
+      platforms: {static: {enabled: false}, uav: {enabled: true, config: configs/platforms/uav_default.yaml}, ugv: {enabled: false}}
+    ugv:
+      platforms: {static: {enabled: false}, uav: {enabled: false}, ugv: {enabled: true, config: configs/platforms/ugv_default.yaml}}
+
+  disturbance:
+    "on":
+      disturbance: {enabled: true, behavioral_suppression: true, suppression_amplitude: 0.7}
+    "off":
+      disturbance: {enabled: false, behavioral_suppression: false}
+
+  masking:
+    "on":
+      disturbance: {masking: true}
+    "off":
+      disturbance: {masking: false}
+```
+
+(abridged — see the full file for its explanatory header comments.) Two
+points specific to this manifest's factor design:
+
+- **`"on"`/`"off"` are quoted.** Bare `on`/`off` are YAML 1.1 boolean
+  literals (parsed as `true`/`false`), not the level-name strings
+  `generate_scenarios` and `experiments.ablation.factorial_effects` expect —
+  quoting keeps them as strings.
+- **Factor order matters for the shared `disturbance:` config block.**
+  `disturbance` and `masking` both write into the config's `disturbance:`
+  block; `masking` is listed last in `factors` (and its levels deliberately
+  never set `enabled`/`behavioral_suppression`, and the `disturbance`
+  factor's levels never set `masking`) so the two remain fully orthogonal —
+  every one of the 2x2 (`disturbance`, `masking`) combinations is reachable
+  regardless of merge order, matching the general later-factor-wins
+  precedence rule described under "Milestone-5 additions" above.
+
+Running it produces `aggregated_metrics.parquet`, the direct input to
+`forest_acoustics.experiments.ablation.ablation_summary` — see
+`docs/experiment_execution.md` for the worked example.
+
+### New optional dependency: matplotlib (the `viz` extra)
+
+`forest_acoustics.visualization.phase_diagrams` (`plot_phase_diagram`,
+`plot_pareto_front`) imports `matplotlib` lazily, inside each plotting
+function, forcing the non-interactive `Agg` backend before `pyplot` is
+imported. The package — and `forest_acoustics` generally — imports without
+matplotlib installed; only calling a plotting function (or the
+`plot-phase-diagram` CLI command) requires it. Install it with either
+optional-dependency group:
+
+```bash
+pip install -e ".[viz]"   # matplotlib only
+pip install -e ".[dev]"   # matplotlib plus the full test/lint/type-check toolchain
+```
 
 ## Cross-field validation
 

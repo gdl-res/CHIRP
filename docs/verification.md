@@ -12,7 +12,7 @@ Run the full verification suite:
 pytest tests/verification/
 ```
 
-All 614 tests in the repository (unit, integration, regression,
+All 741 tests in the repository (unit, integration, regression,
 verification) currently pass (`pytest`).
 
 Note on test placement: the Milestone-3 UAV-mission and disturbance
@@ -30,6 +30,13 @@ and `tests/verification/test_ugv_mission_limits.py` (summarized in their own
 sections below), and are additionally exercised at the unit/integration level
 in `tests/unit/test_traversability.py`, `tests/unit/test_platforms_ugv.py`,
 and `tests/integration/test_ugv_survey.py`.
+
+The Milestone-7 ablation/sensitivity/Pareto limiting-case checks live in the
+dedicated verification file `tests/verification/test_analysis_limits.py`
+(summarized in its own section below), and are additionally exercised at the
+unit/integration level in `tests/unit/test_ablation.py`,
+`tests/unit/test_sensitivity.py`, `tests/unit/test_pareto.py`, and
+`tests/integration/test_visualization.py`.
 
 ## `test_propagation_limits.py`
 
@@ -479,7 +486,199 @@ schema-presence checks:
   `behavioral_suppression_enabled` into `replication_metrics.parquet` for
   both the UAV and UGV paths.
 
-## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4/6 list
+## `tests/unit/test_ablation.py` (Milestone-7 verification)
+
+Causal-ablation invariants (`experiments.ablation`; CLAUDE.md Milestone-7
+acceptance criterion "platform rankings can be traced to explicit causal
+factors"):
+
+- **Injected effects are recovered exactly** —
+  `test_factorial_effects_recovers_injected_main_effects_and_interaction`
+  builds a synthetic aggregated table from an exact linear model
+  (`metric = base + 2*A + 3*B + 1*A*B` in the coded regressors) and confirms
+  `factorial_effects` recovers each main effect and the interaction effect
+  to the exact expected value (`2x` the injected coefficient, since the
+  coded range spans 2 units) — per platform, confirming effects are never
+  pooled across platforms (the synthetic table offsets each platform's base
+  by 100, which would break the test if grouping were wrong).
+- **Default level coding** — `test_factorial_effects_default_level_map_sorts_off_before_on`
+  confirms the lexicographic default (`"off" < "on"` -> `-1`/`+1`) computes
+  `effect = mean(on) - mean(off)` as documented.
+- **Schema errors are explicit** —
+  `test_factorial_effects_missing_factor_column_raises`,
+  `test_factorial_effects_missing_metric_column_raises` raise `KeyError`
+  naming the missing column; `test_factorial_effects_rejects_factor_with_more_than_two_levels`
+  raises `ValueError` for a factor with 3+ levels (this is strictly a
+  2-level-factorial analysis by construction — the Sobol machinery below
+  covers multi-level/continuous factors instead).
+- **Disk-reading wrapper** — `test_ablation_summary_reads_aggregated_metrics_parquet`
+  confirms `ablation_summary` reads `aggregated_metrics.parquet` and
+  delegates to `factorial_effects` unchanged;
+  `test_ablation_summary_missing_experiment_dir_raises` and
+  `test_ablation_summary_missing_metric_column_raises` cover its two
+  documented failure modes.
+- **The Priority-3 manifest itself** —
+  `test_priority3_manifest_loads`, `test_generate_scenarios_returns_8_cells_for_priority3_ablation`
+  confirm the bundled `configs/experiments/priority3_ablation.yaml` expands
+  to exactly the 8-cell (`platform` x `disturbance` x `masking`) matrix;
+  `test_priority3_cells_have_independent_disturbance_and_masking_overrides`
+  confirms all four `(disturbance, masking)` combinations are independently
+  reachable (in particular `disturbance=off, masking=on` and
+  `disturbance=on, masking=off`, the two combinations that would be
+  impossible if the shared `disturbance:` config block were merged
+  incorrectly); `test_one_priority3_ablation_cell_runs_via_run_simulation`
+  smoke-runs one cell end-to-end through `run_simulation`.
+
+## `tests/unit/test_sensitivity.py` (Milestone-7 verification)
+
+Sobol-index correctness invariants (`experiments.sensitivity`; CLAUDE.md
+"Sobol or equivalent variance-based analysis should be supported"):
+
+- **Ishigami-function recovery** —
+  `test_ishigami_first_order_recovered`, `test_ishigami_total_order_recovered`
+  confirm `analyze_sobol` recovers the well-known analytic Ishigami-function
+  first- and total-order indices within tolerance — the standard correctness
+  check for a Sobol implementation;
+  `test_ishigami_x3_negligible_first_order_but_real_total_order` confirms
+  the classic Ishigami interaction signature (`x3` has near-zero first-order
+  but nontrivial total-order, since it only matters through its interaction
+  with `x1`); `test_ishigami_as_dataframe` checks the `SobolResult.as_dataframe()`
+  tidy-table wrapper.
+- **A dominant linear parameter has a larger index** —
+  `test_linear_first_order_matches_total_order_no_interactions` (an additive
+  linear model has no interactions, so first-order equals total-order per
+  parameter) and `test_linear_dominant_parameter_has_larger_index` (a
+  parameter with a larger linear coefficient gets a strictly larger Sobol
+  index) are direct sanity checks on the estimator's ordering behavior.
+- **Sampling correctness** — `test_sobol_sample_shapes`,
+  `test_sobol_sample_within_bounds`,
+  `test_sobol_sample_ab_matrices_swap_exactly_one_column` confirm
+  `sobol_sample`'s `(A, B, AB)` matrices have the documented shapes, respect
+  `bounds`, and that each `AB_i` differs from `A` in exactly column `i`;
+  `test_sobol_sample_rejects_invalid_bounds` rejects a `high <= low` bound.
+- **Determinism** — `test_sobol_sample_deterministic_with_same_seed`,
+  `test_sobol_sample_different_seeds_differ`,
+  `test_analyze_sobol_deterministic_with_same_seed` confirm identical
+  `(bounds, n_base, seed)` reproduce identical samples/results, and a
+  different seed produces different samples.
+- **Degenerate-input safety** — `test_sobol_indices_zero_variance_returns_zero_indices`
+  confirms a constant model output returns `0.0` indices rather than
+  dividing by zero; `test_sobol_indices_shape_mismatch_raises` rejects
+  mismatched `y_a`/`y_b` shapes.
+
+## `tests/unit/test_pareto.py` (Milestone-7 verification)
+
+Composite-loss, Pareto-dominance, and ranking-uncertainty invariants
+(`metrics.pareto`; CLAUDE.md's "Multi-objective comparison" and Milestone-7's
+"uncertainty in rankings is reported" acceptance criterion):
+
+- **Composite loss is zero in the zero-error limit, and monotone in each
+  term** — `test_composite_loss_zero_when_all_error_terms_zero` (all five
+  error terms at their best-possible value gives `0.0`);
+  `test_composite_loss_higher_occupancy_rmse_is_worse`,
+  `test_composite_loss_lower_richness_recall_is_worse` confirm the loss
+  strictly increases as either term worsens, holding the others fixed.
+- **Hand-checked weighted sum** — `test_composite_loss_hand_checked_weighted_sum`
+  confirms the exact weighted-sum formula (including the `abs()` on the
+  signed bias terms and the `1 - richness_recall` complement) against an
+  independently computed expected value.
+- **Schema flexibility** — `test_composite_loss_handles_mean_suffixed_columns`
+  (bare and `_mean`-suffixed input give identical results),
+  `test_composite_loss_prefers_mean_suffix_when_both_present`,
+  `test_composite_loss_skips_missing_terms` (a term with no underlying
+  column contributes nothing, rather than being treated as a zero-valued,
+  fully-weighted term), `test_composite_loss_accepts_pandas_series`.
+- **Vectorized wrapper matches the per-row function** —
+  `test_add_composite_loss_matches_per_row`,
+  `test_add_composite_loss_empty_dataframe`.
+- **Pareto dominance is the standard definition** —
+  `test_is_dominated_strictly_better_point_dominates`,
+  `test_is_dominated_equal_points_do_not_dominate` (an identical point does
+  *not* dominate — dominance requires strict improvement in at least one
+  objective), `test_is_dominated_mixed_minimize_sense` (per-objective
+  minimize/maximize senses handled independently);
+  `test_pareto_front_known_set` checks the non-dominated subset of a small
+  hand-constructed point set; `test_pareto_front_order_invariant` confirms
+  the returned front does not depend on input row order;
+  `test_pareto_front_empty_input` handles the empty-DataFrame edge case.
+- **Ranking uncertainty behaves as documented** —
+  `test_ranking_uncertainty_clear_winner` (a platform with a much better
+  metric gets `prob_best` near `1.0`); `test_ranking_uncertainty_near_tie_intermediate_probs`
+  (near-identical metrics spread `prob_best` across platforms rather than
+  concentrating on one); `test_ranking_uncertainty_deterministic_with_same_seed`;
+  `test_ranking_uncertainty_prob_best_in_unit_interval` (bounds check, every
+  group); `test_ranking_uncertainty_multiple_groups`,
+  `test_ranking_uncertainty_empty_input`.
+
+## `tests/integration/test_visualization.py` (Milestone-7 verification)
+
+Phase-diagram/Pareto-front plotting and CLI invariants
+(`visualization.phase_diagrams`; CLAUDE.md's phase-diagram/Pareto-analysis
+requirements):
+
+- **`plot_phase_diagram` produces a real, nonempty artifact** from either a
+  `DataFrame` or a parquet path
+  (`test_plot_phase_diagram_writes_nonempty_png_from_dataframe`,
+  `test_plot_phase_diagram_accepts_parquet_path`); resolves bare and
+  `factor_`-prefixed factor names, including one of each in the same call
+  (`test_plot_phase_diagram_resolves_bare_and_prefixed_names`,
+  `test_plot_phase_diagram_mixed_bare_and_prefixed_names`); rejects an
+  unknown factor name (`test_plot_phase_diagram_unknown_factor_raises`) and
+  a table missing `best_platform`
+  (`test_plot_phase_diagram_missing_best_platform_column_raises`); handles a
+  single-value factor axis (`test_plot_phase_diagram_single_value_axis`) and
+  resolves duplicate-cell rows by mode
+  (`test_plot_phase_diagram_multiple_rows_per_cell_takes_mode`).
+- **`plot_pareto_front`** writes a nonempty PNG with or without a label
+  column (`test_plot_pareto_front_writes_nonempty_png`,
+  `test_plot_pareto_front_without_label_col`) and enforces its
+  exactly-2-objectives contract
+  (`test_plot_pareto_front_requires_exactly_two_objectives`).
+- **CLI (`plot-phase-diagram`)** — success with default and explicit
+  factor/output-path arguments
+  (`test_cli_plot_phase_diagram_writes_default_figure`,
+  `test_cli_plot_phase_diagram_explicit_factors_and_out`); clean
+  `ERROR: ...` (non-zero exit, no traceback) on a missing
+  `platform_comparison.parquet`, a missing output directory, or fewer than
+  two auto-selectable `factor_*` columns
+  (`test_cli_plot_phase_diagram_missing_parquet_fails_cleanly`,
+  `test_cli_plot_phase_diagram_missing_dir_fails_cleanly`,
+  `test_cli_plot_phase_diagram_too_few_factor_columns_fails_cleanly`).
+- **matplotlib stays a lazy, optional import** —
+  `test_visualization_package_import_does_not_eagerly_import_matplotlib`,
+  `test_forest_acoustics_top_level_import_does_not_eagerly_import_matplotlib`
+  run a fresh subprocess importing `forest_acoustics.visualization` /
+  `forest_acoustics` and assert `matplotlib` is not in `sys.modules`
+  afterward — confirms the package remains installable/importable without
+  the `viz` extra.
+- **Regression** — `test_version_option_still_works` confirms the new
+  command did not disturb the pre-existing `--version` option.
+
+## `test_analysis_limits.py` (Milestone-7 verification)
+
+The dedicated Milestone-7 verification file, mapping the analysis layer to the
+M7 acceptance criteria ("platform rankings can be traced to explicit causal
+factors"; "uncertainty in rankings is reported") and math §18/§20:
+
+- **Sobol recovers known variance structure** — an additive `3*x1 + 1*x2` gives
+  first-order ≈ total-order (no interaction) with `x1` dominant; a pure
+  interaction `x1*x2` gives total-order strictly above first-order.
+- **Pareto front** — excludes dominated points, is order-invariant under row
+  shuffling, and its members are mutually non-dominated.
+- **Composite loss monotone** — increasing any single error term (occupancy
+  RMSE, false-absence rate, |vertical bias|, |habitat-effect bias|, or lowering
+  richness recall) strictly increases `composite_ecological_loss`; zero error
+  gives zero loss.
+- **Ablation traces causes** — `factorial_effects` recovers injected main
+  effects and the interaction on a synthetic 2×2 design, and returns ~0 for a
+  factor with no injected effect.
+- **Ranking uncertainty reported** — a clear winner gets `prob_best`≈1; a
+  near-tie splits probability in (0,1) summing to 1 (uncertainty is visible,
+  not collapsed to a hard 0/1).
+- **Visualization smoke** — `plot_phase_diagram`/`plot_pareto_front` write
+  non-empty PNGs (Agg); the Pareto plot rejects ≠2 objectives.
+
+## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4/6/7 list
 
 | CLAUDE.md requirement | Covered by |
 |---|---|
@@ -500,10 +699,19 @@ schema-presence checks:
 | approach disturbance begins on radius entry, not only at the recording waypoint | `test_disturbance_wiring.py` |
 | longer settling improves the effective-recording fraction ("interpretable recovery curves") | `test_disturbance_study_limits.py` |
 | repeated exposures do not create invalid negative call rates (multi-pass); habituation attenuates amplitude | `test_disturbance_study_limits.py` |
+| causal ablation recovers injected main effects/interactions; 2-level-only factors enforced | `tests/unit/test_ablation.py` |
+| Sobol indices recover the analytic Ishigami function; dominant parameter gets a larger index; degenerate (zero-variance) input handled | `tests/unit/test_sensitivity.py` |
+| composite ecological loss is zero at zero error and monotone in each term; Pareto dominance is the standard definition, order-invariant | `tests/unit/test_pareto.py` |
+| uncertainty in rankings is reported (`prob_best` near 1.0 for a clear winner, spread across platforms for a near-tie) | `tests/unit/test_pareto.py` |
+| phase-diagram/Pareto-front plotting produces real artifacts; `plot-phase-diagram` CLI fails cleanly; matplotlib stays optional | `tests/integration/test_visualization.py` |
 
 Not yet covered (out of scope until the corresponding milestone lands):
-cross-platform equal-budget ablations (Milestone 7+ — Milestone 5's `budget`
-factor is a reported label only, see `docs/architecture.md`), and automatic
-per-survey habituation/repeated-exposure tracking (the analytic functions
-are tested directly; a survey does not yet call them across repeated visits,
-see `docs/architecture.md`'s "Milestone 6 status").
+cross-platform equal-budget ablations (Milestone 5's `budget` factor is a
+reported label only, see `docs/architecture.md` — Milestone 7 added causal
+ablation of `RunConfig`-level toggles like `disturbance`/`masking`, not
+automatic budget-constrained ablation), speed/endurance/payload ablation via
+`experiments.ablation`'s factorial machinery (documented future work — those
+knobs are not yet `RunConfig`-level fields, see the module's own docstring),
+and automatic per-survey habituation/repeated-exposure tracking (the
+analytic functions are tested directly; a survey does not yet call them
+across repeated visits, see `docs/architecture.md`'s "Milestone 6 status").

@@ -7,7 +7,8 @@ of forest environment, animal calling behavior, acoustic propagation, and
 platform observation. See `CLAUDE.md` for the full project specification,
 scientific scope, and milestone plan.
 
-**Current status: Milestone 6 (the disturbance study).**
+**Current status: Milestone 7 (ablations, sensitivity, Pareto, and phase
+diagrams).**
 Configuration loading/validation, deterministic seed management,
 provenance/result I/O, and the CLI (Milestone 1) are implemented and tested.
 On top of that, real, end-to-end surveys are implemented for all three
@@ -32,27 +33,48 @@ closed-form effective-recording-time/minimum-settling-time analytics and
 repeated-exposure/habituation analysis quantify the settling-vs-recovery
 tradeoff; and the bundled `priority2_disturbance.yaml` manifest produces
 interpretable recovery curves through the unmodified Milestone-5 runner.
-Combined multi-platform dispatch *within one run*, per-survey habituation
-tracking, causal ablations, and Pareto/sensitivity analysis are not
-implemented yet. See `docs/architecture.md` for exactly what is real today
-versus planned, and `docs/assumptions.md` for the modeling simplifications
-in what is real.
+Milestone 7 adds the **ablation/sensitivity/Pareto analysis layer**: a
+2-level causal-factorial decomposition of a mobile platform's ecological
+error into independently switchable factors (behavioral disturbance,
+acoustic masking, and their interaction); a dependency-free, numpy-only
+global (Sobol) sensitivity analysis generic over any scalar model output; a
+composite ecological loss plus multi-objective Pareto-front analysis and
+bootstrap platform-ranking uncertainty (`prob_best`); and phase-diagram /
+Pareto-front PNG plotting via a new `plot-phase-diagram` CLI command. All of
+this is pure analysis over the tables the Milestone-5 runner/aggregation
+layer already produces — no new environment/ecology/acoustics/disturbance
+model was added. Combined multi-platform dispatch *within one run*,
+per-survey habituation tracking, and automatic enforced budget matching are
+still not implemented. See `docs/architecture.md` for exactly what is real
+today versus planned, and `docs/assumptions.md` for the modeling
+simplifications in what is real.
 
 ## Install
 
 Requires Python >= 3.11. From the repository root, in an editable
-development install with test/lint/type-check dependencies:
+development install with test/lint/type-check dependencies (this also pulls
+in matplotlib, so the phase-diagram/Pareto-front plotting functions and the
+`plot-phase-diagram` CLI command work out of the box):
 
 ```bash
 pip install -e ".[dev]"
 ```
 
+Matplotlib is otherwise optional: `forest_acoustics` (including
+`forest_acoustics.visualization`) imports and runs without it. If you only
+need the plotting functions, without the full dev toolchain:
+
+```bash
+pip install -e ".[viz]"
+```
+
 ## Quickstart
 
 The package installs a `forest-acoustics` command-line interface:
-`validate-config`, `run`, `verify` (single scenarios), and
+`validate-config`, `run`, `verify` (single scenarios),
 `run-experiment`, `resume`, `aggregate` (experiment batches — see
-"Experiment quickstart" below).
+"Experiment quickstart" below), and `plot-phase-diagram` (analysis — see
+"Analysis (Milestone 7)" below).
 
 ### Milestone-1 smoke scenario
 
@@ -241,6 +263,70 @@ mobile platform's recovery clock reflects the whole transit, not just the
 dwell. See `docs/experiment_execution.md`'s Priority-2 worked example and
 `docs/configuration.md`'s "Milestone-6 additions" for the full detail.
 
+### Analysis (Milestone 7): ablation, sensitivity, Pareto, and phase diagrams
+
+The bundled `configs/experiments/priority3_ablation.yaml` manifest runs an
+8-cell matrix (2 platforms x disturbance on/off x masking on/off) that
+isolates how much of a mobile platform's ecological error comes from
+behavioral disturbance versus acoustic masking:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority3_ablation.yaml
+```
+
+Decompose the resulting `aggregated_metrics.parquet` into per-platform main
+effects and their interaction, no simulation re-run required:
+
+```python
+from forest_acoustics.experiments import ablation_summary
+
+effects = ablation_summary(
+    "results/priority3_ablation", factors=("disturbance", "masking"),
+    metric="occupancy_rmse_mean",
+)
+```
+
+Run a variance-based (Sobol) global sensitivity analysis over any scalar
+model output — an analytic function, or a wrapper around `run_simulation`
+that reads back a metric:
+
+```python
+from forest_acoustics.experiments.sensitivity import analyze_sobol
+
+result = analyze_sobol(my_model_function, bounds=[(0.0, 10.0), (-15.0, 0.0)],
+                        param_names=["stochastic_sd_db", "detection_beta0"], n_base=1024)
+print(result.as_dataframe())  # columns: param, first_order, total_order
+```
+
+Turn any aggregated/replication-metrics table into a composite ecological
+loss, a non-dominated Pareto front across chosen objectives, and a bootstrap
+estimate of platform-ranking confidence:
+
+```python
+from forest_acoustics.io.results import read_parquet
+from forest_acoustics.metrics.pareto import add_composite_loss, pareto_front, ranking_uncertainty
+
+aggregated = add_composite_loss(read_parquet("results/priority3_ablation/aggregated_metrics.parquet"))
+front = pareto_front(aggregated, objectives=["composite_loss", "energy_wh_mean"], minimize=[True, True])
+
+replication = add_composite_loss(read_parquet("results/priority3_ablation/replication_metrics.parquet"))
+uncertainty = ranking_uncertainty(
+    replication, group_cols=["factor_disturbance", "factor_masking"], metric="composite_loss",
+)  # per-group prob_best per platform
+```
+
+Render a platform-selection phase diagram straight from an experiment
+batch's `platform_comparison.parquet`, no Python required (requires the
+`viz` extra, see "Install" above):
+
+```bash
+forest-acoustics plot-phase-diagram results/priority3_ablation
+```
+
+writes `results/priority3_ablation/figures/phase_diagram.png` by default.
+See `docs/experiment_execution.md`'s Priority-3/Sobol/Pareto worked examples
+and `docs/architecture.md`'s "Milestone 7 status" for the full detail.
+
 ### Installation self-checks
 
 Run the built-in installation self-check. `forest-acoustics verify` runs the
@@ -292,25 +378,29 @@ batch-level `manifest.json`, `resolved_manifest.yaml`, `scenario_table.parquet`,
 pytest
 ```
 
-614 tests currently pass across `tests/unit/`, `tests/integration/`,
+724 tests currently pass across `tests/unit/`, `tests/integration/`,
 `tests/regression/`, and `tests/verification/` (limiting-case and
 invariant checks — propagation-distance monotonicity, detection-increases-
 with-SNR, stations-don't-move, continuous-recording-covers-at-least-as-
 much-time, more-stations-improves-richness-recall, occupancy-estimate
 recovery, checkpoint/resume idempotence, effective-recording-time matches
-its closed form, independent masking/suppression toggles, and more; see
+its closed form, independent masking/suppression toggles, Sobol-index
+recovery on the analytic Ishigami function, causal-ablation effect recovery,
+Pareto-dominance/ranking-uncertainty correctness, and more; see
 `docs/verification.md`).
 
 ## Documentation
 
 - `docs/architecture.md` — module map, the per-platform survey data flows,
-  the Milestone-5 experiment-batch data flow, and what is implemented vs.
+  the Milestone-5 experiment-batch data flow, the Milestone-7
+  ablation/sensitivity/Pareto analysis flow, and what is implemented vs.
   planned.
 - `docs/configuration.md` — full configuration schema (species/sensor/
   static-station/UAV/UGV/traversability schemas plus the Milestone-5
   `ExperimentManifest` schema), defaults, units, and validation rules.
 - `docs/experiment_execution.md` — task-oriented guide to writing an
-  experiment manifest and running/resuming/aggregating a scenario matrix.
+  experiment manifest, running/resuming/aggregating a scenario matrix, and
+  the Milestone-7 ablation/Sobol/Pareto/phase-diagram worked examples.
 - `docs/output_schema.md` — the experiment-batch output-directory schema
   (manifest, checkpoint, per-cell trees, aggregated tables).
 - `docs/reproducibility.md` — seed derivation, output/provenance schema,

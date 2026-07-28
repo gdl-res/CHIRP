@@ -38,7 +38,7 @@ from forest_acoustics.experiments import (
     load_experiment_manifest,
     run_experiment,
 )
-from forest_acoustics.io import simulator_version
+from forest_acoustics.io import read_parquet, simulator_version
 from forest_acoustics.simulation.engine import run_simulation
 
 #: Exceptions considered "expected" (i.e. user/config error, not a bug).
@@ -50,6 +50,7 @@ _EXPECTED_ERRORS: tuple[type[Exception], ...] = (
     TypeError,
     OSError,
     KeyError,
+    RuntimeError,
 )
 
 #: Path to the priority-0 smoke scenario, relative to the repository root.
@@ -375,6 +376,73 @@ def verify_cmd() -> None:
         raise SystemExit(1) from None
 
     click.echo("VERIFY OK")
+
+
+@main.command("plot-phase-diagram")
+@click.argument("output_dir", type=click.Path(exists=False, file_okay=False))
+@click.option(
+    "--factor-x",
+    "factor_x",
+    default=None,
+    help="First factor column (bare or 'factor_'-prefixed name). Defaults to the first"
+    " factor_* column present in platform_comparison.parquet.",
+)
+@click.option(
+    "--factor-y",
+    "factor_y",
+    default=None,
+    help="Second factor column (bare or 'factor_'-prefixed name). Defaults to the second"
+    " factor_* column present in platform_comparison.parquet.",
+)
+@click.option(
+    "-o",
+    "--out",
+    "out_path",
+    type=click.Path(dir_okay=False),
+    default=None,
+    help="Destination PNG path (defaults to OUTPUT_DIR/figures/phase_diagram.png).",
+)
+def plot_phase_diagram_cmd(
+    output_dir: str, factor_x: str | None, factor_y: str | None, out_path: str | None
+) -> None:
+    """Render a platform-selection phase diagram from OUTPUT_DIR's platform_comparison.parquet."""
+    dir_path = Path(output_dir)
+    parquet_path = dir_path / "platform_comparison.parquet"
+    if not parquet_path.is_file():
+        _fail(f"missing platform_comparison.parquet under {dir_path}")
+
+    try:
+        # Imported here (not at module top) so the rest of the CLI keeps working
+        # in installs without the optional 'viz' (matplotlib) extra; only this
+        # command needs it.
+        from forest_acoustics.visualization import plot_phase_diagram
+
+        table = read_parquet(parquet_path)
+        factor_cols = [c for c in table.columns if isinstance(c, str) and c.startswith("factor_")]
+        if factor_x is None or factor_y is None:
+            if len(factor_cols) < 2:
+                raise ValueError(
+                    f"platform_comparison.parquet under {dir_path} has fewer than 2 "
+                    f"factor_* columns to auto-select from ({factor_cols}); pass "
+                    "--factor-x/--factor-y explicitly"
+                )
+            resolved_x = factor_x if factor_x is not None else factor_cols[0]
+            resolved_y = factor_y if factor_y is not None else factor_cols[1]
+        else:
+            resolved_x, resolved_y = factor_x, factor_y
+
+        target = (
+            Path(out_path) if out_path is not None else dir_path / "figures" / "phase_diagram.png"
+        )
+        target.parent.mkdir(parents=True, exist_ok=True)
+
+        written = plot_phase_diagram(table, resolved_x, resolved_y, out_path=target)
+    except _EXPECTED_ERRORS as exc:
+        _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user
+        _fail(f"unexpected error: {exc}")
+
+    click.echo(str(written))
 
 
 if __name__ == "__main__":

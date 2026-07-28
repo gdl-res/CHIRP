@@ -320,3 +320,240 @@ does not assume any particular factor is literally named
 Priority-2 manifest above has no such factor, so `factor`/`on_level`/
 `off_level` are passed explicitly to repurpose the `amplitude` factor's
 `"none"`/`"strong"` levels as the off/on comparison.
+
+## Worked example: the Priority-3 causal ablation
+
+`configs/experiments/priority3_ablation.yaml` is the Milestone-7 bundled
+example: an 8-cell matrix (2 `platform`: uav/ugv x 2 `disturbance`: on/off x
+2 `masking`: on/off, see `docs/configuration.md`'s "Milestone-7 additions")
+over `pilot_base.yaml`, restricted to the two mobile platforms. Run it like
+any other manifest:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority3_ablation.yaml
+```
+
+By default this writes into `results/priority3_ablation/`; pass `-o` to
+redirect it (e.g. to a scratch directory). All 8 cells complete in well
+under a minute (verified during this documentation pass, into a scratch
+output directory: 8 cells x 3 replications in ~30 s on ordinary hardware).
+
+### Computing the factorial effects
+
+`forest_acoustics.experiments.ablation.ablation_summary` reads the batch's
+`aggregated_metrics.parquet` and decomposes a chosen metric into a main
+effect of `disturbance`, a main effect of `masking`, and their interaction,
+per platform:
+
+```python
+from forest_acoustics.experiments import ablation_summary
+
+effects = ablation_summary(
+    "results/priority3_ablation",
+    factors=("disturbance", "masking"),
+    metric="occupancy_rmse_mean",
+)
+```
+
+`effects` is a tidy `(platform, term, effect)` table with `term in
+{"disturbance", "masking", "disturbance:masking"}`. On the bundled 3-
+replication scenario (verified during this documentation pass), the UAV
+shows a small negative `disturbance` main effect (~-0.0075, i.e. the
+"on"-disturbance condition has slightly *lower* mean `occupancy_rmse` than
+"off" in this particular run) and an essentially zero `masking` effect and
+interaction; the UGV shows exactly zero for all three terms, because
+neither `disturbance` nor `masking` moved any of its `occupancy_rmse_mean`
+values in this small demonstration run. This illustrates a real, honest
+outcome of the causal-ablation machinery — not every factor moves every
+metric in every scenario, and a near-zero effect is a legitimate (and
+sometimes expected) result, not a sign the tool is broken. Increase
+`replications` and/or `suppression_amplitude` in the manifest to see a more
+pronounced effect, or target `richness_recall_mean` / a different platform's
+metric.
+
+`factorial_effects` is the general-purpose function `ablation_summary` wraps
+— call it directly on any aggregated-metrics-shaped `DataFrame` (not just
+one read from disk) with any set of 2-level `factor_<name>` columns and any
+metric column, and pass `level_map` to control which level codes to `-1`
+versus `+1` explicitly instead of relying on the lexicographic default (see
+the module's own docstring for the exact contrast formulas).
+
+## Worked example: global sensitivity analysis (Sobol indices)
+
+`forest_acoustics.experiments.sensitivity.analyze_sobol` is generic over any
+scalar function of a parameter vector — it has no dependency on the rest of
+`forest_acoustics` — so it can be pointed at an analytic test function or at
+a wrapper that resolves a `RunConfig`, runs one replication, and reads back a
+metric.
+
+### On an analytic function (fast, no simulation)
+
+```python
+import numpy as np
+from forest_acoustics.experiments.sensitivity import analyze_sobol
+
+def ishigami(x: np.ndarray) -> float:
+    a, b = 7.0, 0.1
+    return np.sin(x[0]) + a * np.sin(x[1]) ** 2 + b * x[2] ** 4 * np.sin(x[0])
+
+result = analyze_sobol(
+    ishigami,
+    bounds=[(-np.pi, np.pi)] * 3,
+    param_names=["x1", "x2", "x3"],
+    n_base=4096,
+)
+print(result.as_dataframe())
+```
+
+This recovers the well-known analytic Ishigami first-/total-order indices
+within tolerance (`tests/unit/test_sensitivity.py`), the standard
+correctness check for a Sobol implementation.
+
+### Wrapping a simulator outcome
+
+For a genuine "which parameter drives this simulator's outcome" question,
+wrap `run_simulation` in a small callable that mutates a resolved
+`RunConfig` per Sobol sample row, runs one replication into a temporary
+directory, and returns a chosen metric:
+
+```python
+import tempfile
+from pathlib import Path
+
+from forest_acoustics.config import load_config
+from forest_acoustics.experiments.sensitivity import analyze_sobol
+from forest_acoustics.io import read_parquet
+from forest_acoustics.simulation.engine import run_simulation
+
+base = load_config("configs/experiments/m2_static.yaml")
+base.simulation.replications = 1  # one replication per evaluation, for speed
+
+
+def occupancy_rmse_outcome(x: "np.ndarray") -> float:
+    cfg = base.model_copy(deep=True)
+    cfg.acoustics.stochastic_sd_db = float(x[0])
+    cfg.acoustics.detection_beta0 = float(x[1])
+    with tempfile.TemporaryDirectory() as tmp:
+        out_dir = run_simulation(cfg, Path(tmp) / "r")
+        rep = read_parquet(out_dir / "replication_metrics.parquet")
+        return float(rep["occupancy_rmse"].iloc[0])
+
+
+result = analyze_sobol(
+    occupancy_rmse_outcome,
+    bounds=[(0.0, 10.0), (-15.0, 0.0)],
+    param_names=["stochastic_sd_db", "detection_beta0"],
+    n_base=4,  # 4 * (2 + 2) = 16 simulator evaluations total
+)
+print(result.as_dataframe())
+```
+
+With `n_base=4` (16 total simulator evaluations, ~30 s on ordinary hardware
+for this single-replication small static scenario, verified during this
+documentation pass), the detection-model intercept `detection_beta0`
+dominates `occupancy_rmse`'s variance (first-order index near `1.0`) while
+`stochastic_sd_db` contributes almost nothing over the tested range — i.e.
+sensor-quality/detection-threshold parameters, not propagation stochastic
+noise, are what move this metric in this scenario. Because
+`analyze_sobol`'s cost is `n_base * (len(bounds) + 2)` full simulator runs,
+keep `n_base` and `replications` small for exploratory sensitivity sweeps
+and only scale up once the parameter set of interest is narrowed down; a
+vectorized model could instead call `sobol_sample`/`sobol_indices` directly
+to batch-evaluate many rows at once rather than one `run_simulation` call
+per row.
+
+## Worked example: Pareto front and ranking uncertainty
+
+`forest_acoustics.metrics.pareto` turns an aggregated- or replication-metrics
+table into a single composite loss, a non-dominated (Pareto) subset across
+chosen objectives, and a bootstrap estimate of how confidently one platform
+can be called "best". Continuing from the Priority-3 ablation batch above:
+
+```python
+from forest_acoustics.io.results import read_parquet
+from forest_acoustics.metrics.pareto import add_composite_loss, pareto_front, ranking_uncertainty
+
+aggregated = read_parquet("results/priority3_ablation/aggregated_metrics.parquet")
+aggregated = add_composite_loss(aggregated)  # adds a "composite_loss" column
+
+front = pareto_front(
+    aggregated, objectives=["composite_loss", "energy_wh_mean"], minimize=[True, True],
+)
+```
+
+`add_composite_loss` sums the five weighted error terms documented under
+`DEFAULT_LOSS_WEIGHTS` (`occupancy_rmse`, `1 - richness_recall`,
+`abs(vertical_guild_bias)`, `abs(habitat_effect_bias)`,
+`false_absence_rate`), all weighted `1.0` by default. On this bundled
+demonstration batch (verified during this documentation pass), the UGV
+cells' `composite_loss` (~627) dwarfs the UAV cells' (~107-119) almost
+entirely because of `habitat_effect_bias` — a very large recovered
+habitat-coefficient bias, a known consequence of the K=1-occasion-per-site
+occupancy MLE's weak identification on this small demonstration scenario
+(see `docs/architecture.md`'s "K=1 occupancy caveat"), not a sign the UGV
+platform is actually ~6x worse ecologically. This is a real illustration of
+why `DEFAULT_LOSS_WEIGHTS` are explicit and overridable: pass a custom
+`weights` dict (e.g. downweighting or omitting `habitat_effect_bias_abs`) to
+`add_composite_loss`/`composite_ecological_loss` when a term's estimator
+variance is known to swamp the others on a given scenario, and document the
+override, per CLAUDE.md's "weights must be explicit and
+sensitivity-tested."
+
+### Ranking uncertainty
+
+`ranking_uncertainty` bootstraps each platform's per-replication metric to
+report `prob_best` — the fraction of bootstrap draws in which that platform
+wins — per scenario group:
+
+```python
+from forest_acoustics.metrics.pareto import ranking_uncertainty
+
+replication = read_parquet("results/priority3_ablation/replication_metrics.parquet")
+replication = add_composite_loss(replication)
+
+uncertainty = ranking_uncertainty(
+    replication,
+    group_cols=["factor_disturbance", "factor_masking"],
+    metric="composite_loss",
+    minimize=True,
+    n_bootstrap=1000,
+)
+```
+
+On the same demonstration batch, the UAV wins `prob_best >= 0.94` in every
+`(disturbance, masking)` cell (its composite loss is consistently far below
+the UGV's), while the UGV's `prob_best` stays below `0.06` throughout —
+`prob_best` sums to `1.0` within each group. A near-tie between platforms
+would instead spread `prob_best` roughly evenly, the intended signal for
+CLAUDE.md's "uncertainty in rankings is reported" acceptance criterion.
+
+## Worked example: the `plot-phase-diagram` CLI command
+
+`forest-acoustics plot-phase-diagram` renders a 2-D platform-selection phase
+diagram directly from an experiment batch's `platform_comparison.parquet`,
+without writing any Python:
+
+```bash
+forest-acoustics plot-phase-diagram results/priority3_ablation
+```
+
+With no `--factor-x`/`--factor-y`, it auto-selects the first two `factor_*`
+columns present (`factor_disturbance`, `factor_masking` for the bundled
+Priority-3 batch) and writes `results/priority3_ablation/figures/phase_diagram.png`
+(verified during this documentation pass — a nonempty PNG is produced).
+Pass explicit factor names (bare or `factor_`-prefixed) and a custom output
+path:
+
+```bash
+forest-acoustics plot-phase-diagram results/priority1_pilot \
+    --factor-x traversability --factor-y budget -o figures/priority1_phase.png
+```
+
+Requires the optional `viz` extra (`pip install -e ".[viz]"` or `".[dev]"`,
+see `docs/configuration.md`); the command fails cleanly with an
+`ERROR: ...` message (not a traceback) if `platform_comparison.parquet` is
+missing, if the target directory does not exist, or if fewer than two
+`factor_*` columns are available to auto-select from. `plot_pareto_front`
+(the Pareto-front counterpart, used programmatically rather than via a CLI
+command today) is documented in `docs/architecture.md`'s "Milestone 7
+status".

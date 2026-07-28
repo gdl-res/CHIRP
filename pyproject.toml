@@ -21,12 +21,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Plotting (phase diagrams, Pareto fronts). Optional: the package imports and
+# runs without it; `forest_acoustics.visualization` imports matplotlib lazily.
+viz = [
+    "matplotlib",
+]
 dev = [
     "pytest",
     "ruff",
     "mypy",
     "pandas-stubs",
     "types-PyYAML",
+    "matplotlib",
 ]
 
 [project.scripts]

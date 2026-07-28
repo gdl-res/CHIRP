@@ -54,12 +54,13 @@ Disturbance-stream choice (assumption)
 "disturbance" stream. Of the eight named streams, this survey pipeline
 already uses ``"landscape"`` (environment), ``"occurrence"`` (occupancy +
 source placement), ``"calls"`` (call generation), ``"routing"`` (waypoint
-ordering), and ``"sensor"`` (acoustic detection draws). That leaves
-``"movement"``, ``"propagation"``, and ``"classifier"`` unused by this
-pipeline. This module uses ``"propagation"`` for
+ordering), ``"sensor"`` (acoustic detection draws), and ``"classifier"``
+(the Milestone-8 classifier stage, when enabled). That leaves ``"movement"``
+and ``"propagation"`` otherwise unused by this pipeline. This module uses
+``"propagation"`` for
 :func:`~forest_acoustics.disturbance.apply_suppression`'s thinning draws:
-``"movement"`` is reserved for a future animal-movement model and
-``"classifier"`` for a future classifier stage, whereas ``"propagation"``
+``"movement"`` is reserved for a future animal-movement model, whereas
+``"propagation"``
 is otherwise idle here (the *acoustic* propagation stochasticity is drawn
 from the ``"sensor"`` stream inside :func:`~forest_acoustics.acoustics.observe_calls`,
 per the static-survey module's own documented convention) -- so reusing it
@@ -173,6 +174,7 @@ from forest_acoustics.ecology import (
 from forest_acoustics.environment import build_environment
 from forest_acoustics.platforms import plan_mission, self_noise_db, transit_time_s
 from forest_acoustics.routing import make_policy
+from forest_acoustics.sensors.classifier import apply_classifier
 from forest_acoustics.simulation.records import (
     DetectionHistory,
     MissionLog,
@@ -447,6 +449,7 @@ def run_uav_survey(
 
     g_dist = sm.generator("propagation")
     g_det = sm.generator("sensor")
+    g_classifier = sm.generator("classifier")
 
     # Milestone-6 independent disturbance/masking toggles -- see module
     # docstring ("Independent masking / behavioral-suppression toggles" and
@@ -503,8 +506,21 @@ def run_uav_survey(
         )
         n_detections += int(np.count_nonzero(det_result.detected))
         if np.any(det_result.detected):
-            detected_species = disturbed.species_index[det_result.detected]
-            y[np.unique(detected_species), jj, 0] = 1
+            # Milestone-8 config-gated classifier stage: applied per visited
+            # site, in the same fixed order as detection, using one
+            # "classifier" generator instance threaded across the whole
+            # replication (see forest_acoustics.simulation.survey's module
+            # docstring for the analogous static-survey contract).
+            classified = apply_classifier(
+                disturbed.species_index,
+                det_result.detected,
+                cfg.acoustics.classifier,
+                n_species=n_guilds,
+                gen=g_classifier,
+            )
+            classified_species = classified[classified >= 0]
+            if classified_species.size > 0:
+                y[np.unique(classified_species), jj, 0] = 1
 
     visited_site_ids = np.array([wp.site_id for wp in visited], dtype=np.int64)
     visited_x_m = np.array([wp.x_m for wp in visited], dtype=np.float64)

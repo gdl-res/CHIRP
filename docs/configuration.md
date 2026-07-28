@@ -30,7 +30,11 @@ existing config/output schemas — but adds a bundled
 `configs/experiments/priority3_ablation.yaml` manifest (an ordinary
 `ExperimentManifest`, same schema as Priority 1/2) and a new optional
 `matplotlib` dependency (the `viz` extra) for the phase-diagram/Pareto-front
-plotting functions — see "Milestone-7 additions" below.
+plotting functions — see "Milestone-7 additions" below. Milestone 8 adds one
+new `RunConfig` field, `acoustics.classifier` (a `ClassifierCfg | None`
+block, the classifier-error structural alternative), plus a bundled
+`configs/experiments/priority5_robustness.yaml` manifest (again an ordinary
+`ExperimentManifest`, no schema change) — see "Milestone-8 additions" below.
 
 ## Unit-suffix convention
 
@@ -141,6 +145,7 @@ Milestone-1 stub path; see `docs/architecture.md`'s "Engine dispatch".
 | `detection_beta0` | float | `-5.0` | logistic detection-model intercept |
 | `detection_beta1` | float | `0.5` | logistic detection-model SNR slope |
 | `ambient_noise` | `AmbientNoiseCfg` \| null | `null` | optional structured ambient-noise parameters (see below) |
+| `classifier` | `ClassifierCfg` \| null | `null` | Milestone-8 addition; optional config-gated automated-classification stage (see "Milestone-8 additions" below). `null` means a perfect classifier: every detected call keeps its true species label, identical to pre-Milestone-8 behavior, and no RNG draw is made for classification |
 
 `propagation_model` and `ambient_noise_model` remain free-form,
 uninterpreted strings — the Milestone-2 propagation/detection model
@@ -1010,6 +1015,96 @@ optional-dependency group:
 pip install -e ".[viz]"   # matplotlib only
 pip install -e ".[dev]"   # matplotlib plus the full test/lint/type-check toolchain
 ```
+
+## Milestone-8 additions
+
+### Classifier-error structural alternative (`ClassifierCfg`, referenced by `acoustics.classifier`)
+
+`ClassifierCfg` (`forest_acoustics.config.models.ClassifierCfg`) is a nested
+block inside `RunConfig.acoustics` (like `AmbientNoiseCfg`, not a standalone
+file). It parametrizes the config-gated automated-classification stage
+(`forest_acoustics.sensors.classifier.apply_classifier`) that all three
+survey pipelines apply to already acoustically-*detected* calls — a
+separate, optional stage from acoustic detection itself, per CLAUDE.md's
+"Classification must be a separate optional stage."
+
+| Field | Type | Default | Constraint |
+|---|---|---|---|
+| `mode` | `"perfect"` \| `"imperfect"` | `"perfect"` | — |
+| `recall` | float | `1.0` | in `[0, 1]`; probability a correctly-detected call is retained (only consulted when `mode == "imperfect"`) |
+| `confusion` | float | `0.0` | in `[0, 1]`; probability a retained call is relabeled to a uniformly-random *different* species (only consulted when `mode == "imperfect"`) |
+
+`acoustics.classifier: null` (the `AcousticsCfg` default) and
+`acoustics.classifier: {mode: perfect}` are behaviorally identical: every
+detected call keeps its true species label, and — critically for
+Milestone-8 backward compatibility — **no draw is made on the `"classifier"`
+RNG stream in this path**, so every pre-Milestone-8 config (which has no
+`classifier` block at all) continues to produce byte-identical output.
+`mode: imperfect` applies, per detected call, a **recall** draw (drop with
+probability `1 - recall`) then, on retained calls only, a **confusion**
+draw (relabel to a uniformly-random different species with probability
+`confusion`). See `forest_acoustics.sensors.classifier.apply_classifier`'s
+docstring for the exact draw order.
+
+Example — an imperfect classifier with 60% recall and 10% cross-species
+confusion:
+
+```yaml
+acoustics:
+  classifier:
+    mode: imperfect
+    recall: 0.6
+    confusion: 0.1
+```
+
+### The Priority-5 robustness manifest (`configs/experiments/priority5_robustness.yaml`)
+
+An ordinary `ExperimentManifest` — same schema, same
+`generate_scenarios`/`run_experiment` machinery as every earlier priority
+manifest, no manifest-schema or runner change was needed for Milestone 8
+either. It is a 3 (`platform`: static/uav/ugv) x 2 (`propagation`:
+nominal/misspecified) x 2 (`classifier`: perfect/imperfect) = 12-cell matrix
+over `configs/experiments/pilot_base.yaml`:
+
+```yaml
+name: priority5_robustness
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority5_robustness
+replications: 3
+master_seed: 20260728
+
+factors:
+  platform: [static, uav, ugv]
+  propagation: [nominal, misspecified]
+  classifier: [perfect, imperfect]
+
+levels:
+  propagation:
+    nominal:
+      acoustics: {veg_attenuation_db_per_m: 0.02, stochastic_sd_db: 2.0}
+    misspecified:
+      acoustics: {veg_attenuation_db_per_m: 0.1, stochastic_sd_db: 6.0}
+
+  classifier:
+    perfect:
+      acoustics: {classifier: {mode: perfect}}
+    imperfect:
+      acoustics: {classifier: {mode: imperfect, recall: 0.6, confusion: 0.1}}
+```
+
+(abridged — see the full file for the `platform` factor's levels, identical
+in form to every earlier manifest's `platform` factor, and its explanatory
+header comments.) `propagation` perturbs two existing `AcousticsCfg` fields
+(a parameter-misspecification probe: "what if the forest attenuates and
+scatters sound more than the nominal model assumes"), not a second
+propagation-model *implementation* — `AcousticsCfg.propagation_model`
+remains an uninterpreted string (see the `acoustics` table above).
+`classifier` perturbs the new `acoustics.classifier` block between the two
+Milestone-8 structural alternatives described above. Its
+`aggregated_metrics.parquet` is the direct input to
+`forest_acoustics.experiments.robustness.robustness_summary`/
+`ranking_stability` (see `docs/architecture.md`'s "Milestone 8 status" and
+`docs/experiment_execution.md` for a worked example).
 
 ## Cross-field validation
 

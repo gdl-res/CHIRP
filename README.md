@@ -7,8 +7,10 @@ of forest environment, animal calling behavior, acoustic propagation, and
 platform observation. See `CLAUDE.md` for the full project specification,
 scientific scope, and milestone plan.
 
-**Current status: Milestone 7 (ablations, sensitivity, Pareto, and phase
-diagrams).**
+**Current status: Milestone 8 (classifier error, structural robustness, and
+reproducibility) — feature-complete per the CLAUDE.md milestone plan; the
+only remaining Milestone-8 deliverable, a tagged release, is reserved for
+the human project owner.**
 Configuration loading/validation, deterministic seed management,
 provenance/result I/O, and the CLI (Milestone 1) are implemented and tested.
 On top of that, real, end-to-end surveys are implemented for all three
@@ -43,11 +45,31 @@ bootstrap platform-ranking uncertainty (`prob_best`); and phase-diagram /
 Pareto-front PNG plotting via a new `plot-phase-diagram` CLI command. All of
 this is pure analysis over the tables the Milestone-5 runner/aggregation
 layer already produces — no new environment/ecology/acoustics/disturbance
-model was added. Combined multi-platform dispatch *within one run*,
-per-survey habituation tracking, and automatic enforced budget matching are
-still not implemented. See `docs/architecture.md` for exactly what is real
-today versus planned, and `docs/assumptions.md` for the modeling
-simplifications in what is real.
+model was added. **Milestone 8 adds classifier error, structural robustness,
+and reproducibility infrastructure**: a config-gated, optional automated-
+classification stage (`ClassifierCfg`/`apply_classifier`) wired into all
+three surveys — perfect by default (byte-identical to every earlier
+milestone), imperfect on request (recall loss plus cross-species confusion
+on already-detected calls); a bundled Priority-5 structural-robustness
+manifest (`configs/experiments/priority5_robustness.yaml`, 12 cells:
+platform x propagation-parameterization x classifier) plus
+ranking-stability analysis (`experiments.robustness`) asking whether the
+winning platform survives a structural/parameter perturbation; four
+reproducibility scripts (`scripts/run_experiment.py`,
+`scripts/aggregate_results.py`, `scripts/profile_simulation.py`,
+`scripts/reproduce_pilots.sh`); and a documented performance profile
+(`docs/performance.md`). Combined multi-platform dispatch *within one run*
+(and hence `hybrid` platform coordination), per-survey habituation
+tracking, and automatic enforced budget matching are still not implemented;
+several other Priority-5 structural alternatives (alternative disturbance
+kernels, bout/two-state calling, real geospatial rasters, trail-enhanced
+propagation, a second propagation-model implementation) remain documented
+extension points rather than implemented variants. See
+`docs/architecture.md` for exactly what is real today versus planned (its
+"Definition-of-Done status" section is the single most direct honest-status
+summary), `docs/assumptions.md` for the modeling simplifications in what is
+real, and `docs/extension_points.md` for the full implemented-vs-documented
+register of structural alternatives.
 
 ## Install
 
@@ -327,6 +349,50 @@ writes `results/priority3_ablation/figures/phase_diagram.png` by default.
 See `docs/experiment_execution.md`'s Priority-3/Sobol/Pareto worked examples
 and `docs/architecture.md`'s "Milestone 7 status" for the full detail.
 
+### Reproduction & robustness (Milestone 8)
+
+The bundled `configs/experiments/priority5_robustness.yaml` manifest runs a
+12-cell matrix (3 platforms x 2 propagation-parameterizations x 2
+classifiers) asking whether the winning platform survives a structural or
+parameter perturbation:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority5_robustness.yaml
+```
+
+Read the ranking-stability report — does the winner change under a
+misspecified propagation parameterization, or under classifier error?
+
+```python
+from forest_acoustics.experiments import robustness_summary, stability_fraction
+
+stability = robustness_summary(
+    "results/priority5_robustness", perturbation_factor="propagation",
+    primary_metric="richness_recall_mean",
+)
+print(stability_fraction(stability))   # 1.0 = winner never flips; 0.0 = always flips
+```
+
+Reproduce the bundled Priority-1/2/3 pilots end to end in one command:
+
+```bash
+bash scripts/reproduce_pilots.sh              # into results/reproduction/
+```
+
+Time the four bundled single-run scenarios (smoke/static/uav/ugv) on your
+own hardware:
+
+```bash
+python scripts/profile_simulation.py --repeat 3
+```
+
+`scripts/run_experiment.py`/`scripts/aggregate_results.py` are
+directly-runnable `python`-invocation twins of the `run-experiment`/
+`aggregate` CLI commands (no installed console script required). See
+`docs/experiment_execution.md`'s Priority-5 worked example and
+"Reproducibility scripts" section, and `docs/performance.md` for the
+profiler's methodology and measured figures.
+
 ### Installation self-checks
 
 Run the built-in installation self-check. `forest-acoustics verify` runs the
@@ -378,7 +444,7 @@ batch-level `manifest.json`, `resolved_manifest.yaml`, `scenario_table.parquet`,
 pytest
 ```
 
-724 tests currently pass across `tests/unit/`, `tests/integration/`,
+803 tests currently pass across `tests/unit/`, `tests/integration/`,
 `tests/regression/`, and `tests/verification/` (limiting-case and
 invariant checks — propagation-distance monotonicity, detection-increases-
 with-SNR, stations-don't-move, continuous-recording-covers-at-least-as-
@@ -386,21 +452,27 @@ much-time, more-stations-improves-richness-recall, occupancy-estimate
 recovery, checkpoint/resume idempotence, effective-recording-time matches
 its closed form, independent masking/suppression toggles, Sobol-index
 recovery on the analytic Ishigami function, causal-ablation effect recovery,
-Pareto-dominance/ranking-uncertainty correctness, and more; see
-`docs/verification.md`).
+Pareto-dominance/ranking-uncertainty correctness, perfect-classifier
+no-op/byte-identical behavior, imperfect-classifier recall/confusion
+statistics, ranking-stability agreement reporting, and more; see
+`docs/verification.md`). Re-run `pytest -q` to confirm the current count.
 
 ## Documentation
 
 - `docs/architecture.md` — module map, the per-platform survey data flows,
   the Milestone-5 experiment-batch data flow, the Milestone-7
-  ablation/sensitivity/Pareto analysis flow, and what is implemented vs.
-  planned.
+  ablation/sensitivity/Pareto analysis flow, the Milestone-8 classifier/
+  robustness additions, and what is implemented vs. planned (including a
+  "Definition-of-Done status" section, CLAUDE.md-checklist by checklist).
 - `docs/configuration.md` — full configuration schema (species/sensor/
-  static-station/UAV/UGV/traversability schemas plus the Milestone-5
-  `ExperimentManifest` schema), defaults, units, and validation rules.
+  static-station/UAV/UGV/traversability/classifier schemas plus the
+  Milestone-5 `ExperimentManifest` schema), defaults, units, and validation
+  rules.
 - `docs/experiment_execution.md` — task-oriented guide to writing an
-  experiment manifest, running/resuming/aggregating a scenario matrix, and
-  the Milestone-7 ablation/Sobol/Pareto/phase-diagram worked examples.
+  experiment manifest, running/resuming/aggregating a scenario matrix, the
+  Milestone-7 ablation/Sobol/Pareto/phase-diagram worked examples, the
+  Milestone-8 Priority-5 robustness worked example, and the reproducibility
+  scripts.
 - `docs/output_schema.md` — the experiment-batch output-directory schema
   (manifest, checkpoint, per-cell trees, aggregated tables).
 - `docs/reproducibility.md` — seed derivation, output/provenance schema,
@@ -411,4 +483,17 @@ Pareto-dominance/ranking-uncertainty correctness, and more; see
   (behavioral suppression, masking, approach disturbance, effective
   recording time, and the main MVP assumptions carried from earlier
   milestones), per CLAUDE.md's "Transparent assumptions" requirement.
+- `docs/extension_points.md` — a register of structural alternatives:
+  which are implemented as configuration toggles/variants today (classifier
+  error, propagation-parameter misspecification, disturbance-kernel
+  parameters, traversability parameters, budget-as-label) versus which
+  remain documented-but-not-yet-implemented extension points (animal
+  movement, bout/two-state calling, trail-enhanced propagation, real
+  geospatial raster import, alternate propagation-model implementations,
+  hybrid multi-platform coordination, wired-in habituation, enforced budget
+  matching), each with a pointer to where it would plug in.
+- `docs/performance.md` — the Milestone-8 performance profile: how to
+  measure simulator runtime (`scripts/profile_simulation.py`), methodology,
+  measured figures from one development environment, and how they relate to
+  CLAUDE.md's performance targets.
 - `CLAUDE.md` — full project specification and milestone plan.

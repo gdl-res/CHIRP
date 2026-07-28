@@ -1,0 +1,139 @@
+# Priority-5 structural-robustness scenario matrix (CLAUDE.md "Priority 5:
+# structural robustness"): a 3 (platform) x 2 (propagation) x 2 (classifier)
+# = 12-cell factor grid over the small/fast base scenario in
+# `pilot_base.yaml`.
+#
+# Schema: forest_acoustics.config.ExperimentManifest. Expanded into
+# per-cell RunConfigs by forest_acoustics.experiments.matrix.generate_scenarios
+# exactly as in priority1_pilot.yaml / priority3_ablation.yaml: for each
+# cell, the selected level's override dict for each factor below is
+# deep-merged, in the order the factors are listed here (platform ->
+# propagation -> classifier; later factors win on a shared key), onto a
+# copy of the fully-resolved `pilot_base.yaml` config dict; the result is
+# validated as a RunConfig.
+#
+# Purpose (CLAUDE.md Priority 5 / "does the ranking survive model
+# simplifications and structural uncertainty?"): this manifest is NOT
+# another platform-performance study -- its `aggregated_metrics.parquet` is
+# the direct input to `forest_acoustics.experiments.robustness.robustness_summary`,
+# which asks, holding every non-perturbed factor fixed, whether the WINNING
+# platform (by a primary ecological metric such as `richness_recall_mean`)
+# is the same at every level of a given structural/parameter perturbation.
+# A ranking that flips under a perturbation is fragile; a ranking that
+# survives is robust to that particular structural choice.
+#
+# Two independent structural/parameter perturbations are included, each
+# corresponding to a CLAUDE.md Priority-5 "structural alternative":
+#
+# - `propagation` perturbs the acoustic-propagation PARAMETERIZATION
+#   (CLAUDE.md Priority 5: "alternative propagation models" / "parameter
+#   misspecification"). Rather than swapping in a different propagation
+#   MODEL implementation (no second `propagation_model` string is
+#   implemented yet), this manifest perturbs the two propagation-relevant
+#   RunConfig-level parameters that most directly change how much received
+#   level degrades with distance and how noisy that degradation is:
+#   `acoustics.veg_attenuation_db_per_m` (path-length vegetation
+#   attenuation) and `acoustics.stochastic_sd_db` (additive propagation
+#   variability, math-model doc's stochastic term). `nominal` reproduces
+#   `pilot_base.yaml`'s implicit assumptions (light foliage attenuation,
+#   `stochastic_sd_db` at the pilot baseline); `misspecified` raises both
+#   well above baseline -- a "what if the true forest attenuates and
+#   scatters sound more than assumed" structural-uncertainty probe.
+# - `classifier` perturbs the classification stage between the
+#   Milestone-8 `perfect` and `imperfect` structural alternatives
+#   (CLAUDE.md Priority 5: "classifier error"; `ClassifierCfg`,
+#   `forest_acoustics.sensors.classifier.apply_classifier`). `perfect`
+#   reproduces every pre-Milestone-8 config's implicit assumption that
+#   every acoustically-detected call keeps its true species label;
+#   `imperfect` applies non-trivial recall loss and cross-species
+#   confusion on top of acoustic detection.
+#
+# IMPORTANT ordering: `platform`, then `propagation`, then `classifier`.
+# `propagation`'s levels write into `acoustics.veg_attenuation_db_per_m` /
+# `acoustics.stochastic_sd_db`; `classifier`'s levels write into the nested
+# `acoustics.classifier` block. Both are sub-keys of the same top-level
+# `acoustics:` mapping, but distinct keys within it, so `generate_scenarios`'s
+# recursive deep-merge combines them regardless of which factor is listed
+# last -- the ordering here is documentation of intent, not a
+# correctness requirement (contrast priority3_ablation.yaml's `disturbance`
+# / `masking` factors, which write the SAME sub-keys and so do have a
+# real ordering dependency).
+
+name: priority5_robustness
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority5_robustness
+replications: 3
+master_seed: 20260728
+
+factors:
+  platform: [static, uav, ugv]
+  propagation: [nominal, misspecified]
+  classifier: [perfect, imperfect]
+
+levels:
+  platform:
+    # Mirrors priority1_pilot.yaml's `platform` factor levels: each level
+    # enables exactly one platform and points it at its default
+    # platform-config file, leaving the other two disabled.
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+
+  propagation:
+    # Parameter-misspecification / alternative-propagation-parameterization
+    # perturbation (CLAUDE.md Priority 5). `nominal` matches
+    # `pilot_base.yaml`'s baseline `stochastic_sd_db: 2` and a light,
+    # commonly-used foliage-attenuation coefficient (see
+    # tests/unit/test_acoustics.py, tests/verification/test_detection_limits.py,
+    # both use 0.02 dB/m); `misspecified` raises both substantially, probing
+    # whether the platform ranking survives a "the forest attenuates and
+    # scatters sound more than the nominal model assumes" structural error.
+    nominal:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+        stochastic_sd_db: 2.0
+    misspecified:
+      acoustics:
+        veg_attenuation_db_per_m: 0.1
+        stochastic_sd_db: 6.0
+
+  classifier:
+    # Milestone-8 classifier-error structural alternative (CLAUDE.md
+    # Priority 5 "classifier error"; ClassifierCfg). `perfect` is the
+    # pre-Milestone-8 assumption (every detection keeps its true label);
+    # `imperfect` applies non-trivial recall loss and cross-species
+    # confusion on top of acoustic detection.
+    perfect:
+      acoustics:
+        classifier:
+          mode: perfect
+    imperfect:
+      acoustics:
+        classifier:
+          mode: imperfect
+          recall: 0.6
+          confusion: 0.1

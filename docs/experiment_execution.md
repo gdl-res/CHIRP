@@ -557,3 +557,113 @@ missing, if the target directory does not exist, or if fewer than two
 (the Pareto-front counterpart, used programmatically rather than via a CLI
 command today) is documented in `docs/architecture.md`'s "Milestone 7
 status".
+
+## Worked example: the Priority-5 structural-robustness study
+
+`configs/experiments/priority5_robustness.yaml` is the Milestone-8 bundled
+example: a 12-cell matrix (3 `platform`: static/uav/ugv x 2 `propagation`:
+nominal/misspecified x 2 `classifier`: perfect/imperfect, see
+`docs/configuration.md`'s "Milestone-8 additions") over `pilot_base.yaml`.
+Run it like any other manifest:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority5_robustness.yaml
+```
+
+By default this writes into `results/priority5_robustness/`; pass `-o` to
+redirect it (e.g. to a scratch directory). All 12 cells x 3 replications
+complete in well under a minute on ordinary hardware.
+
+### Reading the ranking-stability report
+
+`forest_acoustics.experiments.robustness.robustness_summary` reads the
+batch's `aggregated_metrics.parquet` and reports, per group of the
+non-perturbed factors, whether the winning platform (by a chosen primary
+metric) is the same at every level of a chosen perturbation factor:
+
+```python
+from forest_acoustics.experiments import robustness_summary, stability_fraction
+
+# Does the winning platform survive a propagation-parameter misspecification?
+stability = robustness_summary(
+    "results/priority5_robustness",
+    perturbation_factor="propagation",
+    primary_metric="richness_recall_mean",
+)
+print(stability)          # columns: factor_classifier, winner_misspecified,
+                           #          winner_nominal, winners, stable, n_levels
+print(stability_fraction(stability))   # headline: fraction of groups whose winner is stable
+
+# Does the winning platform survive classifier error instead?
+stability_clf = robustness_summary(
+    "results/priority5_robustness",
+    perturbation_factor="classifier",
+    primary_metric="richness_recall_mean",
+)
+```
+
+`ranking_stability` (the underlying, disk-independent function —
+`robustness_summary` is a thin wrapper that reads
+`<experiment_dir>/aggregated_metrics.parquet` and calls it) groups by every
+other `factor_<name>` column present (excluding `factor_platform`, since
+grouping on it would put every platform in its own singleton group and
+defeat the cross-platform winner search), finds the winning platform (ties
+broken alphabetically, same rule as `platform_comparison`) at each level of
+`perturbation_factor`, and reports `stable=True` for a group iff the same
+platform won at every level it has data for. `stability_fraction` is the
+single headline number: `1.0` means the ranking never flipped under the
+perturbation across any group; `0.0` means it flipped in every group. Pass
+`higher_is_better=False` for an error-like `primary_metric` (e.g.
+`occupancy_rmse_mean`), matching `platform_comparison`'s own convention.
+
+## Reproducibility scripts (`scripts/`)
+
+The four Milestone-8 scripts under `scripts/` are thin, directly-runnable
+(`python scripts/<name>.py ...`) wrappers around the same
+`forest_acoustics.experiments`/`forest_acoustics.simulation.engine`
+functions used above — useful for automation (cron jobs, CI, ad hoc
+reproduction) that should not depend on the package having been installed
+with its console-script entry point on `PATH`.
+
+```bash
+# Run one manifest end to end and aggregate it (same effect as
+# `forest-acoustics run-experiment MANIFEST`):
+python scripts/run_experiment.py configs/experiments/priority1_pilot.yaml \
+    --output-dir results/priority1_pilot
+
+# Resume an interrupted batch:
+python scripts/run_experiment.py configs/experiments/priority1_pilot.yaml \
+    --output-dir results/priority1_pilot --resume
+
+# Re-aggregate an existing batch under a different primary metric, with no
+# re-run of any simulation:
+python scripts/aggregate_results.py results/priority1_pilot \
+    --primary-metric occupancy_rmse --lower-is-better
+
+# Time the four bundled single-run scenarios (smoke/static/uav/ugv):
+python scripts/profile_simulation.py --repeat 3
+```
+
+`scripts/reproduce_pilots.sh` reproduces the bundled Priority-1/2/3 pilot
+manifests end to end in one command (it does not include Priority-5, since
+that manifest's purpose is robustness analysis rather than a canonical
+"pilot" demonstration; run it directly via `run-experiment`/`run_experiment.py`
+as shown above):
+
+```bash
+bash scripts/reproduce_pilots.sh                     # into results/reproduction/
+bash scripts/reproduce_pilots.sh results/my_repro     # into a custom output root
+```
+
+It requires the package to be installed with its console script on `PATH`
+(`pip install -e .`) and must be run from the repository root so the bundled
+manifests' relative config paths resolve. Each pilot is written to its own
+subdirectory (`priority1_pilot/`, `priority2_disturbance/`,
+`priority3_ablation/`) under the chosen output root, then re-aggregated
+explicitly (redundant with the aggregation `run-experiment` already
+performs, but makes the "run then aggregate" workflow explicit and gives a
+deterministic point to re-aggregate from after an interrupted/resumed run).
+
+See `docs/performance.md` for `profile_simulation.py`'s full methodology,
+measured figures from one development environment, and how those figures
+relate to CLAUDE.md's performance targets — not reproduced here.

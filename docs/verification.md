@@ -12,8 +12,10 @@ Run the full verification suite:
 pytest tests/verification/
 ```
 
-All 741 tests in the repository (unit, integration, regression,
-verification) currently pass (`pytest`).
+All 803 tests in the repository (unit, integration, regression,
+verification) currently pass (`pytest`), as of this Milestone-8
+documentation pass. Re-run `pytest -q` to confirm the current count for your
+checkout — it changes as tests are added.
 
 Note on test placement: the Milestone-3 UAV-mission and disturbance
 limiting-case checks described below live in `tests/unit/test_platforms_uav.py`,
@@ -678,7 +680,116 @@ factors"; "uncertainty in rankings is reported") and math §18/§20:
 - **Visualization smoke** — `plot_phase_diagram`/`plot_pareto_front` write
   non-empty PNGs (Agg); the Pareto plot rejects ≠2 objectives.
 
-## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4/6/7 list
+## Milestone-8 verification: classifier error and structural robustness
+
+Milestone 8's two additions — the config-gated classifier stage
+(`sensors.classifier`) and the Priority-5 ranking-stability analysis
+(`experiments.robustness`) — are covered by
+`tests/unit/test_classifier_stage.py`,
+`tests/integration/test_classifier_survey.py`, and
+`tests/unit/test_robustness.py` (function-level and single-survey/
+single-scenario checks), plus the dedicated
+`tests/verification/test_robustness_limits.py` (the verification-layer
+limiting-case complement, in the same spirit as
+`test_disturbance_study_limits.py`/`test_analysis_limits.py` for Milestones
+6/7): it re-derives the same invariants end-to-end through all three real
+survey entry points (`run_static_survey`/`run_uav_survey`/`run_ugv_survey`)
+together, across multiple seeds, rather than duplicating the single-survey/
+single-function unit checks.
+
+### Classifier-error invariants
+
+- **Perfect classifier is a structural no-op, byte-identical to
+  pre-Milestone-8 behavior** —
+  `tests/unit/test_classifier_stage.py::test_perfect_path_labels` (every
+  detected call keeps its true label, `-1` for every undetected call, for
+  both `classifier_cfg=None` and `ClassifierCfg(mode="perfect")`) and
+  `test_perfect_path_consumes_no_rng` (confirms the injected generator's
+  next draw is unaffected — i.e. `apply_classifier` never touches `gen` on
+  this path) at the function level;
+  `tests/integration/test_classifier_survey.py`'s
+  `test_static_survey_none_classifier_matches_explicit_perfect`,
+  `test_uav_survey_none_classifier_matches_explicit_perfect`,
+  `test_ugv_survey_none_classifier_matches_explicit_perfect` confirm the
+  same at the full-survey level: `acoustics.classifier: null` (the implicit
+  default every pre-Milestone-8 config has) and an explicit `mode: perfect`
+  produce a bit-identical `DetectionHistory.y`, `n_detections`, and
+  `n_calls`, for all three survey pipelines.
+  `tests/verification/test_robustness_limits.py`'s
+  `test_apply_classifier_perfect_path_is_true_species_where_detected`,
+  `test_apply_classifier_perfect_path_consumes_no_rng`, and
+  `test_perfect_classifier_survey_matches_none_across_all_platforms`
+  re-derive the same two guarantees (no-op labeling, no RNG draw, and
+  `None`-vs-`perfect` survey-level identity) across all three platforms in
+  one parametrized sweep.
+- **Imperfect classifier changes the detection history, and never
+  increases it** — `test_classifier_stage.py`'s
+  `test_imperfect_undetected_always_minus_one`,
+  `test_imperfect_recall_drops_expected_fraction` (recall statistically
+  matches the configured value within tolerance over 200,000 calls),
+  `test_imperfect_confusion_relabels_expected_fraction` (confusion fraction
+  and near-uniform relabel distribution over the other species, within
+  tolerance), `test_imperfect_n_species_one_never_relabels` (no "different
+  species" exists when `n_species == 1`, so no relabeling occurs regardless
+  of `confusion`), `test_imperfect_deterministic_given_seed`, and
+  `test_imperfect_no_negative_or_out_of_range_labels` pin down
+  `apply_classifier`'s recall/confusion draw statistics and bounds directly.
+  `test_classifier_survey.py`'s
+  `test_*_survey_imperfect_classifier_does_not_increase_total_detections`
+  (all three surveys) confirms `recall < 1` never increases the aggregated
+  detection-history total relative to a perfect-classifier run at the same
+  seed — the classifier stage can only drop or relabel, never add,
+  detections' species credit.
+  `tests/verification/test_robustness_limits.py`'s
+  `test_imperfect_recall_only_never_increases_detection_history`
+  (recall-only error, `confusion=0.0`: the classified-species set at every
+  cell is a subset of the perfect run's, across all three surveys and two
+  seeds, with at least one strict decrease observed),
+  `test_imperfect_confusion_changes_history_without_inflating_true_positive_cells`
+  (confusion actually changes the history for at least one survey/seed, and
+  never inflates the count of cells where both the perfect and imperfect
+  runs agree the true species is present), and
+  `test_apply_classifier_statistical_behavior_recall_and_confusion_combined`
+  (a combined recall + confusion large-sample statistical check, plus a
+  determinism-given-seed check) extend this end-to-end and statistically.
+- **`ClassifierCfg` validation** —
+  `test_classifier_cfg_defaults_are_perfect`,
+  `test_classifier_cfg_rejects_out_of_range_recall`,
+  `test_classifier_cfg_rejects_out_of_range_confusion`,
+  `test_classifier_cfg_rejects_unknown_field` confirm the schema's defaults
+  and `[0, 1]` bounds on `recall`/`confusion`.
+
+### Structural-robustness (ranking-stability) invariants
+
+- **`ranking_stability` reports agreement, not just a raw table** —
+  `tests/unit/test_robustness.py` builds a synthetic aggregated-metrics
+  table with one group where the winning platform is the same at every
+  perturbation level (`stable=True`) and one group where it flips
+  (`stable=False`), and confirms `ranking_stability` recovers both flags
+  correctly, along with the `winners` tuple and `winner_<level>` columns per
+  group. `tests/verification/test_robustness_limits.py`'s
+  `test_ranking_stability_all_groups_stable_when_winner_identical_across_levels`
+  and `test_ranking_stability_flags_unstable_group_when_winner_flips` repeat
+  this check as an explicit limiting-case invariant (all-stable and
+  one-stable-one-flipping synthetic tables), confirming `winner_<level>`
+  values, the `stable` flag per group, and `stability_fraction` (`1.0` when
+  every group is stable, `0.5` — and `< 1.0` — when exactly one of two
+  groups flips).
+- **`stability_fraction` is the headline robustness number** — computed as
+  the fraction of `stable=True` groups, in `[0, 1]`; `float("nan")` on an
+  empty stability table (nothing to compute a fraction over), tested
+  directly.
+- **`robustness_summary` is a disk-reading wrapper** — reads
+  `<experiment_dir>/aggregated_metrics.parquet` and delegates to
+  `ranking_stability` unchanged; raises `FileNotFoundError` if that file is
+  absent.
+- **The Priority-5 manifest itself** — `tests/unit/test_robustness.py`
+  confirms `configs/experiments/priority5_robustness.yaml` expands to
+  exactly the 12-cell (`platform` x `propagation` x `classifier`) matrix via
+  `generate_scenarios`, and smoke-runs one cell end to end through
+  `run_simulation`.
+
+## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4/6/7/8 list
 
 | CLAUDE.md requirement | Covered by |
 |---|---|
@@ -704,6 +815,10 @@ factors"; "uncertainty in rankings is reported") and math §18/§20:
 | composite ecological loss is zero at zero error and monotone in each term; Pareto dominance is the standard definition, order-invariant | `tests/unit/test_pareto.py` |
 | uncertainty in rankings is reported (`prob_best` near 1.0 for a clear winner, spread across platforms for a near-tie) | `tests/unit/test_pareto.py` |
 | phase-diagram/Pareto-front plotting produces real artifacts; `plot-phase-diagram` CLI fails cleanly; matplotlib stays optional | `tests/integration/test_visualization.py` |
+| perfect classifier is a structural no-op (byte-identical), consumes no RNG draw | `tests/unit/test_classifier_stage.py`, `tests/integration/test_classifier_survey.py` |
+| imperfect classifier's recall/confusion statistics match configured values; never increases detections relative to perfect | `tests/unit/test_classifier_stage.py`, `tests/integration/test_classifier_survey.py` |
+| structural/parameter perturbation's effect on the winning platform is reported, with a headline stability fraction | `tests/unit/test_robustness.py` |
+| reproducibility scripts run/aggregate/profile correctly and never write to the repository's `results/` directory | `tests/integration/test_scripts.py` |
 
 Not yet covered (out of scope until the corresponding milestone lands):
 cross-platform equal-budget ablations (Milestone 5's `budget` factor is a
@@ -712,6 +827,12 @@ ablation of `RunConfig`-level toggles like `disturbance`/`masking`, not
 automatic budget-constrained ablation), speed/endurance/payload ablation via
 `experiments.ablation`'s factorial machinery (documented future work — those
 knobs are not yet `RunConfig`-level fields, see the module's own docstring),
-and automatic per-survey habituation/repeated-exposure tracking (the
-analytic functions are tested directly; a survey does not yet call them
-across repeated visits, see `docs/architecture.md`'s "Milestone 6 status").
+automatic per-survey habituation/repeated-exposure tracking (the analytic
+functions are tested directly; a survey does not yet call them across
+repeated visits, see `docs/architecture.md`'s "Milestone 6 status"), and the
+Priority-5 structural alternatives beyond classifier error and propagation-
+parameter misspecification (alternative disturbance kernels, bout/two-state
+calling, real geospatial rasters, trail-enhanced propagation, a second
+propagation-model implementation, hybrid multi-platform coordination — see
+`docs/extension_points.md` for the complete register of what remains a
+documented extension point).

@@ -236,6 +236,46 @@ class AmbientNoiseCfg(StrictModel):
         return v
 
 
+class ClassifierCfg(StrictModel):
+    """Config-gated automated-classification stage (Milestone-8, structural
+    alternative "classifier error"; CLAUDE.md Priority 5 / §9.6).
+
+    Classification is a separate, optional stage from acoustic detection: a
+    call must already be acoustically *detected* (see
+    :func:`~forest_acoustics.acoustics.observe_calls`) before this stage can
+    do anything to it. ``mode="perfect"`` (the default) reproduces the
+    pre-Milestone-8 behavior exactly: every detected call keeps its true
+    species label. ``mode="imperfect"`` applies two independent, sequential
+    error mechanisms to every detected call:
+
+    1. **recall**: the call is retained with probability ``recall`` and
+       dropped (label ``-1``, contributes no detection to any species)
+       with probability ``1 - recall``.
+    2. **confusion**: a retained call is then relabeled to a uniformly
+       chosen *different* species with probability ``confusion`` (and kept
+       at its true label with probability ``1 - confusion``).
+
+    See :func:`forest_acoustics.sensors.classifier.apply_classifier` for the
+    exact draw order and the "no RNG draw in the perfect path" guarantee.
+    """
+
+    mode: Literal["perfect", "imperfect"] = "perfect"
+    #: Probability a correctly-detected call is retained (and, absent
+    #: confusion, correctly labeled). Only consulted when ``mode ==
+    #: "imperfect"``.
+    recall: float = 1.0
+    #: Probability that a retained call is relabeled to a uniformly-random
+    #: *different* species. Only consulted when ``mode == "imperfect"``.
+    confusion: float = 0.0
+
+    @field_validator("recall", "confusion")
+    @classmethod
+    def _unit_interval(cls, v: float) -> float:
+        if not 0.0 <= v <= 1.0:
+            raise ValueError("recall and confusion must be in [0, 1]")
+        return v
+
+
 class AcousticsCfg(StrictModel):
     """Acoustic propagation and ambient-noise model selection.
 
@@ -264,6 +304,13 @@ class AcousticsCfg(StrictModel):
     #: Optional structured ambient-noise model; when None, downstream code
     #: falls back to a documented default derived from ``ambient_noise_model``.
     ambient_noise: AmbientNoiseCfg | None = None
+    #: Optional config-gated automated-classification stage (Milestone-8;
+    #: CLAUDE.md Priority 5 "classifier error"). ``None`` (the default)
+    #: means a perfect classifier: every detected call keeps its true
+    #: species label, identical to pre-Milestone-8 behavior, and no RNG
+    #: draw is made for classification (see
+    #: :func:`forest_acoustics.sensors.classifier.apply_classifier`).
+    classifier: ClassifierCfg | None = None
 
     @field_validator("stochastic_sd_db")
     @classmethod

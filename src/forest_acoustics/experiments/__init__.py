@@ -12,6 +12,7 @@ from .aggregation import (
 )
 from .manifests import load_experiment_manifest
 from .matrix import ScenarioCell, generate_scenarios, scenario_factor_columns
+from .robustness import ranking_stability, robustness_summary, stability_fraction
 from .runner import experiment_platform, run_experiment
 from .sensitivity import SobolResult, analyze_sobol, sobol_indices, sobol_sample
 
@@ -30,8 +31,11 @@ __all__ = [
     "generate_scenarios",
     "load_experiment_manifest",
     "platform_comparison",
+    "ranking_stability",
+    "robustness_summary",
     "run_experiment",
     "scenario_factor_columns",
     "sobol_indices",
     "sobol_sample",
+    "stability_fraction",
 ]

@@ -42,6 +42,15 @@ order:
   (occasion, site) iteration order (occasion-major, site-minor -- see
   :func:`_build_detection_array`), so that two calls with identical config
   and seed draw the identical sequence of propagation/detection outcomes.
+- ``"classifier"``: obtained once and threaded through every
+  :func:`~forest_acoustics.sensors.classifier.apply_classifier` invocation,
+  in the same fixed (occasion, site) order as ``"sensor"``. When
+  ``cfg.acoustics.classifier`` is ``None`` or ``mode == "perfect"`` (the
+  default), :func:`~forest_acoustics.sensors.classifier.apply_classifier`
+  never draws from this generator, so the "classifier" stream being
+  present or absent from a given replication has no effect on any other
+  stream's draws and every pre-Milestone-8 scenario reproduces
+  byte-identical output.
 
 Site-based observation mapping (assumption)
 --------------------------------------------
@@ -91,6 +100,7 @@ from forest_acoustics.ecology import (
 )
 from forest_acoustics.environment import build_environment
 from forest_acoustics.platforms import StaticNetwork, data_volume_gb, recording_energy_wh
+from forest_acoustics.sensors.classifier import apply_classifier
 from forest_acoustics.simulation.records import (
     CallSet,
     DetectionHistory,
@@ -175,6 +185,7 @@ def _build_detection_array(
     env: Environment,
     cfg: RunConfig,
     g_det: np.random.Generator,
+    g_classifier: np.random.Generator,
 ) -> tuple[np.ndarray, int]:
     """Compute the ``(S, J, K)`` detection array and total call-level detections.
 
@@ -187,6 +198,16 @@ def _build_detection_array(
     (occasion, site) pairs with no eligible calls are skipped entirely
     (``observe_calls`` never touches ``g_det`` for an empty `CallSet`, so
     skipping does not change the draw sequence for later pairs).
+
+    The Milestone-8 classifier stage (:func:`~forest_acoustics.sensors.classifier.apply_classifier`)
+    is applied, per (occasion, site) pair, to every acoustically-detected
+    call in that pair using the shared ``g_classifier`` generator, in the
+    same iteration order. ``n_detections_total`` counts *acoustic*
+    detections (``det_result.detected``), unaffected by classification; the
+    returned ``y`` array reflects *classified* species labels, so a call
+    relabeled by confusion contributes a detection to the relabeled
+    species, not the true one, and a call dropped by recall contributes no
+    detection at all.
     """
     n_guilds = len(species.guilds)
     n_sites = layout.n_sites
@@ -222,8 +243,16 @@ def _build_detection_array(
             )
             n_detections_total += int(np.count_nonzero(det_result.detected))
             if np.any(det_result.detected):
-                detected_species = subset.species_index[det_result.detected]
-                y[np.unique(detected_species), j, k] = 1
+                classified = apply_classifier(
+                    subset.species_index,
+                    det_result.detected,
+                    cfg.acoustics.classifier,
+                    n_species=n_guilds,
+                    gen=g_classifier,
+                )
+                classified_species = classified[classified >= 0]
+                if classified_species.size > 0:
+                    y[np.unique(classified_species), j, k] = 1
 
     return y, n_detections_total
 
@@ -292,6 +321,7 @@ def run_static_survey(
     )
 
     g_det = sm.generator("sensor")
+    g_classifier = sm.generator("classifier")
     y, n_detections = _build_detection_array(
         species=species,
         layout=layout,
@@ -302,6 +332,7 @@ def run_static_survey(
         env=env,
         cfg=cfg,
         g_det=g_det,
+        g_classifier=g_classifier,
     )
 
     species_ids = [guild.id for guild in species.guilds]

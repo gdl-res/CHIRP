@@ -1,13 +1,20 @@
 # Architecture
 
 This document describes the software architecture of `forest_acoustics` as
-it exists today (through Milestone 7: causal platform ablations, global
-[Sobol] sensitivity analysis, composite-loss/Pareto-front analysis, bootstrap
-ranking uncertainty, and phase-diagram/Pareto-front plotting layered on top
-of Milestone 6's disturbance study — effective-recording-time/settling
-analytics, repeated-exposure/habituation analysis, independently toggleable
-behavioral suppression and acoustic masking, and approach disturbance) and
-the design target it is being built toward.
+it exists today (**Milestone 8, DONE: robustness and release** — a
+config-gated classifier-error structural alternative wired into all three
+surveys, a Priority-5 structural-robustness manifest plus ranking-stability
+analysis, reproducibility scripts, and a performance profile — layered on
+top of Milestone 7's causal platform ablations, global [Sobol] sensitivity
+analysis, composite-loss/Pareto-front analysis, bootstrap ranking
+uncertainty, and phase-diagram/Pareto-front plotting, which was itself
+layered on Milestone 6's disturbance study: effective-recording-time/
+settling analytics, repeated-exposure/habituation analysis, independently
+toggleable behavioral suppression and acoustic masking, and approach
+disturbance) and the design target it is being built toward. See
+"Definition-of-Done status" near the end of this document for an honest,
+CLAUDE.md-checklist-by-checklist statement of what a new researcher can do
+today.
 
 ## Design target: the coupled generative process
 
@@ -100,17 +107,35 @@ infrastructure:
 | `forest_acoustics.ecology` | Occupancy, vertical distribution, calling; one caller per occupied site | **Implemented** (abundance beyond "one caller" and movement are later extensions) |
 | `forest_acoustics.acoustics` | Source-sensor distance, propagation/attenuation, masking, detection | **Implemented** (minimum-viable model; directivity is a later extension). `observe_calls` accepts an optional `platform_noise_db` (mode-dependent UAV/UGV self-noise, power-combined into the noise floor) and an optional `sensor_gain_db` (a continuous SNR bonus, default `0.0`, added M4 for the UGV payload-to-sensor-quality effect) |
 | `forest_acoustics.disturbance` | Behavioral suppression, recovery, displacement, disturbance-study analytics | **Implemented (M3 mechanism + M6 study layer)**: spatial exposure kernel (`exposure.py`), elapsed-time recovery shape (`recovery.py`), call-set thinning (`suppression.py`); M6 adds `effective_recording.py` (`effective_recording_time_s`/`effective_recording_fraction`/`min_settling_time_s`/`recovery_curve`, §13 eq. 103) and `repeated.py` (`habituated_amplitude`, `cumulative_suppression`, §7.6). Persistent displacement remains a later extension |
-| `forest_acoustics.sensors` | Microphone response, platform self-noise table, classifiers | **Implemented** for the static pipeline; the UAV and UGV paths instead read self-noise directly from `UAVCfg`/`UGVCfg` (`platforms.uav.self_noise_db` / `platforms.ugv.self_noise_db`, see below), so `sensors.platform_noise.PLATFORM_NOISE_DB`'s UAV/UGV entries remain provisional placeholders, unused by either real pipeline |
+| `forest_acoustics.sensors` | Microphone response, platform self-noise table, classifiers | **Implemented** for the static pipeline; the UAV and UGV paths instead read self-noise directly from `UAVCfg`/`UGVCfg` (`platforms.uav.self_noise_db` / `platforms.ugv.self_noise_db`, see below), so `sensors.platform_noise.PLATFORM_NOISE_DB`'s UAV/UGV entries remain provisional placeholders, unused by either real pipeline. Milestone 8 adds `sensors.classifier` (`PerfectClassifier`, `ConfusionMatrixClassifier`, `apply_classifier`): a config-gated (`AcousticsCfg.classifier: ClassifierCfg | None`) automated-classification stage applied to already-*detected* calls, wired into all three surveys as the `"classifier"` RNG stream — see "Milestone 8 status" below |
 | `forest_acoustics.platforms` | Static/UAV/UGV models, energy, payload | **Implemented for `static`, `uav`, and `ugv`**: `platforms.uav` (3-D waypoint kinematics, `plan_mission`); `platforms.ugv` (graph-constrained mission planning, `plan_mission` aliased as `plan_ugv_mission`, `self_noise_db` aliased as `ugv_self_noise_db`, `recording_position` aliased as `ugv_recording_position`); `platforms.payload` (UAV payload-dependent flight power/endurance, plus UGV `ugv_effective_speed_ms`/`ugv_sensor_quality_db`); `platforms.energy` (mode power, transit energy, plus UGV `ugv_drive_power_w`) |
 | `forest_acoustics.routing` | Routing graph, site-selection/scheduling policies | **Implemented, UAV-only**: `RoutePolicy` protocol plus `RandomRoutePolicy`, `CoveragePolicy` (greedy nearest-neighbor, aliased `NearestPolicy`), `StratifiedPolicy`, `make_policy(name)`, `euclidean_distance_matrix`, `route_length_m` — straight-line Euclidean distance only, consumed by the UAV-survey path. The UGV path does **not** use this package: `platforms.ugv.plan_mission` performs its own deterministic greedy nearest-neighbor tour directly over `TraversabilityGraph` cost (see "Milestone 4 status" below); `UGVCfg.route_policy` is carried through to output provenance but not yet consumed to choose an ordering. Static-station placement still lives in `platforms.static`, not here |
 | `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational (M2-M4); `metrics.disturbance` (M6) adds `analytic_recovery_curve`, `recovery_curve_from_experiment`, `min_settling_report`, `ignoring_disturbance_bias`; `metrics.pareto` (M7) adds `composite_ecological_loss`/`add_composite_loss`, `is_dominated`/`pareto_front`, `ranking_uncertainty`. Efficiency metrics (per-joule/per-dollar) are a later extension |
-| `forest_acoustics.experiments` | Scenario matrices, replication, aggregation, ablation, sensitivity | **Implemented (Milestone 5 + Milestone 7)**: `experiments.manifests` (`load_experiment_manifest`, thin wrapper over `ExperimentManifest.from_yaml`); `experiments.matrix` (`generate_scenarios`, `ScenarioCell`, `scenario_factor_columns`); `experiments.runner` (`run_experiment`, `experiment_platform`); `experiments.aggregation` (`collect_replication_metrics`, `aggregate_metrics`, `platform_comparison`, `aggregate_experiment`, `ECOLOGICAL_METRICS`); M7 adds `experiments.ablation` (`factorial_effects`, `ablation_summary` — 2-level factorial main effects/interactions) and `experiments.sensitivity` (`sobol_sample`, `sobol_indices`, `analyze_sobol`, `SobolResult` — Saltelli-sampled, Jansen-estimated Sobol indices, numpy-only) |
+| `forest_acoustics.experiments` | Scenario matrices, replication, aggregation, ablation, sensitivity, robustness | **Implemented (Milestone 5 + Milestone 7 + Milestone 8)**: `experiments.manifests` (`load_experiment_manifest`, thin wrapper over `ExperimentManifest.from_yaml`); `experiments.matrix` (`generate_scenarios`, `ScenarioCell`, `scenario_factor_columns`); `experiments.runner` (`run_experiment`, `experiment_platform`); `experiments.aggregation` (`collect_replication_metrics`, `aggregate_metrics`, `platform_comparison`, `aggregate_experiment`, `ECOLOGICAL_METRICS`); M7 adds `experiments.ablation` (`factorial_effects`, `ablation_summary` — 2-level factorial main effects/interactions) and `experiments.sensitivity` (`sobol_sample`, `sobol_indices`, `analyze_sobol`, `SobolResult` — Saltelli-sampled, Jansen-estimated Sobol indices, numpy-only); M8 adds `experiments.robustness` (`ranking_stability`, `robustness_summary`, `stability_fraction` — per-group winning-platform stability across a structural/parameter perturbation, read directly off an `aggregated_metrics.parquet` table) |
 | `forest_acoustics.inference` | Detection-history summaries, single-season occupancy MLE, richness | **Implemented**; community-level inference is a later extension |
 | `forest_acoustics.visualization` | Maps, trajectories, diagnostics, phase diagrams | **Implemented (Milestone 7, phase diagrams only)**: `visualization.phase_diagrams` (`plot_phase_diagram`, `plot_pareto_front`, `PLATFORM_COLORS`) renders PNGs from a `platform_comparison`-shaped table or a `pareto_front`-shaped table; matplotlib is imported lazily (Agg backend) inside each plotting function so the package — and `forest_acoustics` generally — imports without matplotlib installed. Maps, trajectories, and diagnostics remain unimplemented (docstring-only) |
 
 Each package listed above as not yet implemented for a given sub-area
 currently contains only an `__init__.py` with a docstring describing its
 future scope for that sub-area.
+
+### `scripts/` (outside the installable package)
+
+Milestone 8 adds four reproducibility/profiling entry points under
+`scripts/`, each a thin, importable, directly-runnable wrapper around
+`forest_acoustics` public functions (no new scientific logic lives in
+`scripts/` itself):
+
+| Script | Wraps | Purpose |
+|---|---|---|
+| `scripts/run_experiment.py` | `experiments.load_experiment_manifest`, `experiments.run_experiment`, `experiments.aggregate_experiment` | run one manifest end to end from a plain `python` invocation, without the installed console script |
+| `scripts/aggregate_results.py` | `experiments.aggregate_experiment` | re-aggregate an existing experiment output directory (e.g. under a different `--primary-metric`) without re-running any simulation |
+| `scripts/profile_simulation.py` | `simulation.engine.run_simulation` | time the four bundled single-run scenarios (`smoke`/`static`/`uav`/`ugv`), each into its own `tempfile.TemporaryDirectory`; see `docs/performance.md` |
+| `scripts/reproduce_pilots.sh` | the installed `forest-acoustics run-experiment`/`aggregate` commands | reproduce the Priority-1/2/3 pilot manifests end to end into a chosen output root |
+| `scripts/verify_installation.py` | `cli`/`simulation.engine.run_simulation` (Milestone 1, unchanged) | stricter installation self-check: runs the smoke scenario twice and confirms byte-identical output tables |
+
+See `docs/experiment_execution.md` for usage and `docs/performance.md` for
+the profiler's methodology and measured figures.
 
 ## Milestone 1 status (unchanged, still present)
 
@@ -1004,15 +1029,165 @@ composable pieces, all pure functions over plain pandas structures:
   Milestone-6-era scope, unchanged).
 - Structural robustness (alternative call-process/propagation/disturbance
   models, classifier error, real vs. synthetic landscapes) and a tagged
-  release — Milestone 8, not started.
+  release — **implemented (classifier error only) in Milestone 8**, see
+  "Milestone 8 status" below.
 
-## Roadmap (subsequent milestones)
+## Milestone 8 status: classifier error, structural robustness, and reproducibility
 
-Milestones 5, 6, and 7 are complete (see "Milestone 5 status", "Milestone 6
-status", and "Milestone 7 status" above). The following is the milestone
-order from `CLAUDE.md` for what remains:
+Milestone 8 is, like Milestones 5-7, mostly an **analysis/config layer**
+plus one new, narrowly-scoped simulation stage — it does not touch the
+environment/ecology/acoustics-propagation/disturbance modules, and it does
+not change any existing scenario's output unless that scenario opts in to
+the new stage.
 
-- **Milestone 8** — robustness and release: structural alternatives,
-  documentation, example configs, reproducibility scripts, performance
-  profile, tagged release (human-owned, only when explicitly requested by
-  the project owner).
+### The classifier-error structural alternative (`sensors.classifier`)
+
+CLAUDE.md distinguishes acoustic *detection* (a call is loud enough,
+relative to noise, to register at all) from *classification* (an automated
+system labels a detected call by species) as separate, optional stages. Prior
+to Milestone 8, every survey implicitly assumed a perfect classifier: a
+detected call's species label was simply its true species index. Milestone 8
+makes that assumption explicit and optional via `ClassifierCfg`
+(`forest_acoustics.config.models.ClassifierCfg`, referenced by the new
+optional `AcousticsCfg.classifier` field):
+
+- `mode="perfect"` (the default, and the behavior when `classifier` is left
+  `None`) — every detected call keeps its true species label. **No RNG draw
+  is made in this path** — `apply_classifier` does not touch the injected
+  generator at all when the config is `None`/`"perfect"` — so every
+  pre-Milestone-8 scenario (which has no `classifier` block) reproduces
+  byte-identical output to before this stage existed
+  (`tests/integration/test_classifier_survey.py`'s
+  `test_*_none_classifier_matches_explicit_perfect` tests confirm this for
+  all three surveys).
+- `mode="imperfect"` — for each detected call, in order: (1) a **recall**
+  draw retains the call with probability `ClassifierCfg.recall`, else drops
+  it (label `-1`); (2) a **confusion** draw, on retained calls only,
+  relabels to a uniformly-random *different* species with probability
+  `ClassifierCfg.confusion`. See
+  `forest_acoustics.sensors.classifier.apply_classifier`'s docstring for the
+  exact, order-sensitive draw sequence.
+
+`apply_classifier` is wired into all three survey pipelines
+(`simulation.survey.run_static_survey`, `simulation.uav_survey.run_uav_survey`,
+`simulation.ugv_survey.run_ugv_survey`) as a config-gated stage that runs
+once per (site/waypoint, occasion) on that occasion's already-detected
+calls, using the dedicated `"classifier"` named RNG stream (the eighth
+`SeedManager` stream, previously unused by any real survey pipeline — see
+`docs/reproducibility.md`). The detection history fed to ecological
+inference and richness/occupancy metrics uses the *classified* (possibly
+dropped or relabeled) species index, not the true one — so an imperfect
+classifier can both lower apparent richness (dropped calls) and inject
+false species records (confused calls), exactly the CLAUDE.md-required
+"classification must be a separate optional stage" / "run with a perfect
+classifier to isolate physical sampling effects" contract.
+
+### The Priority-5 structural-robustness study (`experiments.robustness`, `configs/experiments/priority5_robustness.yaml`)
+
+CLAUDE.md's "Priority 5: structural robustness" asks whether the platform
+ranking survives model simplifications and structural uncertainty.
+`configs/experiments/priority5_robustness.yaml` is a 3 (`platform`:
+static/uav/ugv) x 2 (`propagation`: nominal/misspecified) x 2 (`classifier`:
+perfect/imperfect) = 12-cell manifest over `pilot_base.yaml`, run through the
+unmodified Milestone-5 `run_experiment`/`aggregate_experiment` machinery — no
+manifest-schema or runner change was needed. `propagation` perturbs
+`acoustics.veg_attenuation_db_per_m`/`acoustics.stochastic_sd_db` (a
+parameter-misspecification probe, not a second propagation *model*
+implementation — no alternate `propagation_model` string is dispatched on
+yet); `classifier` perturbs the new `AcousticsCfg.classifier` block between
+`perfect` and `imperfect`.
+
+`forest_acoustics.experiments.robustness` is a thin, read-only analysis
+layer over an already-aggregated `aggregated_metrics.parquet` (the same
+pattern as `experiments.ablation`/`metrics.pareto.ranking_uncertainty` — it
+never touches the simulation engine):
+
+- **`ranking_stability(aggregated, *, perturbation_factor, group_cols=None,
+  primary_metric="richness_recall_mean", higher_is_better=True)`** — for
+  every group (by default, every other `factor_<name>` combination besides
+  the perturbed factor and `factor_platform`), finds the winning platform by
+  `primary_metric` at each level of `perturbation_factor` and reports
+  `winner_<level>` columns, the set of distinct `winners` observed, and a
+  `stable` flag (`True` iff the same platform won at every observed level).
+- **`robustness_summary(experiment_dir, *, perturbation_factor, ...)`** — a
+  disk-reading convenience wrapper: reads
+  `<experiment_dir>/aggregated_metrics.parquet` and calls
+  `ranking_stability`.
+- **`stability_fraction(stability_df) -> float`** — the headline "how
+  robust is the ranking" number: the fraction of groups whose `stable` flag
+  is `True`, in `[0, 1]`.
+
+### Reproducibility scripts and performance profile
+
+See "`scripts/` (outside the installable package)" above for the four
+Milestone-8 scripts, `docs/experiment_execution.md` for usage, and
+`docs/performance.md` for the performance-profile methodology and measured
+figures (not rewritten here).
+
+### What Milestone 8 does not add
+
+- No second propagation-model *implementation* — `propagation` in the
+  Priority-5 manifest perturbs existing `AcousticsCfg` parameters, not a
+  dispatchable alternate model class.
+- No alternative disturbance kernel, bout/two-state calling process, animal
+  movement, real geospatial raster import, trail-enhanced propagation, or
+  hybrid multi-platform coordination — these remain documented extension
+  points, not implemented structural alternatives. See
+  `docs/extension_points.md` for the full, itemized list of what is
+  implemented as a toggle/variant versus merely a documented extension
+  point, with a pointer to where each would plug in.
+- No automatic, enforced budget matching (still Milestone-5-era scope,
+  unchanged — see "Milestone 5 status" above).
+- No tagged release — CLAUDE.md reserves this for the human project owner,
+  requested explicitly, not for an agent to perform unprompted.
+
+## Definition-of-Done status
+
+CLAUDE.md's "Definition of done" lists twelve things a new researcher must
+be able to do. This section states, honestly, which are true today and
+which have a caveat — cross-referenced to the module/doc that backs each
+claim. Per CLAUDE.md, completion of this software confers no authorship or
+coauthorship on any AI system; all scholarly ownership remains with the human
+project owner and research team.
+
+| # | CLAUDE.md requirement | Status today |
+|---|---|---|
+| 1 | Install the package in a fresh environment | **Yes.** `pip install -e ".[dev]"` (or `".[viz]"` for plotting only); no compiled extensions, pure Python + numpy/pandas/pydantic (+ optional matplotlib). See `README.md` "Install". |
+| 2 | Select or define a forest scenario | **Yes.** Synthetic terrain/canopy/habitat via `RunConfig.environment`; see `docs/configuration.md`. Imported real DEM/canopy rasters are **not implemented** (documented extension point, `docs/extension_points.md`). |
+| 3 | Define species or acoustic guilds | **Yes.** `SpeciesConfig`/`GuildCfg` (occupancy, vertical distribution, calling, source attributes); bundled `configs/species/default_guilds.yaml`. Abundance beyond one-caller-per-occupied-site and animal movement are **not implemented** (`docs/assumptions.md`, `docs/extension_points.md`). |
+| 4 | Configure static, UAV, and UGV systems | **Yes**, independently, each with its own validated schema (`StaticStationCfg`, `UAVCfg`, `UGVCfg`) and a real end-to-end survey pipeline. Combined multi-platform dispatch *within one run* is **not implemented** — the experiment matrix instead runs one platform per scenario cell (Milestone 5). |
+| 5 | Choose a matched-budget comparison | **Partially.** `ExperimentCfg.budget_type`/a manifest's `budget` factor is recorded as provenance and can be read off every output row, satisfying "every result must state which budget constraint was used." **It is a reported label, not an enforced constraint** — a cell's actual resource use (mission duration, replication count, fleet size, sensor-hours) is not automatically equalized across platforms; a matched network/mission must be constructed by hand today (e.g. `platforms.energy.match_budget_n_stations`). See `docs/assumptions.md` and `docs/configuration.md`. |
+| 6 | Execute a seeded Monte Carlo experiment | **Yes.** `forest-acoustics run-experiment MANIFEST` (or `scripts/run_experiment.py`) expands a manifest into a scenario matrix and runs every cell's replications under a `SeedManager`-derived seed tree; identical config + seed reproduces identical output (`docs/reproducibility.md`). |
+| 7 | Interrupt and resume the experiment | **Yes.** `forest-acoustics resume DIR` retries only cells missing from `checkpoint.json`; a failed cell is never marked complete, so it is always retried (Milestone 5). |
+| 8 | Obtain ecological and operational metrics | **Yes.** `metrics.ecological`/`metrics.operational`/`metrics.disturbance` populate `replication_metrics.parquet`/`aggregated_metrics.parquet` for every real survey path. |
+| 9 | Generate platform-selection and Pareto summaries | **Yes.** `experiments.aggregation.platform_comparison`, `metrics.pareto.pareto_front`/`ranking_uncertainty`, `visualization.phase_diagrams.plot_phase_diagram`/`plot_pareto_front` (Milestone 7), plus Milestone 8's `experiments.robustness.ranking_stability`/`stability_fraction` for "is the winner stable under a structural perturbation." |
+| 10 | Reproduce the same outputs from the saved manifest | **Yes**, for the four bundled Priority-1/2/3/5 manifests and any user-authored one, via `resolved_manifest.yaml` + `checkpoint.json` + the recorded seeds; `scripts/reproduce_pilots.sh` reproduces the Priority-1/2/3 pilots end to end from a single command. See `docs/reproducibility.md` for the exact determinism guarantees and their scope (e.g. hardware/library-version caveats noted there, not a cross-platform bit-identical guarantee). |
+| 11 | Understand every major assumption from the documentation | **Yes, for what is implemented.** `docs/assumptions.md` is the register of deliberate modeling simplifications within implemented models; `docs/extension_points.md` (new, Milestone 8) separately registers what is a documented extension point versus an implemented structural alternative — read both together. |
+| 12 | Verify the software through the supplied tests | **Yes.** `pytest` (803 tests as of this documentation pass — see `docs/verification.md` for the current count and the limiting-case-to-requirement map). |
+
+**Honest gaps, summarized** (each detailed above or in the linked doc):
+budget matching is a reported label, not an enforced constraint; several
+CLAUDE.md Priority-5 "structural alternatives" (alternative disturbance
+kernels, bout/two-state calling, real geospatial rasters, trail-enhanced
+propagation, a second propagation-model *implementation*) are documented
+extension points, not implemented variants — only classifier error and
+propagation-parameter misspecification are implemented and manifest-driven;
+combined multi-platform dispatch within one run, and hence `hybrid` platform
+coordination, is not implemented; per-survey habituation/repeated-exposure
+tracking exists only as a standalone analytic function, not wired into a
+survey's exposure history.
+
+## Roadmap
+
+Milestones 1-8 are complete (see the per-milestone "status" sections
+above). CLAUDE.md's own milestone list ends at Milestone 8 ("robustness and
+release"); the only remaining item from that milestone's deliverables is a
+**tagged release**, which CLAUDE.md reserves for the human project owner,
+made only when explicitly requested — not a task for an agent to perform
+unprompted. Beyond that, `docs/extension_points.md` registers the
+documented-but-not-yet-implemented structural alternatives (animal
+movement, bout/two-state calling, trail-enhanced propagation, real
+geospatial raster import, alternate propagation model classes, hybrid
+multi-platform coordination, wired-in habituation, enforced budget
+matching) as candidate future work, per CLAUDE.md's own "non-goals for the
+first implementation" and "later extension" language throughout.

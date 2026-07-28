@@ -21,7 +21,10 @@ of `EnvironmentCfg` (`environment.traversability_params`). See
 top-level schema, `ExperimentManifest` — not a `RunConfig` at all, but a
 factor/level matrix that expands into many `RunConfig`s (see "Milestone-5
 additions: the experiment manifest" below and `docs/experiment_execution.md`
-for how it is used).
+for how it is used). Milestone 6 adds two more `DisturbanceCfg` fields
+(`habituation_rate`, `approach_radius_m`) and the bundled
+`configs/experiments/priority2_disturbance.yaml` disturbance-study manifest
+— see "Milestone-6 additions" below.
 
 ## Unit-suffix convention
 
@@ -164,25 +167,35 @@ defaults: `base_db=35.0`, `diel_amplitude_db=0.0`, `stochastic_sd_db=0.0`.
 | `radius_m` | float | `50.0` | `> 0`; horizontal disturbance spatial-decay scale (`R` in §7) |
 | `recovery_time_s` | float | `300.0` | `> 0`; post-arrival exponential recovery time constant (`tau` in §7.5) |
 | `vertical_scale_m` | float | `20.0` | `> 0`; vertical decay length for guild-dependent disturbance sensitivity |
+| `habituation_rate` | float | `0.0` | `>= 0`; habituation decay rate `eta` in `A^(n) = A0 * exp(-eta * n)` (§7.6, eq. 51). `0.0` disables habituation. See "Milestone-6 additions" below for its (currently analysis-only) scope |
+| `approach_radius_m` | float \| null | `null` | `> 0` if set; radius at which a mobile platform begins disturbing callers during its *approach*, before it reaches its recording waypoint. `null` (the default) means "no override" — the UAV/UGV surveys fall back to using `radius_m` as the approach radius too |
 
 `enabled`/`behavioral_suppression`/`masking` are the Milestone-1/2 toggles;
-the four numeric fields are Milestone-3 additions and all carry defaults so
-that pre-M3 configs that omit them continue to load unchanged. The
-mechanism they parametrize (`forest_acoustics.disturbance`) is implemented
-and consumed by the UAV-survey path
-(`forest_acoustics.disturbance.apply_suppression`, called once per visited
-waypoint): it thins the pre-generated call set by an independent Bernoulli
-draw per call, with drop probability
+`suppression_amplitude` through `vertical_scale_m` are Milestone-3 additions;
+`habituation_rate` and `approach_radius_m` are Milestone-6 additions. All the
+numeric fields carry defaults so that pre-M3/pre-M6 configs that omit them
+continue to load unchanged. The mechanism they parametrize
+(`forest_acoustics.disturbance`) is consumed by both the UAV- and UGV-survey
+paths (`forest_acoustics.disturbance.apply_suppression`, called once per
+visited waypoint): it thins the pre-generated call set by an independent
+Bernoulli draw per call, with drop probability
 `suppression_amplitude * exposure_factor(...) * exp(-elapsed_s / recovery_time_s)`,
 clipped to `[0, 1]`. `enabled=False`, `behavioral_suppression=False`, or
 `suppression_amplitude=0.0` are each independently a no-op (identity on the
 call set, no random draws consumed). The static-survey path does not call
 `apply_suppression` at all (a stationary platform is deployed once, not
-routed past callers repeatedly), so these fields currently only affect UAV
-scenarios. `masking` remains an inert toggle — no module reads it yet;
-acoustic masking is expressed implicitly, via the mode-dependent
-`platform_noise_db` passed into `observe_calls`, not via a `masking`-gated
-code path.
+routed past callers repeatedly), so these fields currently only affect
+UAV/UGV scenarios.
+
+**`masking` is an active, independently-gated toggle as of Milestone 6**
+(superseding the Milestone-3-era placeholder behavior): when `True`, the
+platform's mode-dependent self-noise is passed to `observe_calls` as
+`platform_noise_db`, as before; when `False`, `platform_noise_db=float("-inf")`
+is passed instead (an acoustically silent platform for detection purposes).
+This is independent of `behavioral_suppression`'s own gate inside
+`apply_suppression`, so all four `(masking, behavioral_suppression)`
+combinations are distinct, reachable survey conditions — see
+`docs/architecture.md`'s "Milestone 6 status".
 
 ### `platforms` (`PlatformsCfg`)
 
@@ -851,6 +864,59 @@ enforced constraint, until that milestone lands.
 See `docs/experiment_execution.md` for how to run this manifest, and
 `docs/architecture.md`'s "Milestone 5 status" for the platform-comparison
 outcome it produces.
+
+## Milestone-6 additions
+
+### `DisturbanceCfg`: `habituation_rate` and `approach_radius_m`
+
+See the updated `disturbance` (`DisturbanceCfg`) table above. Both fields
+carry defaults (`0.0` and `null` respectively) that reproduce pre-Milestone-6
+behavior exactly: `habituation_rate=0.0` disables habituation (the amplitude
+used by `apply_suppression` is unaffected), and `approach_radius_m=null`
+makes the UAV/UGV surveys use `radius_m` as the approach radius, which is
+also the pre-Milestone-6 behavior (disturbance onset at the recording
+waypoint's arrival instant, using the same spatial radius that already
+governed the exposure kernel).
+
+`approach_radius_m` is consumed directly by `run_uav_survey`/`run_ugv_survey`
+(see `docs/architecture.md`'s "Approach disturbance"). `habituation_rate` is
+**not** currently consumed by either survey pipeline: it parametrizes the
+standalone `forest_acoustics.disturbance.habituated_amplitude` function
+(§7.6, eq. 51), which is unit- and verification-tested directly
+(`tests/unit/test_repeated_exposure.py`,
+`tests/verification/test_disturbance_study_limits.py`) but not yet wired
+into a multi-visit survey's per-caller exposure tracking. Setting it in a
+`RunConfig` validates and loads correctly but currently has no effect on
+`run_uav_survey`/`run_ugv_survey` output — a documented current limitation
+(see `docs/assumptions.md`).
+
+### UGV settling-time config-path variants
+
+`configs/platforms/ugv_settle_short.yaml`, `ugv_settle_medium.yaml`, and
+`ugv_settle_long.yaml` are byte-identical to `configs/platforms/ugv_default.yaml`
+except for `settling_time_s` (`0.0` / `300.0` / `1200.0` s respectively).
+They exist because `settling_time_s` lives inside the UGV platform config
+*file* referenced by `platforms.ugv.config`, not a `RunConfig`-level key an
+`ExperimentManifest` factor's deep-merge can override directly — the merge
+only ever sees the path string, never the referenced file's contents (the
+same config-path-variant pattern already used for factors that must vary a
+platform-config field; see `docs/experiment_execution.md`'s Priority-2
+worked example). A factor level that needs a different `settling_time_s`
+therefore points `platforms.ugv.config` at one of these three files instead.
+
+### The Priority-2 disturbance-study manifest (`configs/experiments/priority2_disturbance.yaml`)
+
+An 18-cell scenario matrix — 3 `settling` levels (`short`/`medium`/`long`,
+via the config-path variants above) x 3 `amplitude` levels (`none`/`moderate`/
+`strong`, setting `disturbance.suppression_amplitude` to `0.0`/`0.5`/`0.9`)
+x 2 `recovery` levels (`fast`/`slow`, setting `disturbance.recovery_time_s`
+to `300.0`/`1200.0`) — over `configs/experiments/pilot_base.yaml`, restricted
+to the UGV platform only (every `settling` level's override disables
+`static`/`uav` and enables `ugv`). It is an ordinary `ExperimentManifest`,
+validated and expanded by the unchanged Milestone-5
+`generate_scenarios`/`run_experiment` machinery — no manifest-schema or
+runner change was needed for Milestone 6. See `docs/experiment_execution.md`
+for how to run it and read its recovery curve.
 
 ## Cross-field validation
 

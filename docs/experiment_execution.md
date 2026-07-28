@@ -215,3 +215,108 @@ any simulation:
 forest-acoustics aggregate results/priority1_pilot \
     --primary-metric occupancy_rmse --lower-is-better
 ```
+
+## Worked example: the Priority-2 disturbance study
+
+`configs/experiments/priority2_disturbance.yaml` is the Milestone-6 bundled
+example: an 18-cell UGV-only matrix (3 `settling` x 3 `amplitude` x 2
+`recovery` levels, see `docs/configuration.md`'s "Milestone-6 additions") that
+studies how settling time trades off against disturbance recovery. It is run
+exactly like any other manifest — no special command is needed:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority2_disturbance.yaml
+```
+
+By default this writes into `results/priority2_disturbance/`; pass `-o` to
+redirect it elsewhere. All 18 cells complete in well under a minute.
+
+### Reading the recovery curve
+
+`forest_acoustics.metrics.disturbance.recovery_curve_from_experiment` reads
+the batch's `aggregated_metrics.parquet` and tabulates a chosen metric
+against the varied `settling` factor (grouped by every other varied factor,
+here `amplitude` and `recovery`):
+
+```python
+from forest_acoustics.metrics.disturbance import recovery_curve_from_experiment
+
+table = recovery_curve_from_experiment(
+    "results/priority2_disturbance",
+    settling_factor="factor_settling",
+    metric="effective_recording_fraction_mean",
+)
+```
+
+For the `strong`-amplitude/`slow`-recovery combination (verified during this
+documentation pass), `effective_recording_fraction_mean` rises with settling
+time — `short (0 s) ≈ 0.53` -> `medium (300 s) ≈ 0.64` -> `long (1200 s) ≈
+0.83` — while the same query with `metric="suppressed_call_fraction_mean"`
+(the *measured* thinning fraction, as opposed to the *analytic*
+`effective_recording_fraction`) falls correspondingly, `≈0.34 -> 0.30 ->
+0.15`. The `none`-amplitude rows report `effective_recording_fraction_mean
+== 1.0` and `suppressed_call_fraction_mean == 0.0` at every settling level —
+the zero-disturbance limiting case.
+
+Overlay the *analytic* closed-form curve (no experiment run required) with
+`forest_acoustics.disturbance.analytic_recovery_curve`, called via
+`forest_acoustics.metrics.disturbance.analytic_recovery_curve` for a tidy
+table:
+
+```python
+from forest_acoustics.metrics.disturbance import analytic_recovery_curve
+
+curve = analytic_recovery_curve(
+    amplitude=0.9, recovery_time_s=1200.0, settling_times_s=[0, 300, 1200, 2400],
+)
+```
+
+`recovery_curve_from_experiment`'s `effective_recording_fraction_mean` values
+are exactly reproducible from
+`forest_acoustics.disturbance.effective_recording_fraction(recording_time_s=1800.0,
+settling_time_s=W, amplitude=0.9, recovery_time_s=1200.0)` at each cell's `W`
+(`1800.0` is the bundled `UGVCfg.dwell_s`) — this particular diagnostic is a
+deterministic function of the resolved config, not an estimate from the
+random draws, unlike its `suppressed_call_fraction` companion column.
+
+### The minimum-settling-time report
+
+`forest_acoustics.metrics.disturbance.min_settling_report` answers "how much
+settling time is needed to recover 80%/95% of baseline calling activity" for
+a given `(amplitude, recovery_time_s)` pair, without running any experiment:
+
+```python
+from forest_acoustics.metrics.disturbance import min_settling_report
+
+min_settling_report(amplitude=0.9, recovery_time_s=1200.0, targets=(0.8, 0.95))
+# {0.8: ~1804.9, 0.95: ~3468.4}  (seconds)
+```
+
+### The bias of ignoring disturbance
+
+`forest_acoustics.metrics.disturbance.ignoring_disturbance_bias` quantifies
+what an analyst who ran only a disturbance-free condition would get wrong,
+by pivoting an aggregated-metrics table on an on/off factor:
+
+```python
+from forest_acoustics.io.results import read_parquet
+from forest_acoustics.metrics.disturbance import ignoring_disturbance_bias
+
+aggregated = read_parquet("results/priority2_disturbance/aggregated_metrics.parquet")
+bias = ignoring_disturbance_bias(
+    aggregated,
+    factor="factor_amplitude",
+    on_level="strong",
+    off_level="none",
+    metric="occupancy_rmse_mean",
+)
+```
+
+`bias = on - off` per remaining factor-level combination (here, every
+`(recovery, settling)` pair); a positive value means `occupancy_rmse` is
+larger with strong disturbance than without it. `ignoring_disturbance_bias`
+does not assume any particular factor is literally named
+`"factor_disturbance"` or that its levels are literally `"on"`/`"off"` — the
+Priority-2 manifest above has no such factor, so `factor`/`on_level`/
+`off_level` are passed explicitly to repurpose the `amplitude` factor's
+`"none"`/`"strong"` levels as the off/on comparison.

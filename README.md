@@ -7,7 +7,7 @@ of forest environment, animal calling behavior, acoustic propagation, and
 platform observation. See `CLAUDE.md` for the full project specification,
 scientific scope, and milestone plan.
 
-**Current status: Milestone 5 (common experiment-batch runner).**
+**Current status: Milestone 6 (the disturbance study).**
 Configuration loading/validation, deterministic seed management,
 provenance/result I/O, and the CLI (Milestone 1) are implemented and tested.
 On top of that, real, end-to-end surveys are implemented for all three
@@ -23,10 +23,20 @@ a scenario matrix (a base config crossed with named factors/levels) expands
 into many independent per-cell runs, executed with per-cell failure capture,
 checkpointing, and resumability, then aggregated into a platform-comparison
 table — the platform-selection / phase-diagram input CLAUDE.md's Priority-1
-research questions call for. Combined multi-platform dispatch *within one
-run*, the disturbance *study* (sweeps, habituation), causal ablations, and
-Pareto/sensitivity analysis are not implemented yet. See
-`docs/architecture.md` for exactly what is real today versus planned.
+research questions call for. Milestone 6 adds the **disturbance study**:
+behavioral suppression (thinning the calling process) and acoustic masking
+(the platform's self-noise raising the detection floor) are now
+independently toggleable; a mobile platform's disturbance clock now starts
+when it enters an approach radius during transit, not only on arrival;
+closed-form effective-recording-time/minimum-settling-time analytics and
+repeated-exposure/habituation analysis quantify the settling-vs-recovery
+tradeoff; and the bundled `priority2_disturbance.yaml` manifest produces
+interpretable recovery curves through the unmodified Milestone-5 runner.
+Combined multi-platform dispatch *within one run*, per-survey habituation
+tracking, causal ablations, and Pareto/sensitivity analysis are not
+implemented yet. See `docs/architecture.md` for exactly what is real today
+versus planned, and `docs/assumptions.md` for the modeling simplifications
+in what is real.
 
 ## Install
 
@@ -192,6 +202,45 @@ full task-oriented guide (writing a manifest, authoring factor overrides,
 choosing a primary metric) and `docs/output_schema.md` for every file's
 schema.
 
+### Milestone-6 disturbance-study quickstart
+
+The bundled `configs/experiments/priority2_disturbance.yaml` manifest runs
+an 18-cell UGV-only scenario matrix (3 settling levels x 3 disturbance
+amplitudes x 2 recovery-time constants) studying how settling time trades
+off against disturbance recovery:
+
+```bash
+forest-acoustics run-experiment configs/experiments/priority2_disturbance.yaml
+```
+
+Read the resulting recovery curve — and overlay the closed-form analytic
+curve, without re-running anything — via `forest_acoustics.metrics.disturbance`:
+
+```python
+from forest_acoustics.metrics.disturbance import (
+    analytic_recovery_curve,
+    recovery_curve_from_experiment,
+)
+
+measured = recovery_curve_from_experiment("results/priority2_disturbance")
+analytic = analytic_recovery_curve(amplitude=0.9, recovery_time_s=1200.0,
+                                    settling_times_s=[0, 300, 1200])
+```
+
+Three things changed under the hood to make this study meaningful:
+**effective recording time** (`effective_recording_time_s`/
+`effective_recording_fraction`, math-model §13) closes the integral of
+post-arrival recovery over a recording window, quantifying how much of a
+disturbed recording was captured at near-baseline activity; **behavioral
+suppression and acoustic masking now toggle independently**
+(`disturbance.behavioral_suppression` thins the calling process,
+`disturbance.masking` gates the platform's self-noise into the detection
+floor — all four combinations are reachable); and **disturbance onset now
+starts on approach-radius entry**, not only at the recording waypoint, so a
+mobile platform's recovery clock reflects the whole transit, not just the
+dwell. See `docs/experiment_execution.md`'s Priority-2 worked example and
+`docs/configuration.md`'s "Milestone-6 additions" for the full detail.
+
 ### Installation self-checks
 
 Run the built-in installation self-check. `forest-acoustics verify` runs the
@@ -243,12 +292,13 @@ batch-level `manifest.json`, `resolved_manifest.yaml`, `scenario_table.parquet`,
 pytest
 ```
 
-547 tests currently pass across `tests/unit/`, `tests/integration/`,
+614 tests currently pass across `tests/unit/`, `tests/integration/`,
 `tests/regression/`, and `tests/verification/` (limiting-case and
 invariant checks — propagation-distance monotonicity, detection-increases-
 with-SNR, stations-don't-move, continuous-recording-covers-at-least-as-
 much-time, more-stations-improves-richness-recall, occupancy-estimate
-recovery, checkpoint/resume idempotence, and more; see
+recovery, checkpoint/resume idempotence, effective-recording-time matches
+its closed form, independent masking/suppression toggles, and more; see
 `docs/verification.md`).
 
 ## Documentation
@@ -267,4 +317,8 @@ recovery, checkpoint/resume idempotence, and more; see
   and determinism guarantees (single-run and experiment-batch).
 - `docs/verification.md` — the limiting-case and invariant checks in
   `tests/verification/` and what each one guarantees.
+- `docs/assumptions.md` — the register of explicit modeling simplifications
+  (behavioral suppression, masking, approach disturbance, effective
+  recording time, and the main MVP assumptions carried from earlier
+  milestones), per CLAUDE.md's "Transparent assumptions" requirement.
 - `CLAUDE.md` — full project specification and milestone plan.

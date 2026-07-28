@@ -149,6 +149,12 @@ _UAV_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
     "n_calls",
     "n_detections",
     "returned_to_base",
+    "nominal_recording_time_s",
+    "effective_recording_time_s",
+    "effective_recording_fraction",
+    "suppressed_call_fraction",
+    "masking_enabled",
+    "behavioral_suppression_enabled",
 )
 
 #: Ecological metric keys for the UAV-survey path -- identical set to the
@@ -181,6 +187,12 @@ _UGV_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
     "n_calls",
     "n_detections",
     "returned_to_base",
+    "nominal_recording_time_s",
+    "effective_recording_time_s",
+    "effective_recording_fraction",
+    "suppressed_call_fraction",
+    "masking_enabled",
+    "behavioral_suppression_enabled",
 )
 
 #: Ecological metric keys for the UGV-survey path -- identical set to the
@@ -524,6 +536,12 @@ def _uav_survey_replication_row(
         "n_calls": result.n_calls,
         "n_detections": result.n_detections,
         "returned_to_base": result.mission.returned_to_base,
+        "nominal_recording_time_s": result.operational["nominal_recording_time_s"],
+        "effective_recording_time_s": result.operational["effective_recording_time_s"],
+        "effective_recording_fraction": result.operational["effective_recording_fraction"],
+        "suppressed_call_fraction": result.operational["suppressed_call_fraction"],
+        "masking_enabled": result.operational["masking_enabled"],
+        "behavioral_suppression_enabled": result.operational["behavioral_suppression_enabled"],
     }
     row.update(ecological)
     return row
@@ -652,6 +670,12 @@ def _ugv_survey_replication_row(
         "n_calls": result.n_calls,
         "n_detections": result.n_detections,
         "returned_to_base": result.mission.returned_to_base,
+        "nominal_recording_time_s": result.operational["nominal_recording_time_s"],
+        "effective_recording_time_s": result.operational["effective_recording_time_s"],
+        "effective_recording_fraction": result.operational["effective_recording_fraction"],
+        "suppressed_call_fraction": result.operational["suppressed_call_fraction"],
+        "masking_enabled": result.operational["masking_enabled"],
+        "behavioral_suppression_enabled": result.operational["behavioral_suppression_enabled"],
     }
     row.update(ecological)
     return row

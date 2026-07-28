@@ -12,7 +12,7 @@ Run the full verification suite:
 pytest tests/verification/
 ```
 
-All 483 tests in the repository (unit, integration, regression,
+All 614 tests in the repository (unit, integration, regression,
 verification) currently pass (`pytest`).
 
 Note on test placement: the Milestone-3 UAV-mission and disturbance
@@ -365,7 +365,121 @@ UGV-mission invariants (math-model §12-13; CLAUDE.md Milestone-4 acceptance):
   `sensor_gain_db` into `observe_calls` yields no fewer detections.
 - **Determinism** — identical seed ⇒ identical mission log and detection count.
 
-## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4 list
+## `tests/verification/test_disturbance_study_limits.py` (Milestone-6 verification)
+
+Disturbance-STUDY invariants layered on top of `test_disturbance_limits.py`'s
+Milestone-3 mechanism checks (math-model §7/§13; CLAUDE.md's disturbance
+"Tests must verify" list plus Milestone-6's "disturbance study" acceptance
+criteria):
+
+- **Effective recording matches the closed form** —
+  `test_effective_recording_time_matches_hand_computed_closed_form`
+  (parametrized over six `(T_rec, W, A, tau)` cases) checks
+  `effective_recording_time_s`/`effective_recording_fraction` against
+  `T_rec - A*tau*(exp(-W/tau) - exp(-(W+T_rec)/tau))` computed independently
+  in the test, and that the fraction stays in `[0, 1]`.
+- **Fraction -> 1 in the recovered limits** —
+  `test_effective_fraction_approaches_one_as_settling_grows`,
+  `test_effective_fraction_is_one_when_amplitude_zero`,
+  `test_effective_fraction_is_one_when_recovery_instantaneous` cover large
+  settling time, zero amplitude, and instantaneous recovery respectively;
+  `test_effective_fraction_monotonically_nondecreasing_in_settling_time`
+  sweeps 25 settling times and checks the fraction never decreases.
+- **Recovery curve is interpretable** —
+  `test_recovery_curve_equals_one_minus_amplitude_at_zero_elapsed`,
+  `test_recovery_curve_approaches_baseline_as_elapsed_grows`,
+  `test_recovery_curve_strictly_increasing_for_positive_amplitude_and_tau`,
+  `test_recovery_multiplier_matches_recovery_curve`, and
+  `test_analytic_recovery_curve_table_matches_raw_recovery_curve` (the
+  `metrics.disturbance.analytic_recovery_curve` tidy-table wrapper matches
+  the underlying array function) together pin down the recovery-curve shape
+  used for reporting.
+- **Minimum settling time is monotone** —
+  `test_min_settling_time_larger_target_needs_at_least_as_much_settling`,
+  `test_min_settling_time_larger_amplitude_needs_at_least_as_much_settling`,
+  `test_min_settling_time_zero_when_target_already_met_at_zero_settling`,
+  `test_min_settling_time_never_negative` (swept over target/amplitude/tau
+  combinations including `tau=0`), and
+  `test_min_settling_report_is_consistent_with_min_settling_time_s`.
+- **Masking and behavioral suppression toggle independently, at the study
+  level** — `test_ugv_masking_and_suppression_toggle_independently_at_study_level`
+  runs all four `(masking, behavioral_suppression)` combinations through
+  `run_ugv_survey`, confirming the recorded `masking_enabled`/
+  `behavioral_suppression_enabled` diagnostics match the config, that
+  `suppressed_call_fraction` is exactly `0` iff behavioral suppression is
+  off (regardless of masking), that masking off never yields fewer
+  detections than masking on (fixed suppression state), and that all four
+  toggle states are mutually distinguishable.
+- **Interpretable recovery curve, end-to-end** —
+  `test_ugv_longer_settling_improves_effective_recording_and_reduces_suppression`
+  runs the same UGV survey at `settling_time_s=0` vs. `240` and confirms
+  `effective_recording_fraction` is at least as large, and
+  `suppressed_call_fraction` at least as small, at the longer settling time —
+  the Milestone-6 "interpretable recovery curves" acceptance criterion
+  exercised through the full survey pipeline, not just the analytic formula.
+- **Repeated exposures never produce invalid rates** —
+  `test_cumulative_suppression_clamped_to_valid_probability_under_many_strong_passes`
+  (50 simultaneous maximal-exposure passes still yield a suppression total in
+  `[0, 1]`) and `test_cumulative_suppression_never_exceeds_one_across_sweep`
+  (parametrized over `n_passes in {1, 5, 200}` and `amplitude in {0.0, 0.3,
+  0.7, 1.0}` with randomized per-pass exposure/elapsed times) directly verify
+  CLAUDE.md's "repeated exposures do not create invalid negative call rates."
+- **Habituation attenuates amplitude correctly** —
+  `test_habituated_amplitude_in_bounds_and_decreasing_in_exposures` (strictly
+  non-increasing in exposure count, always in `[0, base_amplitude]`) and
+  `test_habituated_amplitude_unaffected_when_habituation_disabled`
+  (`habituation_rate=0` reproduces the base amplitude at any exposure count).
+- **Zero disturbance is an exact no-op, at the study level** —
+  `test_apply_suppression_is_exact_noop_under_zero_disturbance_conditions`
+  (parametrized over zero-amplitude / disabled / behavioral-suppression-off)
+  and `test_ugv_survey_zero_disturbance_reports_full_effective_recording_fraction`
+  (a full `run_ugv_survey` call reports `effective_recording_fraction == 1.0`
+  and `suppressed_call_fraction == 0.0`) extend "zero disturbance amplitude
+  leaves calling unchanged" to the study-level diagnostics, not just the raw
+  `apply_suppression` function.
+
+## `tests/integration/test_disturbance_wiring.py` (Milestone-6 verification)
+
+Exercises the same independent-toggle, approach-disturbance, and diagnostic
+behavior as the file above, but through both `run_uav_survey` and
+`run_ugv_survey` against the bundled `m3_uav.yaml`/`m4_ugv.yaml` scenarios
+(rather than a study-strengthened disturbance config), plus determinism and
+schema-presence checks:
+
+- `test_uav_masking_and_suppression_toggle_independently`,
+  `test_ugv_masking_and_suppression_toggle_independently` — all four toggle
+  combinations for each platform; masking-off detections `>=` masking-on
+  detections at fixed suppression state; suppression-off
+  `suppressed_call_fraction == 0` for both platforms.
+- `test_uav_effective_recording_fraction_bounds`,
+  `test_ugv_effective_recording_fraction_bounds_and_settling_effect` —
+  `effective_recording_fraction` stays in `(0, 1]` generally and is exactly
+  `1.0` under zero amplitude or suppression disabled; a larger UGV
+  `settling_time_s` (240 s vs. the bundled default) yields a fraction at
+  least as large as the baseline.
+- `test_uav_approach_radius_increases_or_maintains_suppression`,
+  `test_ugv_approach_radius_increases_or_maintains_suppression` — a larger
+  `approach_radius_m` (300 m) yields a `suppressed_call_fraction` at least as
+  large as the field left unset (falling back to `radius_m`), for both
+  platforms.
+- `test_approach_offset_disabled_when_behavioral_suppression_off` — with
+  behavioral suppression off, a large `approach_radius_m` has no effect
+  (`suppressed_call_fraction == 0` either way, identical detection counts) —
+  confirms the approach-radius mechanism is itself gated on behavioral
+  suppression being active.
+- `test_uav_disturbance_diagnostics_deterministic`,
+  `test_ugv_disturbance_diagnostics_deterministic` — two survey calls from
+  the same seeded replication reproduce identical values for all six new
+  diagnostic keys.
+- `test_run_simulation_m3_uav_has_new_diagnostic_columns`,
+  `test_run_simulation_m4_ugv_has_new_diagnostic_columns` — the full
+  `run_simulation` engine dispatch writes `nominal_recording_time_s`,
+  `effective_recording_time_s`, `effective_recording_fraction`,
+  `suppressed_call_fraction`, `masking_enabled`, and
+  `behavioral_suppression_enabled` into `replication_metrics.parquet` for
+  both the UAV and UGV paths.
+
+## Coverage relative to CLAUDE.md's Priority-0/Milestone-2/3/4/6 list
 
 | CLAUDE.md requirement | Covered by |
 |---|---|
@@ -381,7 +495,15 @@ UGV-mission invariants (math-model §12-13; CLAUDE.md Milestone-4 acceptance):
 | zero disturbance reproduces undisturbed call rates; recovery → baseline; larger recovery time slows return; disturbance ↓ with distance | `test_disturbance_limits.py` |
 | UGV cannot cross impassable terrain; graph distance ≥ straight-line; unreachable → explicit failure | `test_traversability_limits.py` |
 | UGV paths respect obstacles; disconnected targets reported; payload/sensor ablations possible | `test_ugv_mission_limits.py` |
+| effective recording time matches closed form; fraction -> 1 in recovered limits; minimum settling time monotone | `test_disturbance_study_limits.py` |
+| disturbance and masking toggle independently | `test_disturbance_study_limits.py`, `test_disturbance_wiring.py` |
+| approach disturbance begins on radius entry, not only at the recording waypoint | `test_disturbance_wiring.py` |
+| longer settling improves the effective-recording fraction ("interpretable recovery curves") | `test_disturbance_study_limits.py` |
+| repeated exposures do not create invalid negative call rates (multi-pass); habituation attenuates amplitude | `test_disturbance_study_limits.py` |
 
 Not yet covered (out of scope until the corresponding milestone lands):
-cross-platform equal-budget ablations (Milestone 5), and checkpoint/resume
-determinism.
+cross-platform equal-budget ablations (Milestone 7+ — Milestone 5's `budget`
+factor is a reported label only, see `docs/architecture.md`), and automatic
+per-survey habituation/repeated-exposure tracking (the analytic functions
+are tested directly; a survey does not yet call them across repeated visits,
+see `docs/architecture.md`'s "Milestone 6 status").

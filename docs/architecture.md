@@ -1,9 +1,10 @@
 # Architecture
 
 This document describes the software architecture of `forest_acoustics` as
-it exists today (through Milestone 5: the common experiment-batch runner —
-scenario matrices, checkpointed/resumable execution, and aggregation) and
-the design target it is being built toward.
+it exists today (through Milestone 6: the disturbance study — effective-
+recording-time/settling analytics, repeated-exposure/habituation analysis,
+independently toggleable behavioral suppression and acoustic masking, and
+approach disturbance) and the design target it is being built toward.
 
 ## Design target: the coupled generative process
 
@@ -44,11 +45,28 @@ same single-run pipeline described above, with per-cell failure capture,
 checkpointing, resumability, and cross-cell aggregation into a
 platform-comparison table. This is orchestration around the existing
 single-run pipeline, not a new scientific model — see "Milestone 5 status"
-below. Combined multi-platform runs (static + UAV + UGV dispatched together
-*within one run*, merging their outputs into one set of result tables) and
-sensitivity/Pareto analysis are still not implemented. See "Milestone 2
-status", "Milestone 3 status", "Milestone 4 status", and "Milestone 5
-status" below for exactly what runs today.
+below.
+
+**Milestone 6 adds the disturbance-STUDY layer**: the UAV/UGV surveys already
+threaded behavioral suppression (call-set thinning) through the calling
+process; Milestone 6 (a) makes acoustic masking (platform self-noise raised
+into the detection floor) an independently toggleable mechanism alongside
+behavioral suppression rather than an always-on side effect, (b) starts the
+disturbance-recovery clock when a mobile platform enters an approach radius
+during transit rather than only at its recording waypoint, (c) adds
+closed-form effective-recording-time/minimum-settling-time analytics and
+repeated-exposure/habituation analysis (`forest_acoustics.disturbance`,
+`forest_acoustics.metrics.disturbance`), and (d) records six new per-survey
+disturbance diagnostics into `replication_metrics.parquet`. It is analytics
+and wiring layered on the existing Milestone-3 disturbance mechanism, not a
+new spatial/temporal disturbance model — see "Milestone 6 status" below.
+
+Combined multi-platform runs (static + UAV + UGV dispatched together *within
+one run*, merging their outputs into one set of result tables), causal
+platform ablations, and sensitivity/Pareto analysis are still not
+implemented. See "Milestone 2 status", "Milestone 3 status", "Milestone 4
+status", "Milestone 5 status", and "Milestone 6 status" below for exactly
+what runs today.
 
 ## Package layout
 
@@ -65,11 +83,11 @@ infrastructure:
 | `forest_acoustics.environment` | Terrain, canopy, habitat, ambient noise, traversability | **Implemented** (flat terrain only for ground elevation). Milestone 4 adds `environment.traversability`: `traversability_field`/`passable_mask` (per-cell sigmoid passability score) and `TraversabilityGraph`/`build_traversability_graph` (weighted 8-connected grid graph over passable cells, Dijkstra shortest paths, reachability, connected components) |
 | `forest_acoustics.ecology` | Occupancy, vertical distribution, calling; one caller per occupied site | **Implemented** (abundance beyond "one caller" and movement are later extensions) |
 | `forest_acoustics.acoustics` | Source-sensor distance, propagation/attenuation, masking, detection | **Implemented** (minimum-viable model; directivity is a later extension). `observe_calls` accepts an optional `platform_noise_db` (mode-dependent UAV/UGV self-noise, power-combined into the noise floor) and an optional `sensor_gain_db` (a continuous SNR bonus, default `0.0`, added M4 for the UGV payload-to-sensor-quality effect) |
-| `forest_acoustics.disturbance` | Behavioral suppression, recovery, displacement | **Implemented (M3 mechanism, reused unchanged by the M4 UGV path)**: spatial exposure kernel (`exposure.py`), elapsed-time recovery shape (`recovery.py`), and call-set thinning (`suppression.py`). Displacement and the systematic disturbance *study* (sweeps, habituation, repeated-exposure analysis) remain Milestone 6 |
+| `forest_acoustics.disturbance` | Behavioral suppression, recovery, displacement, disturbance-study analytics | **Implemented (M3 mechanism + M6 study layer)**: spatial exposure kernel (`exposure.py`), elapsed-time recovery shape (`recovery.py`), call-set thinning (`suppression.py`); M6 adds `effective_recording.py` (`effective_recording_time_s`/`effective_recording_fraction`/`min_settling_time_s`/`recovery_curve`, §13 eq. 103) and `repeated.py` (`habituated_amplitude`, `cumulative_suppression`, §7.6). Persistent displacement remains a later extension |
 | `forest_acoustics.sensors` | Microphone response, platform self-noise table, classifiers | **Implemented** for the static pipeline; the UAV and UGV paths instead read self-noise directly from `UAVCfg`/`UGVCfg` (`platforms.uav.self_noise_db` / `platforms.ugv.self_noise_db`, see below), so `sensors.platform_noise.PLATFORM_NOISE_DB`'s UAV/UGV entries remain provisional placeholders, unused by either real pipeline |
 | `forest_acoustics.platforms` | Static/UAV/UGV models, energy, payload | **Implemented for `static`, `uav`, and `ugv`**: `platforms.uav` (3-D waypoint kinematics, `plan_mission`); `platforms.ugv` (graph-constrained mission planning, `plan_mission` aliased as `plan_ugv_mission`, `self_noise_db` aliased as `ugv_self_noise_db`, `recording_position` aliased as `ugv_recording_position`); `platforms.payload` (UAV payload-dependent flight power/endurance, plus UGV `ugv_effective_speed_ms`/`ugv_sensor_quality_db`); `platforms.energy` (mode power, transit energy, plus UGV `ugv_drive_power_w`) |
 | `forest_acoustics.routing` | Routing graph, site-selection/scheduling policies | **Implemented, UAV-only**: `RoutePolicy` protocol plus `RandomRoutePolicy`, `CoveragePolicy` (greedy nearest-neighbor, aliased `NearestPolicy`), `StratifiedPolicy`, `make_policy(name)`, `euclidean_distance_matrix`, `route_length_m` — straight-line Euclidean distance only, consumed by the UAV-survey path. The UGV path does **not** use this package: `platforms.ugv.plan_mission` performs its own deterministic greedy nearest-neighbor tour directly over `TraversabilityGraph` cost (see "Milestone 4 status" below); `UGVCfg.route_policy` is carried through to output provenance but not yet consumed to choose an ordering. Static-station placement still lives in `platforms.static`, not here |
-| `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational; efficiency/disturbance/Pareto are later milestones |
+| `forest_acoustics.metrics` | Ecological, operational, efficiency, disturbance, Pareto metrics | **Implemented**: ecological + operational (M2-M4); `metrics.disturbance` (M6) adds `analytic_recovery_curve`, `recovery_curve_from_experiment`, `min_settling_report`, `ignoring_disturbance_bias`. Efficiency and Pareto metrics are later milestones |
 | `forest_acoustics.experiments` | Scenario matrices, replication, aggregation | **Implemented (Milestone 5)**: `experiments.manifests` (`load_experiment_manifest`, thin wrapper over `ExperimentManifest.from_yaml`); `experiments.matrix` (`generate_scenarios`, `ScenarioCell`, `scenario_factor_columns`); `experiments.runner` (`run_experiment`, `experiment_platform`); `experiments.aggregation` (`collect_replication_metrics`, `aggregate_metrics`, `platform_comparison`, `aggregate_experiment`, `ECOLOGICAL_METRICS`) |
 | `forest_acoustics.inference` | Detection-history summaries, single-season occupancy MLE, richness | **Implemented**; community-level inference is a later extension |
 | `forest_acoustics.visualization` | Maps, trajectories, diagnostics, phase diagrams | Empty package (docstring only) |
@@ -474,12 +492,11 @@ at different `TraversabilityCfg` settings (see `docs/configuration.md`).
   column) but not yet consumed to choose a waypoint ordering:
   `plan_ugv_mission` always performs its own deterministic greedy
   nearest-neighbor tour over graph cost, regardless of the configured value.
-- The systematic behavioral-disturbance *study*: parameter sweeps,
-  habituation, persistent displacement, and effective-recording-time
-  calculations across repeated exposures — Milestone 6. The M3 disturbance
-  mechanism (spatial exposure kernel, exponential recovery, call-set
-  thinning), reused unchanged by the M4 UGV path, is implemented and
-  verified; the sweep/study layer that consumes it is not.
+- The systematic behavioral-disturbance *study*: effective-recording-time/
+  minimum-settling-time analytics, repeated-exposure/habituation analysis,
+  independently toggleable masking, and approach disturbance. **Implemented
+  in Milestone 6** — see "Milestone 6 status" below. Persistent displacement
+  remains a later extension.
 - The discrete-event simulation engine described in `CLAUDE.md` (event
   classes such as departure, disturbance-radius entry, arrival, recording,
   classification, etc.). `run_static_survey`, `run_uav_survey`, and
@@ -575,7 +592,9 @@ ExperimentManifest (YAML)
   not yet constrain any cell's actual resource use (mission duration,
   replication count, fleet size, ...) to be equal across platforms. Real,
   automatic budget matching across cost/time/energy/labor/audio budgets
-  (CLAUDE.md's "Budget matching") is Milestone 6+ scope.
+  (CLAUDE.md's "Budget matching") remains unimplemented; Milestone 6 did not
+  add it (its scope was the disturbance study, see "Milestone 6 status"
+  below), so it stays open for Milestone 7+.
 
 ### CLI
 
@@ -627,13 +646,182 @@ exposing `engine`/`survey`/`uav_survey`/`ugv_survey` symbols (`make_run_id`,
 run_simulation` is unaffected; this is purely an internal import-ordering
 fix, not a public API change.
 
+## Milestone 6 status: the disturbance study
+
+Milestone 6 is analytics and wiring layered on the Milestone-3 behavioral-
+disturbance mechanism (`forest_acoustics.disturbance.exposure`/`recovery`/
+`suppression`, reused unchanged) and the Milestone-4/5 survey/runner
+infrastructure — no new spatial or temporal disturbance model was
+introduced, and the pure-orchestration character of Milestone 5 continues:
+the Priority-2 disturbance study is expressed as an ordinary
+`ExperimentManifest` executed by the same `run_experiment` used for
+Priority 1.
+
+### Two independent mechanisms, two independent toggles
+
+CLAUDE.md distinguishes **behavioral disturbance** (changes the latent
+calling process) from **acoustic masking** (changes the observation
+process); Milestone 3 implemented the former as call-set thinning but always
+tied a platform's self-noise into `observe_calls` unconditionally. Milestone
+6 makes both independently gateable in the UAV- and UGV-survey pipelines
+(`forest_acoustics.simulation.uav_survey.run_uav_survey`,
+`forest_acoustics.simulation.ugv_survey.run_ugv_survey`):
+
+- **Behavioral suppression** — already gated inside
+  `forest_acoustics.disturbance.apply_suppression` on
+  `cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression`
+  (identity/no-op otherwise); unchanged by Milestone 6.
+- **Acoustic masking** — newly gated in both survey modules: when
+  `cfg.disturbance.masking` is `True`, the platform's mode-dependent
+  self-noise is passed to `observe_calls` as `platform_noise_db` (as
+  before); when `False`, `platform_noise_db=float("-inf")` is passed instead
+  (an acoustically silent platform for detection purposes).
+
+Because the two gates live at different pipeline stages (pre-detection call
+thinning vs. the sensor's noise floor) and are now independently
+configurable, all four combinations of (`masking` x `behavioral_suppression`)
+are distinct, reachable survey conditions — the Milestone-6 acceptance
+criterion "disturbance and masking can be toggled independently"
+(`tests/integration/test_disturbance_wiring.py`,
+`tests/verification/test_disturbance_study_limits.py`).
+
+### Approach disturbance
+
+Previously, `apply_suppression`'s `arrival_time_s` was always the moment a
+mobile platform reached its recording waypoint. Milestone 6 computes a
+disturbance-onset time from when the platform crosses an approach radius
+*during transit*:
+
+```text
+t_enter_s = max(0, t_arrival - approach_radius_m / speed_ms)
+```
+
+where `approach_radius_m = cfg.disturbance.approach_radius_m` if set, else
+`cfg.disturbance.radius_m`, and `speed_ms` is the same constant transit speed
+the mission planner used for that leg (`UAVCfg.cruise_speed_ms` for the UAV;
+the UGV's payload-adjusted `mission.log.effective_speed_ms` for the UGV).
+`t_enter_s` replaces `t_arrival` as the `arrival_time_s` passed to
+`apply_suppression`, so less recovery has elapsed by the time recording
+starts — a stronger, more realistic suppression effect than treating arrival
+as the sole trigger. Applied only when behavioral suppression is active;
+otherwise `t_enter_s == t_arrival` and behavior is unchanged.
+
+### Effective recording time and the settling/recovery tradeoff
+
+`forest_acoustics.disturbance.effective_recording_time_s` (math-model doc
+§13, eq. 103) closes the integral of the recovery multiplier
+`R(t) = 1 - A*exp(-t/tau)` over a recording window of length `T_rec` that
+opens `W` (the settling time) after disturbance onset:
+
+```text
+T_eff = T_rec - A * tau * (exp(-W / tau) - exp(-(W + T_rec) / tau))
+```
+
+`effective_recording_fraction = T_eff / T_rec` is the "how much of this
+recording window was captured at effectively full baseline activity"
+diagnostic; `min_settling_time_s(target, A, tau)` inverts the *instantaneous*
+criterion `R(W) >= target` to answer "how much settling is needed to recover
+80%/95% of baseline before recording even starts" — a related but distinct
+question from the integrated `effective_recording_fraction` (see
+`forest_acoustics.disturbance.effective_recording` module docstring for the
+instantaneous-vs-integrated distinction). Both survey pipelines compute
+`nominal_recording_time_s`, `effective_recording_time_s`, and
+`effective_recording_fraction` per replication, alongside the *measured*
+`suppressed_call_fraction` (the actual fraction of in-window calls thinned
+by `apply_suppression`) — an analytic prediction and an empirical
+measurement of the same underlying effect, both written to
+`replication_metrics.parquet`.
+
+### Repeated exposure and habituation
+
+`forest_acoustics.disturbance.repeated` adds `habituated_amplitude` (a
+caller's suppression amplitude decays geometrically with prior-exposure
+count, §7.6 eq. 51 — `DisturbanceCfg.habituation_rate`, default `0.0`
+disables it) and `cumulative_suppression` (several overlapping disturbance
+passes' instantaneous suppression terms summed and clamped to `[0, 1]`, so a
+retained-calling fraction `1 - total` is never negative even under many
+strong, near-simultaneous passes). Both are pure analytic functions
+exercised by unit and verification tests
+(`tests/unit/test_repeated_exposure.py`,
+`tests/verification/test_disturbance_study_limits.py`); neither is currently
+invoked automatically inside `run_uav_survey`/`run_ugv_survey` — a survey
+does not yet track a per-caller exposure count across repeated platform
+visits, so habituation is available for direct analysis/scripting but not
+yet a wired-in behavior of a multi-visit mission. This is a documented
+current limitation, not a hidden one.
+
+### New `DisturbanceCfg` fields
+
+`habituation_rate` (`eta` in eq. 51, default `0.0`) and `approach_radius_m`
+(default `None`, meaning "fall back to `radius_m`") — see
+`docs/configuration.md`'s "Milestone-6 additions".
+
+### The Priority-2 disturbance study (`configs/experiments/priority2_disturbance.yaml`)
+
+An 18-cell (3 `settling` x 3 `amplitude` x 2 `recovery`) UGV-only scenario
+matrix over `configs/experiments/pilot_base.yaml`, run through the unmodified
+Milestone-5 `run_experiment`/`aggregate_experiment` machinery — no new
+runner code was needed. `settling` varies `UGVCfg.settling_time_s`
+(`0`/`300`/`1200` s via `configs/platforms/ugv_settle_{short,medium,long}.yaml`);
+because `settling_time_s` is a field of the platform config *file* referenced
+by `platforms.ugv.config`, not a `RunConfig`-level key the manifest's
+deep-merge could override directly (the same config-path-variant pattern
+already noted for Milestone 5's own factors), varying it requires one UGV
+config file per level rather than an inline override. `amplitude` sets
+`disturbance.suppression_amplitude` (`0.0`/`0.5`/`0.9`); `recovery` sets
+`disturbance.recovery_time_s` (`300`/`1200` s).
+
+Running it (verified during this documentation pass, into a scratch output
+directory) produces an interpretable recovery curve via
+`forest_acoustics.metrics.disturbance.recovery_curve_from_experiment`: for
+the strong-amplitude/slow-recovery combination, `effective_recording_fraction`
+rises with settling time — `short (0 s) ≈ 0.53`, `medium (300 s) ≈ 0.64`,
+`long (1200 s) ≈ 0.83` — while the independently *measured*
+`suppressed_call_fraction` falls correspondingly (`≈0.34 → 0.30 → 0.15`); the
+`none`-amplitude cells report `effective_recording_fraction == 1.0` and
+`suppressed_call_fraction == 0.0` at every settling level (the zero-
+disturbance limiting case). These `effective_recording_fraction` values
+match `forest_acoustics.disturbance.effective_recording_fraction` computed
+directly from the scenario's `(dwell_s=1800, A=0.9, tau=1200)` — the
+diagnostic is an analytic function of the resolved config, not a quantity
+estimated from the random draws, so it is exactly reproducible from the
+config alone (the `suppressed_call_fraction` companion column *is* a random-
+draw-dependent empirical measurement).
+
+### Disturbance-study analysis helpers (`forest_acoustics.metrics.disturbance`)
+
+- `analytic_recovery_curve(A, tau, settling_times_s)` — a tidy table of the
+  closed-form `R(W)` for plotting/reporting.
+- `recovery_curve_from_experiment(output_dir, settling_factor=..., metric=...)`
+  — the measured counterpart: reads an experiment batch's
+  `aggregated_metrics.parquet` and tabulates a chosen metric (e.g.
+  `effective_recording_fraction_mean`) against the varied settling factor
+  (and any other varied factors).
+- `min_settling_report(A, tau, targets=(0.8, 0.95))` — the "minimum settling
+  to recover 80%/95% of baseline" study output.
+- `ignoring_disturbance_bias(aggregated, factor=..., on_level=..., off_level=...,
+  metric=...)` — the error an analyst who ignored disturbance entirely (only
+  ever ran the `off` condition) would incur on a chosen metric, pivoted over
+  every other varied factor combination.
+
+See `docs/experiment_execution.md` for a worked example producing and
+reading these outputs.
+
+### What Milestone 6 does not add
+
+- No new spatial/temporal disturbance model: the exposure kernel, recovery
+  shape, and thinning mechanism are exactly the Milestone-3 ones.
+- No automatic habituation/repeated-exposure tracking inside a survey (see
+  "Repeated exposure and habituation" above).
+- No persistent displacement model.
+- No causal platform ablations or sensitivity analysis (Milestone 7).
+
 ## Roadmap (subsequent milestones)
 
-Milestone 5 is complete (see "Milestone 5 status" above). The following is
-the milestone order from `CLAUDE.md` for what remains:
+Milestones 5 and 6 are complete (see "Milestone 5 status" and "Milestone 6
+status" above). The following is the milestone order from `CLAUDE.md` for
+what remains:
 
-- **Milestone 6** — disturbance study: suppression, recovery, repeated
-  exposure, approach disturbance, effective recording-time calculations.
 - **Milestone 7** — ablations and sensitivity: causal platform ablations,
   global sensitivity analysis, phase-diagram generation, Pareto analysis.
 - **Milestone 8** — robustness and release: structural alternatives,

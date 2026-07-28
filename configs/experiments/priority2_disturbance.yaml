@@ -1,0 +1,130 @@
+# Priority-2 disturbance/recovery scenario matrix (CLAUDE.md "Priority 2:
+# disturbance and recovery"): a 3 (settling) x 3 (amplitude) x 2 (recovery)
+# = 18-cell factor grid over the small/fast base scenario in
+# `pilot_base.yaml`, restricted to the UGV platform.
+#
+# Schema: forest_acoustics.config.ExperimentManifest. Expanded into
+# per-cell RunConfigs by forest_acoustics.experiments.matrix.generate_scenarios
+# exactly as in priority1_pilot.yaml: for each cell, the selected level's
+# override dict for each factor below is deep-merged, in the order the
+# factors are listed here (settling -> amplitude -> recovery; later factors
+# win on a shared key), onto a copy of the fully-resolved `pilot_base.yaml`
+# config dict; the result is validated as a RunConfig.
+#
+# Why UGV only, and why settling is a config-PATH factor
+# -------------------------------------------------------
+# This manifest studies the *recovery curve*: how the effective-recording
+# fraction (or any recorded-activity metric) improves as more settling time
+# is allowed to elapse between a mobile platform's arrival and the start of
+# recording (math-model doc §13; see
+# forest_acoustics.disturbance.effective_recording.recovery_curve and
+# forest_acoustics.metrics.disturbance.analytic_recovery_curve /
+# recovery_curve_from_experiment). Only the UGV model exposes a per-mission
+# `settling_time_s` stage between arrival and recording (the static survey
+# never approaches or departs, and the UAV model's dwell begins on arrival);
+# UGV endurance is also what plausibly lets `settling_time_s` be varied
+# without eating unacceptably into total recording time (CLAUDE.md primary
+# research question: "when does UGV endurance ... compensate for low
+# speed?"; here it compensates specifically for disturbance recovery).
+#
+# `settling_time_s` is a field of the platform-specific UGV config file
+# (`configs/platforms/ugv_default.yaml`, schema `UGVCfg`), loaded from a
+# path referenced by `platforms.ugv.config` -- it is NOT a RunConfig-level
+# key that `generate_scenarios`'s deep-merge could override directly (the
+# merge only ever sees the *path string*, never the referenced file's
+# contents). Varying it therefore requires one UGV config FILE per settling
+# level (`configs/platforms/ugv_settle_{short,medium,long}.yaml`, identical
+# to `ugv_default.yaml` except `settling_time_s`) and a `settling` factor
+# whose levels each point `platforms.ugv.config` at a different file. Each
+# `settling` level also carries the single-platform enablement (mirroring
+# priority1_pilot.yaml's `platform` factor levels) so every cell is
+# unambiguously UGV-only -- settling only has meaning for the UGV's
+# arrival -> settle -> record staging.
+#
+# `amplitude` sets `disturbance.suppression_amplitude` (A in math-model doc
+# §7); `none` (A=0) is the zero-disturbance limiting case (CLAUDE.md
+# verification requirement: "zero disturbance amplitude leaves calling
+# unchanged"). `recovery` sets `disturbance.recovery_time_s` (tau in §7),
+# the exponential recovery time constant controlling how quickly suppressed
+# activity returns to baseline after exposure.
+
+name: priority2_disturbance
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority2_disturbance
+replications: 2
+master_seed: 20260728
+
+factors:
+  settling: [short, medium, long]
+  amplitude: [none, moderate, strong]
+  recovery: [fast, slow]
+
+levels:
+  settling:
+    # Each level both selects the settling-variant UGV config file AND
+    # enables the UGV as the sole active platform (static/uav stay disabled,
+    # as in pilot_base.yaml) -- see header note on why settling must be a
+    # config-path factor rather than a plain numeric override.
+    short:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_settle_short.yaml
+    medium:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_settle_medium.yaml
+    long:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_settle_long.yaml
+
+  amplitude:
+    # Maximum fractional call-rate suppression at zero distance from the
+    # disturbing UGV (disturbance.suppression_amplitude, A in §7). `none`
+    # (A=0.0) is the zero-disturbance limiting case.
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+    moderate:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.5
+    strong:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.9
+
+  recovery:
+    # Post-departure/post-arrival exponential recovery time constant
+    # (disturbance.recovery_time_s, tau in §7): `fast` recovers quickly
+    # relative to the settling-time range studied here, `slow` recovers
+    # slowly, so the settling factor's effect on the recovery curve differs
+    # visibly between the two.
+    fast:
+      disturbance:
+        recovery_time_s: 300.0
+    slow:
+      disturbance:
+        recovery_time_s: 1200.0

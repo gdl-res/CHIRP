@@ -98,6 +98,39 @@ generator :func:`~forest_acoustics.environment.build_environment` used
 internally, but it is deterministically reproducible given the same
 ``master_seed``/replication.
 
+Independent masking / behavioral-suppression toggles (Milestone 6)
+--------------------------------------------------------------------
+Identical rationale to :mod:`forest_acoustics.simulation.uav_survey`'s own
+"Independent masking / behavioral-suppression toggles" section (CLAUDE.md
+Milestone 6: "disturbance and masking can be toggled independently").
+Behavioral suppression is already independently gated inside
+:func:`~forest_acoustics.disturbance.apply_suppression` on
+``cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression``.
+Acoustic masking is gated here: when ``cfg.disturbance.masking`` is true,
+the UGV's ``"recording"``-mode self-noise
+(:func:`~forest_acoustics.platforms.ugv_self_noise_db`) is passed to
+``observe_calls`` as before; when false, ``platform_noise_db=float("-inf")``
+is passed instead (an acoustically silent platform for detection purposes).
+
+Approach disturbance (Milestone 6)
+-------------------------------------
+Identical model to :mod:`forest_acoustics.simulation.uav_survey`'s own
+"Approach disturbance" section. The disturbance-onset time is
+``t_enter_s = max(0, t_arrival - approach_radius_m / effective_speed_ms)``,
+where ``approach_radius_m = cfg.disturbance.approach_radius_m`` if set, else
+``cfg.disturbance.radius_m``, and ``effective_speed_ms =
+mission.log.effective_speed_ms`` -- the same payload-adjusted travel speed
+the UGV mission planner itself used for the whole route (see
+:func:`forest_acoustics.platforms.ugv.plan_mission`), rather than the
+nominal/unloaded speed. ``t_enter_s`` replaces ``t_arrival`` as the
+``arrival_time_s`` passed to ``apply_suppression``, so the settling-time
+recovery credit (see "Settling / disturbance-recovery timeline" above) is
+computed from an earlier, more conservative onset: the UGV's mechanical
+settling stage now has less net recovery time to work with once approach
+exposure is accounted for. Applied only when
+``cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression``;
+otherwise ``t_enter_s == t_arrival`` and behavior is unchanged.
+
 Site-based observation mapping and K=1 occupancy (assumption)
 -----------------------------------------------------------------
 As in the static- and UAV-survey modules, a call is only ever "offered" to
@@ -148,7 +181,7 @@ import numpy as np
 
 from forest_acoustics.acoustics import observe_calls
 from forest_acoustics.config import SpeciesConfig, TraversabilityCfg, UGVCfg
-from forest_acoustics.disturbance import apply_suppression
+from forest_acoustics.disturbance import apply_suppression, effective_recording_time_s
 from forest_acoustics.ecology import (
     assign_occupancy,
     generate_calls,
@@ -362,7 +395,24 @@ def run_ugv_survey(
     g_dist = sm.generator("propagation")
     g_det = sm.generator("sensor")
 
-    platform_noise_recording_db = ugv_self_noise_db(cfg_ugv, "recording")
+    # Milestone-6 independent disturbance/masking toggles -- see module
+    # docstring ("Independent masking / behavioral-suppression toggles" and
+    # "Approach disturbance").
+    behavioral_suppression_active = (
+        cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression
+    )
+    approach_radius_m = (
+        cfg.disturbance.approach_radius_m
+        if cfg.disturbance.approach_radius_m is not None
+        else cfg.disturbance.radius_m
+    )
+    platform_noise_recording_db = (
+        ugv_self_noise_db(cfg_ugv, "recording") if cfg.disturbance.masking else float("-inf")
+    )
+    effective_speed_ms = mission.log.effective_speed_ms
+
+    n_calls_before_suppression = 0
+    n_calls_after_suppression = 0
 
     for jj, (wp, t_arrival) in enumerate(zip(visited, arrival_times_s, strict=True)):
         if len(calls) == 0:
@@ -377,9 +427,16 @@ def run_ugv_survey(
             continue
 
         subset = calls.select(mask)
+
+        if behavioral_suppression_active and effective_speed_ms > 0.0:
+            t_enter_s = max(0.0, t_arrival - approach_radius_m / effective_speed_ms)
+        else:
+            t_enter_s = t_arrival
         disturbed = apply_suppression(
-            subset, wp.x_m, wp.y_m, wp.z_m, t_arrival, cfg.disturbance, g_dist
+            subset, wp.x_m, wp.y_m, wp.z_m, t_enter_s, cfg.disturbance, g_dist
         )
+        n_calls_before_suppression += len(subset)
+        n_calls_after_suppression += len(disturbed)
         if len(disturbed) == 0:
             continue
 
@@ -432,6 +489,31 @@ def run_ugv_survey(
         guild_vertical_mean_m=np.array([guild.vertical.mean_m for guild in species.guilds]),
     )
 
+    # Milestone-6 disturbance diagnostics (see module docstring). Unlike the
+    # UAV, the UGV has a per-site mechanical settling stage
+    # (`cfg_ugv.settling_time_s`), which is passed through to
+    # `effective_recording_time_s` as recovery head start.
+    suppression_amplitude = (
+        cfg.disturbance.suppression_amplitude if behavioral_suppression_active else 0.0
+    )
+    nominal_recording_time_s = cfg_ugv.dwell_s * n_visited
+    effective_recording_time_s_total = n_visited * effective_recording_time_s(
+        recording_time_s=cfg_ugv.dwell_s,
+        settling_time_s=cfg_ugv.settling_time_s,
+        amplitude=suppression_amplitude,
+        recovery_time_s=cfg.disturbance.recovery_time_s,
+    )
+    effective_recording_fraction = (
+        effective_recording_time_s_total / nominal_recording_time_s
+        if nominal_recording_time_s > 0.0
+        else 1.0
+    )
+    suppressed_call_fraction = (
+        (n_calls_before_suppression - n_calls_after_suppression) / n_calls_before_suppression
+        if n_calls_before_suppression > 0
+        else 0.0
+    )
+
     operational = {
         "distance_m": mission.log.distance_m,
         "travel_time_s": mission.log.travel_time_s,
@@ -450,6 +532,12 @@ def run_ugv_survey(
         "n_detections": float(n_detections),
         "returned_to_base": float(mission.log.returned_to_base),
         "area_m2": float(env.grid.width_m * env.grid.height_m),
+        "nominal_recording_time_s": float(nominal_recording_time_s),
+        "effective_recording_time_s": float(effective_recording_time_s_total),
+        "effective_recording_fraction": float(effective_recording_fraction),
+        "suppressed_call_fraction": float(suppressed_call_fraction),
+        "masking_enabled": 1.0 if cfg.disturbance.masking else 0.0,
+        "behavioral_suppression_enabled": 1.0 if behavioral_suppression_active else 0.0,
     }
 
     return UGVSurveyResult(

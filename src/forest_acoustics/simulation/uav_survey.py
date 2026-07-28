@@ -69,6 +69,53 @@ visitation order, through every :func:`~forest_acoustics.disturbance.apply_suppr
 call, mirroring the "one generator instance, fixed iteration order" pattern
 used by the static-survey module's ``"sensor"`` stream.
 
+Independent masking / behavioral-suppression toggles (Milestone 6)
+--------------------------------------------------------------------
+CLAUDE.md's Milestone-6 acceptance criterion requires that "disturbance and
+masking can be toggled independently." Behavioral suppression (the latent
+calling-process thinning applied by
+:func:`~forest_acoustics.disturbance.apply_suppression`) is already
+independently gated inside that function on
+``cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression``
+(identity, no-op, when either is false). Acoustic masking -- the platform's
+own self-noise raising the effective detection floor inside
+:func:`~forest_acoustics.acoustics.observe_calls` -- is gated here: when
+``cfg.disturbance.masking`` is true, the UAV's mode-dependent self-noise
+(:func:`~forest_acoustics.platforms.self_noise_db`) is passed to
+``observe_calls`` as before; when false, ``platform_noise_db=float("-inf")``
+is passed instead, i.e. the platform contributes no masking noise at all
+(an acoustically silent platform, for the purpose of the detector's noise
+floor). The two mechanisms are applied at different pipeline stages
+(pre-detection call thinning vs. the sensor's noise floor) and now have
+independent config knobs, so all four combinations of
+(``masking`` x ``behavioral_suppression``) are distinct, reachable survey
+conditions.
+
+Approach disturbance (Milestone 6)
+-------------------------------------
+CLAUDE.md ("Approach disturbance"): "the disturbance event should begin
+when the mobile platform enters a configurable radius, not only when it
+reaches the recording waypoint." Previously ``apply_suppression`` was
+always called with ``arrival_time_s`` set to the moment the UAV *reaches*
+the waypoint (dwell start). This module now computes a disturbance-onset
+time ``t_enter_s = max(0, t_arrival - approach_radius_m / cruise_speed_ms)``,
+where ``approach_radius_m = cfg.disturbance.approach_radius_m`` if set, else
+``cfg.disturbance.radius_m`` (matching the field's documented fallback), and
+``cruise_speed_ms = cfg_uav.cruise_speed_ms`` (the same speed
+:func:`~forest_acoustics.platforms.transit_time_s` uses for the whole
+transit leg -- a locally constant-speed straight-line-time approximation of
+"when did the platform first cross the approach radius on its way in",
+consistent with this module's constant-cruise-speed transit model
+elsewhere). ``t_enter_s`` is passed as ``arrival_time_s`` to
+``apply_suppression`` in place of ``t_arrival``, so the disturbance-recovery
+clock (measured from this onset) starts earlier -- less recovery has
+elapsed by the time recording begins, a stronger and more realistic
+suppression effect than treating arrival as the sole disturbance trigger.
+This offset is applied only when
+``cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression``;
+otherwise ``t_enter_s == t_arrival`` and behavior is unchanged (there is no
+approach effect to model when behavioral suppression itself is off).
+
 Site-based observation mapping and K=1 occupancy (assumption)
 -----------------------------------------------------------------
 As in the static-survey module, a call is only ever "offered" to the one
@@ -116,7 +163,7 @@ import numpy as np
 
 from forest_acoustics.acoustics import observe_calls
 from forest_acoustics.config import SpeciesConfig, UAVCfg
-from forest_acoustics.disturbance import apply_suppression
+from forest_acoustics.disturbance import apply_suppression, effective_recording_time_s
 from forest_acoustics.ecology import (
     assign_occupancy,
     generate_calls,
@@ -401,6 +448,21 @@ def run_uav_survey(
     g_dist = sm.generator("propagation")
     g_det = sm.generator("sensor")
 
+    # Milestone-6 independent disturbance/masking toggles -- see module
+    # docstring ("Independent masking / behavioral-suppression toggles" and
+    # "Approach disturbance").
+    behavioral_suppression_active = (
+        cfg.disturbance.enabled and cfg.disturbance.behavioral_suppression
+    )
+    approach_radius_m = (
+        cfg.disturbance.approach_radius_m
+        if cfg.disturbance.approach_radius_m is not None
+        else cfg.disturbance.radius_m
+    )
+
+    n_calls_before_suppression = 0
+    n_calls_after_suppression = 0
+
     for jj, (wp, t_arrival) in enumerate(zip(visited, arrival_times_s, strict=True)):
         if len(calls) == 0:
             continue
@@ -411,12 +473,22 @@ def run_uav_survey(
             continue
 
         subset = calls.select(mask)
+
+        if behavioral_suppression_active:
+            t_enter_s = max(0.0, t_arrival - approach_radius_m / cfg_uav.cruise_speed_ms)
+        else:
+            t_enter_s = t_arrival
         disturbed = apply_suppression(
-            subset, wp.x_m, wp.y_m, wp.z_m, t_arrival, cfg.disturbance, g_dist
+            subset, wp.x_m, wp.y_m, wp.z_m, t_enter_s, cfg.disturbance, g_dist
         )
+        n_calls_before_suppression += len(subset)
+        n_calls_after_suppression += len(disturbed)
         if len(disturbed) == 0:
             continue
 
+        platform_noise_db = (
+            self_noise_db(cfg_uav, wp.mode) if cfg.disturbance.masking else float("-inf")
+        )
         det_result = observe_calls(
             disturbed,
             wp.x_m,
@@ -427,7 +499,7 @@ def run_uav_survey(
             cfg.acoustics,
             g_det,
             t_s=t_arrival,
-            platform_noise_db=self_noise_db(cfg_uav, wp.mode),
+            platform_noise_db=platform_noise_db,
         )
         n_detections += int(np.count_nonzero(det_result.detected))
         if np.any(det_result.detected):
@@ -465,6 +537,30 @@ def run_uav_survey(
         guild_vertical_mean_m=np.array([guild.vertical.mean_m for guild in species.guilds]),
     )
 
+    # Milestone-6 disturbance diagnostics (see module docstring). The UAV has
+    # no mechanical settling stage (unlike the UGV's mast-settling delay), so
+    # `settling_time_s=0.0` here.
+    suppression_amplitude = (
+        cfg.disturbance.suppression_amplitude if behavioral_suppression_active else 0.0
+    )
+    nominal_recording_time_s = cfg_uav.dwell_s * n_visited
+    effective_recording_time_s_total = n_visited * effective_recording_time_s(
+        recording_time_s=cfg_uav.dwell_s,
+        settling_time_s=0.0,
+        amplitude=suppression_amplitude,
+        recovery_time_s=cfg.disturbance.recovery_time_s,
+    )
+    effective_recording_fraction = (
+        effective_recording_time_s_total / nominal_recording_time_s
+        if nominal_recording_time_s > 0.0
+        else 1.0
+    )
+    suppressed_call_fraction = (
+        (n_calls_before_suppression - n_calls_after_suppression) / n_calls_before_suppression
+        if n_calls_before_suppression > 0
+        else 0.0
+    )
+
     operational = {
         "distance_m": mission.log.distance_m,
         "flight_time_s": mission.log.flight_time_s,
@@ -479,6 +575,12 @@ def run_uav_survey(
         "n_detections": float(n_detections),
         "returned_to_base": float(mission.log.returned_to_base),
         "area_m2": float(env.grid.width_m * env.grid.height_m),
+        "nominal_recording_time_s": float(nominal_recording_time_s),
+        "effective_recording_time_s": float(effective_recording_time_s_total),
+        "effective_recording_fraction": float(effective_recording_fraction),
+        "suppressed_call_fraction": float(suppressed_call_fraction),
+        "masking_enabled": 1.0 if cfg.disturbance.masking else 0.0,
+        "behavioral_suppression_enabled": 1.0 if behavioral_suppression_active else 0.0,
     }
 
     return UAVSurveyResult(

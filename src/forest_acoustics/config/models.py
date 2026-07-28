@@ -303,6 +303,31 @@ class DisturbanceCfg(StrictModel):
     #: Vertical decay length for guild-dependent disturbance sensitivity,
     #: meters.
     vertical_scale_m: float = 20.0
+    #: Habituation rate, eta in ``A^(n) = A0 * exp(-eta * n)`` (math-model
+    #: doc §7.6, eq. 51), where ``n`` is the number of previous exposures.
+    #: ``0.0`` (the default) disables habituation, so repeated exposures use
+    #: the same base amplitude every time.
+    habituation_rate: float = 0.0
+    #: Radius, meters, at which a mobile platform begins to disturb callers
+    #: during its approach (i.e. before it reaches its recording waypoint).
+    #: Must be ``> 0`` when set. ``None`` (the default) means "no override":
+    #: a survey should fall back to using ``radius_m`` as the approach
+    #: radius as well.
+    approach_radius_m: float | None = None
+
+    @field_validator("habituation_rate")
+    @classmethod
+    def _habituation_rate_nonnegative(cls, v: float) -> float:
+        if not v >= 0.0:
+            raise ValueError(f"habituation_rate must be >= 0, got {v}")
+        return v
+
+    @field_validator("approach_radius_m")
+    @classmethod
+    def _approach_radius_positive_if_set(cls, v: float | None) -> float | None:
+        if v is not None and not v > 0:
+            raise ValueError(f"approach_radius_m must be > 0 if set, got {v}")
+        return v
 
     @field_validator("suppression_amplitude")
     @classmethod

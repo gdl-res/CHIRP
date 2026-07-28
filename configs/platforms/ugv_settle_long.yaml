@@ -1,0 +1,77 @@
+# Milestone-6 disturbance-recovery-curve study variant of ugv_default.yaml:
+# identical in every field except `settling_time_s` (see
+# configs/experiments/priority2_disturbance.yaml, factor `settling`, level
+# `long`). Varying only this one field across the short/medium/long variants
+# isolates settling time as the recovery-curve independent variable.
+#
+# Default UGV platform configuration (Milestone 4): a slow, long-endurance,
+# larger-payload ground robot performing graph-routed dwell recording.
+#
+# Schema: forest_acoustics.config.UGVCfg. Loaded via UGVCfg.from_yaml(path);
+# referenced by platforms.ugv.config in a RunConfig (see
+# configs/experiments/m4_ugv.yaml).
+#
+# Payload/speed/sensor-quality coupling (math-model doc §12.4):
+#   v_max(m)      = max_speed_ms * exp(-speed_payload_decay_per_kg * m)   # eq. 98
+#   Q_sensor(m)   = Q0 + sensor_quality_gain_per_kg * m                   # eq. 97
+#   P_drive(m, v) = power_drive_base_w
+#                   + power_drive_payload_w_per_kg * m
+#                   + power_drive_speed_w_per_m2s2 * v**2                # eq. 96, 99
+
+base_x_m: null
+base_y_m: null
+
+# Slow unladen top speed relative to a UAV's cruise_speed_ms (~10 m/s).
+max_speed_ms: 1.0
+
+# Large battery for long endurance.
+battery_wh: 2000.0
+reserve_fraction: 0.15
+
+# Larger payload than the UAV default (0.5 kg): the UGV can carry a mast,
+# array, and larger battery/electronics.
+payload_mass_kg: 5.0
+speed_payload_decay_per_kg: 0.02
+sensor_quality_gain_per_kg: 0.5
+
+power_drive_base_w: 40.0
+power_drive_payload_w_per_kg: 2.0
+power_drive_speed_w_per_m2s2: 5.0
+power_settle_w: 3.0
+power_record_w: 8.0
+power_idle_w: 2.0
+
+# Time to mechanically settle (vibration/wheel-noise decay) after arrival,
+# before recording begins. `long`: a long settling delay, well beyond the
+# `recovery_time_s` values used in the Priority-2 disturbance study, so
+# recording should see nearly fully-recovered activity.
+settling_time_s: 1200.0
+# Long per-site recording dwell (30 min), much longer than the UAV's
+# 600 s hover dwell -- endurance compensates for low transit speed.
+dwell_s: 1800.0
+
+# Mode-dependent self-noise: transit (wheels/motors) is loudest, settling is
+# intermediate (residual vibration), stationary recording is quietest.
+self_noise_transit_db: 50.0
+self_noise_settling_db: 35.0
+self_noise_recording_db: 22.0
+
+mast_height_m: 2.0
+
+route_policy: coverage
+n_waypoints: 9
+
+# array_size: 1 (default) is a single-microphone UGV payload; setting
+# array_size > 1 (with a corresponding array_gain_db) enables an
+# array-equipped payload variant, e.g. for equal-sensor vs. enhanced-payload
+# ablation experiments.
+sensor:
+  id: ugv_default
+  self_noise_db: 18.0
+  sensitivity_db: 0.0
+  passband_low_hz: 50.0
+  passband_high_hz: 15000.0
+  mounting_height_m: 2.0
+  directivity: omni
+  array_size: 1
+  array_gain_db: 0.0

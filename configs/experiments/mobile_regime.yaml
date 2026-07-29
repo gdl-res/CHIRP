@@ -1,0 +1,68 @@
+# Demonstrator manifest making the mobile-favouring knobs explicit scenario
+# factors (a seed for the proper experimental matrix, not the final matrix).
+# Holds the hard regime fixed (large, low-traversability landscape) and varies:
+#   Platform {STA, UAV}
+#   x Duration {1, 7, 30 days}          -> simulation.duration_s
+#   x Attrition {none, moderate}        -> experiment.static_attrition_rate_per_day
+#   x Budget {equal_cost, equal_labor}  -> experiment.budget_type
+# = 2 x 3 x 2 x 2 = 24 cells. Community = richer 12-guild balanced (from base).
+#
+# duration and attrition compose as ordinary override factors: duration writes
+# simulation.duration_s; attrition writes experiment.static_attrition_rate_per_day
+# (a RunConfig knob applied to the static platform in prepare_platform_cfg).
+
+name: mobile_regime
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/mobile_regime
+replications: 30
+master_seed: 20260731
+
+factors:
+  platform: [static, uav]
+  area: [large]
+  traversability: [low]
+  duration: [d1, d7, d30]
+  attrition: [none, moderate]
+  budget: [equal_cost, equal_labor]
+
+levels:
+  platform:
+    static:
+      platforms:
+        static: {enabled: true, config: configs/platforms/static_default.yaml}
+        uav: {enabled: false}
+        ugv: {enabled: false}
+    uav:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: true, config: configs/platforms/uav_default.yaml}
+        ugv: {enabled: false}
+
+  area:
+    large:
+      environment: {width_m: 2000, height_m: 2000}
+
+  traversability:
+    low:
+      environment:
+        traversability_params: {intercept: 1.8, passable_threshold: 0.55, obstacle_density: 0.12}
+
+  duration:
+    d1:
+      simulation: {duration_s: 86400}
+    d7:
+      simulation: {duration_s: 604800}
+    d30:
+      simulation: {duration_s: 2592000}
+
+  attrition:
+    none:
+      experiment: {static_attrition_rate_per_day: 0.0}
+    moderate:
+      experiment: {static_attrition_rate_per_day: 0.3}
+
+  budget:
+    equal_cost:
+      experiment: {budget_type: equal_cost}
+    equal_labor:
+      experiment: {budget_type: equal_labor}

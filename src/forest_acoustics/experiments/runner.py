@@ -42,7 +42,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import traceback
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -92,6 +94,23 @@ def experiment_platform(cfg: RunConfig) -> str:
     raise ValueError("no platform is enabled in this configuration")
 
 
+def _run_one_cell(cell: ScenarioCell, cell_output_dir: Path) -> tuple[str, str, str]:
+    """Execute one cell; return ``(scenario_id, "ok", "")`` or ``(id, error, tb)``.
+
+    Module-level and picklable so it can run in a ``ProcessPoolExecutor`` worker.
+    Never raises: any exception from ``run_simulation`` is captured and returned,
+    so one cell's failure cannot abort a parallel batch. The cell's own config
+    fully determines its randomness (via ``master_seed``/``SeedManager``), so the
+    result is independent of which worker/order runs it -- parallel execution is
+    byte-for-byte identical to sequential.
+    """
+    try:
+        run_simulation(cell.config, cell_output_dir)
+    except Exception as exc:  # noqa: BLE001 -- see run_experiment
+        return (cell.scenario_id, _short_error(exc), _traceback_str(exc))
+    return (cell.scenario_id, "ok", "")
+
+
 def _short_error(exc: Exception) -> str:
     return f"{type(exc).__name__}: {exc}"
 
@@ -128,7 +147,8 @@ def _failure_row(
     cell: ScenarioCell,
     *,
     platform: str,
-    exc: Exception,
+    error: str,
+    traceback_str: str,
 ) -> dict[str, object]:
     factor_columns = {
         key: value for key, value in scenario_factor_columns(cell).items() if key != "scenario_id"
@@ -142,8 +162,8 @@ def _failure_row(
         "budget_type": cell.config.experiment.budget_type.value,
         "simulator_version": simulator_version(),
         "status": "failed",
-        "error": _short_error(exc),
-        "traceback": _traceback_str(exc),
+        "error": error,
+        "traceback": traceback_str,
     }
     row.update(factor_columns)
     return row
@@ -166,6 +186,7 @@ def run_experiment(
     *,
     output_dir: str | Path | None = None,
     resume: bool = False,
+    jobs: int = 1,
 ) -> Path:
     """Execute every cell of `manifest`'s scenario matrix, with failure
     recovery and resumability.
@@ -179,6 +200,14 @@ def run_experiment(
             `checkpoint.json` under `output_dir` are skipped; otherwise every
             cell is (re-)executed (see module docstring for the fresh-vs-resume
             contract).
+        jobs: number of worker processes. ``1`` (default) runs cells
+            sequentially in-process. ``>1`` runs the pending cells across a
+            ``ProcessPoolExecutor`` (clamped to ``[1, os.cpu_count()]``). Each
+            cell is fully determined by its own config/seed, so parallel results
+            are byte-for-byte identical to sequential; the checkpoint is updated
+            in the parent as each worker completes (so an interrupted parallel
+            run still resumes correctly), and the scenario/failure tables are
+            sorted by ``scenario_id`` before writing for order-independent output.
 
     Returns:
         `output_dir` (as a :class:`Path`), containing the full experiment
@@ -202,28 +231,54 @@ def run_experiment(
 
     scenario_rows: list[dict[str, object]] = []
     failure_rows: list[dict[str, object]] = []
+    cell_by_id = {cell.scenario_id: cell for cell in scenarios}
+    platform_by_id = {cell.scenario_id: experiment_platform(cell.config) for cell in scenarios}
 
+    # Cells already completed (resume) are recorded and skipped; the rest run.
+    pending: list[ScenarioCell] = []
     for cell in scenarios:
-        platform = experiment_platform(cell.config)
-
         if resume and cell.scenario_id in completed:
+            scenario_rows.append(
+                _scenario_table_row(
+                    cell, platform=platform_by_id[cell.scenario_id], status="completed"
+                )
+            )
+        else:
+            pending.append(cell)
+
+    def _record(scenario_id: str, error: str, tb: str) -> None:
+        # Handle one cell's result in the parent process (both paths). On
+        # success: checkpoint + a completed scenario row. On failure: a failure
+        # row + a failed scenario row; the cell is NOT checkpointed, so a later
+        # resume retries it (CLAUDE.md: "Do not silently discard failed runs").
+        cell = cell_by_id[scenario_id]
+        platform = platform_by_id[scenario_id]
+        if error == "ok":
+            mark_completed(resolved_output_dir, scenario_id)
+            completed.add(scenario_id)
             scenario_rows.append(_scenario_table_row(cell, platform=platform, status="completed"))
-            continue
-
-        cell_output_dir = cells_dir / cell.scenario_id
-        try:
-            run_simulation(cell.config, cell_output_dir)
-        except Exception as exc:  # noqa: BLE001 -- deliberately broad: one
-            # cell's failure must never abort the batch (CLAUDE.md: "Do not
-            # silently discard failed runs"; Milestone-5 acceptance: "failed
-            # runs recoverable").
-            failure_rows.append(_failure_row(cell, platform=platform, exc=exc))
+        else:
+            failure_rows.append(
+                _failure_row(cell, platform=platform, error=error, traceback_str=tb)
+            )
             scenario_rows.append(_scenario_table_row(cell, platform=platform, status="failed"))
-            continue
 
-        mark_completed(resolved_output_dir, cell.scenario_id)
-        completed.add(cell.scenario_id)
-        scenario_rows.append(_scenario_table_row(cell, platform=platform, status="completed"))
+    n_jobs = max(1, min(jobs, os.cpu_count() or 1))
+    if n_jobs == 1 or len(pending) <= 1:
+        for cell in pending:
+            _record(*_run_one_cell(cell, cells_dir / cell.scenario_id))
+    else:
+        with ProcessPoolExecutor(max_workers=n_jobs) as pool:
+            futures = [
+                pool.submit(_run_one_cell, cell, cells_dir / cell.scenario_id) for cell in pending
+            ]
+            for future in futures:
+                _record(*future.result())
+
+    # Sort by scenario_id so the written tables are identical regardless of the
+    # (possibly out-of-order) parallel completion sequence.
+    scenario_rows.sort(key=lambda r: str(r["scenario_id"]))
+    failure_rows.sort(key=lambda r: str(r["scenario_id"]))
 
     write_scenario_table(scenario_rows, resolved_output_dir)
     write_failures(failure_rows, resolved_output_dir)

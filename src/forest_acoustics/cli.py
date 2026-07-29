@@ -36,6 +36,7 @@ from forest_acoustics.config import (
 from forest_acoustics.experiments import (
     aggregate_experiment,
     load_experiment_manifest,
+    prune_cells,
     run_experiment,
 )
 from forest_acoustics.io import read_parquet, simulator_version
@@ -227,12 +228,31 @@ def _print_experiment_summary(output_dir: Path) -> None:
     default=False,
     help="Treat lower --primary-metric values as better (e.g. an error metric) instead of higher.",
 )
+@click.option(
+    "-j",
+    "--jobs",
+    type=int,
+    default=1,
+    show_default=True,
+    help="Number of worker processes for the batch (clamped to the CPU count). Results are"
+    " deterministic and identical to sequential execution.",
+)
+@click.option(
+    "--prune-cells",
+    "prune_cells_flag",
+    is_flag=True,
+    default=False,
+    help="After aggregation, delete the per-cell cells/<id>/ subdirectories to save disk"
+    " (keeps the experiment-level tables). Ignored with --no-aggregate.",
+)
 def run_experiment_cmd(
     manifest_path: str,
     output_dir: str | None,
     no_aggregate: bool,
     primary_metric: str,
     lower_is_better: bool,
+    jobs: int,
+    prune_cells_flag: bool,
 ) -> None:
     """Load MANIFEST_PATH and execute its full experiment scenario matrix."""
     try:
@@ -243,11 +263,16 @@ def run_experiment_cmd(
         _fail(f"unexpected error: {exc}")
 
     try:
-        result_dir = run_experiment(manifest, output_dir=output_dir)
+        result_dir = run_experiment(manifest, output_dir=output_dir, jobs=jobs)
         if not no_aggregate:
             aggregate_experiment(
                 result_dir, primary_metric=primary_metric, higher_is_better=not lower_is_better
             )
+            if prune_cells_flag:
+                n_removed = prune_cells(result_dir)
+                click.echo(
+                    f"pruned {n_removed} per-cell director{'y' if n_removed == 1 else 'ies'}"
+                )
     except _EXPECTED_ERRORS as exc:
         _fail(str(exc))
     except Exception as exc:  # noqa: BLE001 - never let a bare traceback reach the user

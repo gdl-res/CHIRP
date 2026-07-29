@@ -247,14 +247,14 @@ def test_quieter_landed_platform_noise_yields_more_detections_than_transit() -> 
 # ---------------------------------------------------------------------------
 
 
-def test_uav_survey_visits_a_bounded_subset_with_a_single_occasion() -> None:
-    """A single UAV mission is structurally incapable of static-style
-    continuous multi-occasion coverage: it visits at most its planned
-    waypoint count (usually strictly fewer, once endurance truncates the
-    route) and produces exactly one sampling occasion per replication --
-    the opposite of a static network's many-occasion schedule. Observed
-    richness can never exceed the true richness among the sites actually
-    sampled.
+def test_uav_survey_visits_a_bounded_subset_with_one_occasion_per_sortie() -> None:
+    """A UAV survey visits at most its planned waypoint count per mission
+    (usually strictly fewer, once endurance truncates the route) and produces
+    exactly one sampling occasion *per sortie*: the platform re-deploys across
+    the calendar window (see forest_acoustics.simulation.sortie), so the
+    detection history has ``n_sorties`` occasions (>= 1), each restricted to
+    the same visited-site subset. Observed richness can never exceed the true
+    richness among the sites actually sampled.
     """
     cfg = _m3_config()
     assert cfg.platforms.uav.config is not None
@@ -264,7 +264,8 @@ def test_uav_survey_visits_a_bounded_subset_with_a_single_occasion() -> None:
     result = run_uav_survey(cfg, sm)
 
     assert result.mission.waypoints_visited <= uav_cfg.n_waypoints
-    assert result.detection_history.n_occasions == 1
+    assert result.detection_history.n_occasions == int(result.operational["n_passes"])
+    assert result.detection_history.n_occasions >= 1
     assert observed_richness(result.detection_history.y) <= true_richness(result.z_true)
 
 

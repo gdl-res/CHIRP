@@ -41,6 +41,10 @@ settling_time_s: 120.0
 # Long per-site recording dwell (30 min), much longer than the UAV's
 # 600 s hover dwell -- endurance compensates for low transit speed.
 dwell_s: 1800.0
+# Ground turnaround between tours (battery swap/recharge); larger than the UAV
+# default since the UGV returns to base less often.
+turnaround_time_s: 1800.0
+max_sorties: 60
 
 # Mode-dependent self-noise: transit (wheels/motors) is loudest, settling is
 # intermediate (residual vibration), stationary recording is quietest.

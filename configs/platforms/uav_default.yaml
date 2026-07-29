@@ -36,6 +36,10 @@ dwell_s: 600.0
 # Time of day of launch (seconds since midnight); 21600 = 06:00, so the single
 # short mission samples the dawn chorus rather than a quiet hour.
 launch_time_s: 21600.0
+# Ground turnaround between sorties (battery swap + pre-flight); with the
+# per-mission span this sets how many sorties fit in simulation.duration_s.
+turnaround_time_s: 900.0
+max_sorties: 60
 
 self_noise_hover_db: 45.0
 self_noise_transit_db: 55.0

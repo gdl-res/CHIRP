@@ -33,6 +33,7 @@ requiring a single fixed metric set.
 from __future__ import annotations
 
 import math
+import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -46,7 +47,29 @@ __all__ = [
     "aggregate_metrics",
     "collect_replication_metrics",
     "platform_comparison",
+    "prune_cells",
 ]
+
+
+def prune_cells(output_dir: str | Path) -> int:
+    """Delete every per-cell ``cells/<id>/`` subdirectory under `output_dir`.
+
+    Intended to run AFTER aggregation has produced the combined experiment-level
+    tables: it reclaims disk space from a large batch while keeping the
+    experiment-level ``*.parquet``/``manifest.json`` outputs intact. Returns the
+    number of cell directories removed; safe (returns 0) if no ``cells/``
+    directory exists.
+    """
+    cells_dir = Path(output_dir) / "cells"
+    if not cells_dir.is_dir():
+        return 0
+    removed = 0
+    for child in sorted(cells_dir.iterdir()):
+        if child.is_dir():
+            shutil.rmtree(child)
+            removed += 1
+    return removed
+
 
 #: Ecological metric columns shared by every platform (see CLAUDE.md
 #: "Ecological metrics"); these are the columns compared and ranked across

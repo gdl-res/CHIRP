@@ -50,7 +50,8 @@ def test_run_uav_survey_shapes_and_ranges() -> None:
     n_species = len(result.species_ids)
     n_visited = result.layout.n_sites
 
-    assert dh.y.shape == (n_species, n_visited, 1)
+    assert dh.y.shape == (n_species, n_visited, dh.n_occasions)
+    assert dh.n_occasions == int(result.operational["n_passes"])
     assert result.z_true.shape == (n_species, n_visited)
     assert result.psi_true.shape == (n_species, n_visited)
     assert set(np.unique(dh.y)).issubset({0, 1})
@@ -127,7 +128,10 @@ def test_build_uav_observation_rows_shape_and_fields() -> None:
     dh = result.detection_history
     expected_n_rows = dh.n_species * dh.n_sites * dh.n_occasions
     assert len(rows) == expected_n_rows
-    assert dh.n_occasions == 1
+    # The UAV now flies repeated sorties across the calendar window (see
+    # forest_acoustics.simulation.sortie), so the detection history has one
+    # occasion per sortie (K >= 1), not the single-pass K == 1.
+    assert dh.n_occasions >= 1
 
     required_keys = {
         "species_id",

@@ -1,0 +1,50 @@
+# Cheap Priority-1 "survey area" probe: does growing the survey area induce a
+# platform crossover (mobile winning where static cannot cheaply blanket a large
+# region)? Only Platform x Area x Budget vary; every other Priority-1 factor is
+# held at a neutral mid level (balanced community, default traversability,
+# common temporal, payload sensor). 3 x 3 x 2 = 18 cells. Run this before the
+# full 648-cell matrix to decide whether the area factor is worth the (heavy,
+# graph-routed) large-area UGV compute.
+
+name: priority1_area_probe
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority1/area_probe
+replications: 20
+master_seed: 20260729
+
+factors:
+  platform: [static, uav, ugv]
+  area: [small, medium, large]
+  budget: [equal_time, equal_cost]
+
+levels:
+  platform:
+    static:
+      platforms:
+        static: {enabled: true, config: configs/platforms/static_default.yaml}
+        uav: {enabled: false}
+        ugv: {enabled: false}
+    uav:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: true, config: configs/platforms/uav_default.yaml}
+        ugv: {enabled: false}
+    ugv:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: false}
+        ugv: {enabled: true, config: configs/platforms/ugv_default.yaml}
+
+  area:
+    small:
+      environment: {width_m: 400, height_m: 400}
+    medium:
+      environment: {width_m: 1000, height_m: 1000}
+    large:
+      environment: {width_m: 2000, height_m: 2000}
+
+  budget:
+    equal_time:
+      experiment: {budget_type: equal_time}
+    equal_cost:
+      experiment: {budget_type: equal_cost}

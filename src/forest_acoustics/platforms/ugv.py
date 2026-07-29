@@ -43,11 +43,25 @@ if TYPE_CHECKING:
     from forest_acoustics.simulation.records import StationLayout
 
 __all__ = [
+    "UGVBaseUnplaceableError",
     "UGVMission",
     "plan_mission",
     "recording_position",
     "self_noise_db",
 ]
+
+
+class UGVBaseUnplaceableError(ValueError):
+    """The UGV base has no passable traversability-graph node within snap range.
+
+    Raised by :func:`plan_mission` when the mission cannot even start (the base
+    lands on impassable terrain with no passable node nearby). A ``ValueError``
+    subclass for backward compatibility, but a distinct type so callers can
+    treat "UGV could not deploy in this terrain" as a graceful, informative
+    outcome (e.g. a zero-site survey) rather than an unexpected crash -- this
+    genuinely happens in low-traversability large landscapes and is a real
+    result of the platform comparison, not an error to discard.
+    """
 
 #: Floating-point slack applied to the reserve-feasibility check, in
 #: watt-hours, so that a mission whose energy usage lands exactly on the
@@ -219,7 +233,7 @@ def plan_mission(
     base_y_m = cfg.base_y_m if cfg.base_y_m is not None else env.grid.height_m / 2.0
     base_node = graph.world_to_node(base_x_m, base_y_m)
     if base_node is None:
-        raise ValueError(
+        raise UGVBaseUnplaceableError(
             f"UGV base at ({base_x_m}, {base_y_m}) has no passable graph node "
             "within the snap radius; the base must be placeable on the "
             "traversability graph"

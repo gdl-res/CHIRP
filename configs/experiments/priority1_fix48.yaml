@@ -1,0 +1,72 @@
+# Re-run of the 48 Priority-1 cells that failed in the first full run: UGV x
+# low-traversability x {medium, large} area, where the UGV base landed on
+# impassable terrain (now handled gracefully as a zero-site "could not deploy"
+# outcome -- see forest_acoustics.platforms.ugv.UGVBaseUnplaceableError).
+#
+# Factor levels are byte-identical to priority1_full.yaml for these factors, so
+# each cell's resolved config -- and thus its scenario_id -- matches the full
+# run; the resulting aggregated/replication rows concatenate cleanly with the
+# 600 already-completed cells (no overlap: only the UGV counterparts failed).
+#
+# 1 platform x 3 community x 1 traversability x 2 area x 2 temporal x 2 sensor
+# x 2 budget = 48 cells.
+
+name: priority1_fix48
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority1/fix48
+replications: 50
+master_seed: 20260728
+
+factors:
+  platform: [ugv]
+  community: [ground, balanced, canopy]
+  traversability: [low]
+  area: [medium, large]
+  temporal: [common, rare]
+  sensor: [equal, payload]
+  budget: [equal_time, equal_cost]
+
+levels:
+  platform:
+    ugv:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: false}
+        ugv: {enabled: true, config: configs/platforms/ugv_default.yaml}
+
+  community:
+    ground:
+      community: {species_config: configs/species/ground_dominated.yaml}
+    balanced:
+      community: {species_config: configs/species/balanced.yaml}
+    canopy:
+      community: {species_config: configs/species/canopy_dominated.yaml}
+
+  traversability:
+    low:
+      environment:
+        traversability_params: {intercept: 1.8, passable_threshold: 0.55, obstacle_density: 0.12}
+
+  area:
+    medium:
+      environment: {width_m: 1000, height_m: 1000}
+    large:
+      environment: {width_m: 2000, height_m: 2000}
+
+  temporal:
+    common:
+      community: {temporal_regime: common}
+    rare:
+      community: {temporal_regime: rare}
+
+  sensor:
+    equal:
+      experiment: {sensor_regime: equal}
+    payload:
+      experiment: {sensor_regime: payload}
+
+  budget:
+    equal_time:
+      experiment: {budget_type: equal_time}
+    equal_cost:
+      experiment: {budget_type: equal_cost}

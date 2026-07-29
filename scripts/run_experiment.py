@@ -33,6 +33,7 @@ from pathlib import Path
 from forest_acoustics.experiments import (
     aggregate_experiment,
     load_experiment_manifest,
+    prune_cells,
     run_experiment,
 )
 
@@ -67,6 +68,18 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Treat lower --primary-metric values as better (e.g. an error metric).",
     )
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=1,
+        help="Worker processes (clamped to CPU count); deterministic (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--prune-cells",
+        action="store_true",
+        help="After aggregation, delete per-cell cells/<id>/ subdirectories to save disk.",
+    )
     return parser
 
 
@@ -89,12 +102,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Running experiment (resume={args.resume}) ...")
 
     try:
-        result_dir = run_experiment(manifest, output_dir=args.output_dir, resume=args.resume)
+        result_dir = run_experiment(
+            manifest, output_dir=args.output_dir, resume=args.resume, jobs=args.jobs
+        )
         aggregate_experiment(
             result_dir,
             primary_metric=args.primary_metric,
             higher_is_better=not args.lower_is_better,
         )
+        if args.prune_cells:
+            n_removed = prune_cells(result_dir)
+            print(f"pruned {n_removed} per-cell directories")
     except Exception as exc:  # noqa: BLE001 -- report cleanly, never a bare traceback
         print(f"ERROR: experiment run failed: {exc}", file=sys.stderr)
         return 1

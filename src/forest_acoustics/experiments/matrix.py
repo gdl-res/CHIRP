@@ -37,7 +37,13 @@ from forest_acoustics.config import (
     validate_config,
 )
 
-__all__ = ["ScenarioCell", "generate_scenarios", "scenario_factor_columns"]
+__all__ = [
+    "ScenarioCell",
+    "assign_priority_ids",
+    "factor_code_columns",
+    "generate_scenarios",
+    "scenario_factor_columns",
+]
 
 
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -154,3 +160,49 @@ def scenario_factor_columns(cell: ScenarioCell) -> dict[str, str]:
     columns = {f"factor_{name}": level for name, level in cell.factor_levels.items()}
     columns["scenario_id"] = cell.scenario_id
     return columns
+
+
+def factor_code_columns(cell: ScenarioCell, code_map: dict[str, dict[str, str]]) -> dict[str, str]:
+    """Short factor-code columns for `cell`, e.g. `{"code_platform": "STA", ...}`.
+
+    `code_map` maps ``factor_name -> {level_name -> short_code}`` (the PDF
+    codebook, Table 11). A factor absent from `code_map`, or a level absent from
+    its sub-mapping, falls back to the raw level string. Used to tag output rows
+    with the experiment matrix's human-readable codes.
+    """
+    columns: dict[str, str] = {}
+    for name, level in cell.factor_levels.items():
+        code = code_map.get(name, {}).get(level, level)
+        columns[f"code_{name}"] = code
+    return columns
+
+
+def assign_priority_ids(
+    cells: list[ScenarioCell], prefix: str, factor_order: list[str]
+) -> dict[str, str]:
+    """Map each cell's ``scenario_id`` to a stable ``"<prefix>-###"`` id.
+
+    The numbering follows the Cartesian nesting of `factor_order` (outermost
+    factor first), with each factor's levels ranked by first appearance across
+    `cells` (i.e. the manifest's level order). This makes the ids deterministic
+    and independent of the input ordering, matching the PDF combination-matrix
+    tables (e.g. Table 13's ``P1-001 .. P1-216``). Factors not in `factor_order`
+    do not affect the ordering. The numeric field is zero-padded to fit
+    ``len(cells)``.
+    """
+    # Per-factor level order = order of first appearance in `cells`.
+    level_rank: dict[str, dict[str, int]] = {name: {} for name in factor_order}
+    for cell in cells:
+        for name in factor_order:
+            level = cell.factor_levels.get(name)
+            if level is not None and level not in level_rank[name]:
+                level_rank[name][level] = len(level_rank[name])
+
+    def sort_key(cell: ScenarioCell) -> tuple[int, ...]:
+        return tuple(
+            level_rank[name].get(cell.factor_levels.get(name, ""), -1) for name in factor_order
+        )
+
+    ordered = sorted(cells, key=sort_key)
+    width = max(3, len(str(len(ordered))))
+    return {cell.scenario_id: f"{prefix}-{i + 1:0{width}d}" for i, cell in enumerate(ordered)}

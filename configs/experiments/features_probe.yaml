@@ -1,0 +1,56 @@
+# Edge-case probe: do the three realism features (equal_labor budget, static
+# attrition, landscape-scale occupancy_map_rmse metric) create a regime where a
+# mobile platform genuinely beats static? Tests Platform x Area x Traversability
+# x Budget with attrition-on static, on the richer 12-guild balanced community.
+# 3 x 2 x 2 x 2 = 24 cells. Rank on occupancy_map_rmse (breadth-rewarding) and
+# richness_recall.
+
+name: features_probe
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority1/features_probe
+replications: 30
+master_seed: 20260730
+
+factors:
+  platform: [static, uav, ugv]
+  area: [small, large]
+  traversability: [high, low]
+  budget: [equal_cost, equal_labor]
+
+levels:
+  platform:
+    static:
+      platforms:
+        static: {enabled: true, config: configs/platforms/static_attrition.yaml}
+        uav: {enabled: false}
+        ugv: {enabled: false}
+    uav:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: true, config: configs/platforms/uav_default.yaml}
+        ugv: {enabled: false}
+    ugv:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: false}
+        ugv: {enabled: true, config: configs/platforms/ugv_default.yaml}
+
+  area:
+    small:
+      environment: {width_m: 400, height_m: 400}
+    large:
+      environment: {width_m: 2000, height_m: 2000}
+
+  traversability:
+    high:
+      environment:
+        traversability_params: {intercept: 3.0, passable_threshold: 0.4, obstacle_density: 0.05}
+    low:
+      environment:
+        traversability_params: {intercept: 1.8, passable_threshold: 0.55, obstacle_density: 0.12}
+
+  budget:
+    equal_cost:
+      experiment: {budget_type: equal_cost}
+    equal_labor:
+      experiment: {budget_type: equal_labor}

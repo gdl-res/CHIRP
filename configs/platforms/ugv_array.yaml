@@ -1,0 +1,38 @@
+# UGV with a premium 4-mic array payload (array_gain 9 dB, low self-noise):
+# the high-quality sensor a mobile platform can carry but you can't afford at
+# every static site. Schema: UGVCfg.
+
+base_x_m: null
+base_y_m: null
+max_speed_ms: 1.0
+battery_wh: 2000.0
+reserve_fraction: 0.15
+payload_mass_kg: 5.0
+speed_payload_decay_per_kg: 0.02
+sensor_quality_gain_per_kg: 0.5
+power_drive_base_w: 40.0
+power_drive_payload_w_per_kg: 2.0
+power_drive_speed_w_per_m2s2: 5.0
+power_settle_w: 3.0
+power_record_w: 8.0
+power_idle_w: 2.0
+settling_time_s: 120.0
+dwell_s: 1800.0
+turnaround_time_s: 1800.0
+max_sorties: 60
+self_noise_transit_db: 50.0
+self_noise_settling_db: 35.0
+self_noise_recording_db: 22.0
+mast_height_m: 2.0
+route_policy: coverage
+n_waypoints: 9
+sensor:
+  id: ugv_array
+  self_noise_db: 14.0
+  sensitivity_db: 0.0
+  passband_low_hz: 50.0
+  passband_high_hz: 15000.0
+  mounting_height_m: 2.0
+  directivity: omni
+  array_size: 4
+  array_gain_db: 9.0

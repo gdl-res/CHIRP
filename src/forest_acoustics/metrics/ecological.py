@@ -198,6 +198,51 @@ def habitat_effect_recovery(estimated_coef: np.ndarray, true_coef: np.ndarray) -
     return {"bias": bias, "rmse": rmse, "sign_recovery_rate": sign_recovery_rate}
 
 
+def occupancy_map_rmse(
+    estimated_intercept: np.ndarray,
+    estimated_habitat_coef: np.ndarray,
+    true_intercept: np.ndarray,
+    true_habitat_coef: np.ndarray,
+    landscape_covariate: np.ndarray,
+) -> float:
+    """Landscape-scale occupancy-prediction error (breadth-rewarding).
+
+    For each guild, evaluates the *fitted* occupancy-habitat model
+    ``psi_hat(x) = sigmoid(intercept_hat + coef_hat * x)`` and the true model
+    ``psi_true(x) = sigmoid(intercept_true + coef_true * x)`` over the whole
+    landscape's habitat-covariate distribution ``x`` (``landscape_covariate``,
+    e.g. every grid cell's canopy cover -- *not* only visited sites), and
+    returns the RMSE of ``psi_hat - psi_true`` pooled over guilds and cells.
+
+    Unlike :func:`occupancy_rmse` (evaluated at visited sites, and thus
+    rewarding sampling *depth*), this rewards estimating the habitat-occupancy
+    relationship across the full covariate *range* -- i.e. sampling *breadth*.
+    A platform that samples only a narrow covariate band fits a poorly
+    constrained slope that extrapolates badly across the landscape and scores
+    worse, even if it fit its own visited sites well.
+
+    Guilds whose fitted parameters are non-finite (never detected -> no fit)
+    are excluded via ``nanmean``; if no guild is fittable, or the landscape
+    covariate is empty, returns ``nan``.
+    """
+    x = np.asarray(landscape_covariate, dtype=float).ravel()
+    if x.size == 0:
+        return float("nan")
+    ei = np.asarray(estimated_intercept, dtype=float)[:, None]
+    ec = np.asarray(estimated_habitat_coef, dtype=float)[:, None]
+    ti = np.asarray(true_intercept, dtype=float)[:, None]
+    tc = np.asarray(true_habitat_coef, dtype=float)[:, None]
+    xr = x[None, :]
+
+    def _sig(a: np.ndarray) -> np.ndarray:
+        return 1.0 / (1.0 + np.exp(-np.clip(a, -50.0, 50.0)))
+
+    sq_err = (_sig(ei + ec * xr) - _sig(ti + tc * xr)) ** 2  # (S, X)
+    if not np.any(np.isfinite(sq_err)):
+        return float("nan")
+    return float(np.sqrt(np.nanmean(sq_err)))
+
+
 def compute_ecological_metrics(
     history: DetectionHistory,
     psi_hat_sj: np.ndarray,
@@ -206,6 +251,10 @@ def compute_ecological_metrics(
     true_habitat_coef: np.ndarray,
     rare_mask: np.ndarray,
     split_m: float = 10.0,
+    *,
+    estimated_intercept: np.ndarray | None = None,
+    true_intercept: np.ndarray | None = None,
+    landscape_covariate: np.ndarray | None = None,
 ) -> dict[str, float]:
     """Convenience aggregator computing all ecological metrics at once.
 
@@ -246,6 +295,19 @@ def compute_ecological_metrics(
         ),
         "habitat_effect_bias": habitat_recovery["bias"],
         "habitat_effect_sign_recovery": habitat_recovery["sign_recovery_rate"],
+        "occupancy_map_rmse": (
+            occupancy_map_rmse(
+                estimated_intercept,
+                estimated_habitat_coef,
+                true_intercept,
+                true_habitat_coef,
+                landscape_covariate,
+            )
+            if estimated_intercept is not None
+            and true_intercept is not None
+            and landscape_covariate is not None
+            else float("nan")
+        ),
     }
 
 
@@ -254,6 +316,7 @@ __all__ = [
     "compute_ecological_metrics",
     "false_absence_rate",
     "habitat_effect_recovery",
+    "occupancy_map_rmse",
     "occupancy_rmse",
     "rare_species_detection_probability",
     "vertical_guild_bias",

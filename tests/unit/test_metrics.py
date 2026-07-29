@@ -160,6 +160,7 @@ def test_compute_ecological_metrics_aggregator_keys_and_values() -> None:
         "vertical_guild_bias",
         "habitat_effect_bias",
         "habitat_effect_sign_recovery",
+        "occupancy_map_rmse",
     }
     assert set(result.keys()) == expected_keys
     assert result["observed_richness"] == 2.0

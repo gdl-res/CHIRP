@@ -24,7 +24,9 @@ environment:
 
 community:
   composition: balanced
-  species_config: configs/species/default_guilds.yaml
+  # Richer 12-guild pool (unsaturated richness_recall); the full matrix's
+  # `community` factor overrides this per cell with ground/balanced/canopy.
+  species_config: configs/species/balanced.yaml
 
 acoustics:
   propagation_model: band_attenuation
@@ -43,3 +45,8 @@ experiment:
   priority: 1
   budget_type: equal_time
   output_dir: results/priority1_pilot
+  # Reference width for the Priority-1 "survey area" factor: at this landscape
+  # width a mobile platform keeps its native n_waypoints; larger areas scale its
+  # candidate-waypoint pool up (static hardware count is unaffected). Matches the
+  # 400 m baseline landscape below, so the `area: 400` factor level is a no-op.
+  area_ref_width_m: 400

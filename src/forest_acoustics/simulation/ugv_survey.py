@@ -189,8 +189,16 @@ from forest_acoustics.ecology import (
     occupancy_probability,
     place_sources,
 )
+from forest_acoustics.ecology.movement import drift_calls, nearest_site_ids
 from forest_acoustics.environment import build_environment, build_traversability_graph
-from forest_acoustics.platforms import plan_ugv_mission, ugv_self_noise_db
+from forest_acoustics.metrics.localization import localization_error_sum_count
+from forest_acoustics.platforms import (
+    UGVBaseUnplaceableError,
+    plan_ugv_mission,
+    prepare_platform_cfg,
+    ugv_self_noise_db,
+)
+from forest_acoustics.platforms.ugv import UGVMission
 from forest_acoustics.sensors.classifier import apply_classifier
 from forest_acoustics.simulation.records import (
     DetectionHistory,
@@ -198,6 +206,7 @@ from forest_acoustics.simulation.records import (
     StationLayout,
     UGVMissionLog,
 )
+from forest_acoustics.simulation.sortie import n_sorties_in_window
 
 if TYPE_CHECKING:
     from forest_acoustics.config import RunConfig
@@ -270,6 +279,18 @@ def _build_candidate_layout(cfg_ugv: UGVCfg, env: Environment) -> StationLayout:
         y_m=y_m,
         z_m=z_m,
         habitat_covariate=np.asarray(habitat_covariate, dtype=np.float64),
+    )
+
+
+def _sublayout(layout: StationLayout, indices: list[int]) -> StationLayout:
+    """A new :class:`StationLayout` restricted to ``indices`` (same fields)."""
+    idx = np.asarray(indices, dtype=np.int64)
+    return StationLayout(
+        site_id=layout.site_id[idx],
+        x_m=layout.x_m[idx],
+        y_m=layout.y_m[idx],
+        z_m=layout.z_m[idx],
+        habitat_covariate=layout.habitat_covariate[idx],
     )
 
 
@@ -358,6 +379,7 @@ def run_ugv_survey(
 
     species = SpeciesConfig.from_yaml(cfg.community.species_config)
     cfg_ugv = UGVCfg.from_yaml(cfg.platforms.ugv.config)
+    cfg_ugv = prepare_platform_cfg("ugv", cfg_ugv, cfg)
 
     trav_cfg = cfg.environment.traversability_params
     if trav_cfg is None:
@@ -377,7 +399,14 @@ def run_ugv_survey(
     sources = place_sources(species, layout, z_true_full, env, g_occ)
 
     g_calls = sm.generator("calls")
-    calls = generate_calls(species, sources, 0.0, cfg.simulation.duration_s, g_calls)
+    calls = generate_calls(
+        species,
+        sources,
+        0.0,
+        cfg.simulation.duration_s,
+        g_calls,
+        temporal_regime=cfg.community.temporal_regime,
+    )
 
     call_site_id = (
         _site_id_lookup_by_source(sources)[calls.source_id]
@@ -385,14 +414,75 @@ def run_ugv_survey(
         else np.empty(0, dtype=np.int64)
     )
 
-    mission = plan_ugv_mission(cfg_ugv, env, graph, layout)
-    visited = mission.visited
-    arrival_times_s = mission.arrival_times_s
+    # Animal movement (community.movement_speed_m_per_day): sources drift and
+    # calls are re-attributed to the nearest candidate site by drifted position
+    # (see forest_acoustics.ecology.movement). No-op when speed==0.
+    if cfg.community.movement_speed_m_per_day > 0.0 and len(calls) > 0:
+        calls = drift_calls(
+            calls, len(sources), cfg.community.movement_speed_m_per_day,
+            sm.generator("movement"), env.grid.width_m, env.grid.height_m,
+        )
+        call_site_id = nearest_site_ids(
+            calls.x_m, calls.y_m, layout.x_m, layout.y_m, layout.site_id
+        )
 
     n_guilds = len(species.guilds)
-    n_visited = len(visited)
-    y = np.zeros((n_guilds, n_visited, 1), dtype=np.int64)
+
+    # Coverage-pass relocation across the calendar window (see
+    # forest_acoustics.simulation.sortie and the parallel UAV-survey module). A
+    # single endurance-limited tour reaches only part of the candidate pool; the
+    # UGV relocates -- re-planning a graph tour over the sites not yet reached
+    # this pass, battery-tour after battery-tour -- until the reachable pool is
+    # covered once (one "coverage pass" = `sorties_per_pass` tours), then repeats
+    # passes to fill `cfg.simulation.duration_s`. Every reachable site is sampled
+    # once per pass, so the detection history has K = n_passes occasions and
+    # spatial coverage scales with survey area (breadth in large regions, depth
+    # in small ones). The UGV baseline launches at t = 0 (no diel launch offset).
+    chunks: list[UGVMission] = []  # one mission per battery-tour of a coverage pass
+    remaining_idx = list(range(len(layout)))
+    while remaining_idx and len(chunks) < cfg_ugv.max_sorties:
+        try:
+            chunk_mission = plan_ugv_mission(cfg_ugv, env, graph, _sublayout(layout, remaining_idx))
+        except UGVBaseUnplaceableError:
+            # The UGV base lands on impassable terrain with no passable graph
+            # node in range -- the platform cannot deploy at all in this
+            # (typically low-traversability, large) landscape. This is a real,
+            # informative outcome of the platform comparison, not an error:
+            # fall through with no chunks so the survey returns a valid
+            # zero-site result (0 sites reached, everything inaccessible)
+            # rather than crashing the cell.
+            break
+        if len(chunk_mission.visited) == 0:
+            break  # every remaining candidate is unreachable / out of endurance range
+        chunks.append(chunk_mission)
+        covered = {int(wp.site_id) for wp in chunk_mission.visited}
+        remaining_idx = [i for i in remaining_idx if int(layout.site_id[i]) not in covered]
+
+    reachable_site_ids: list[int] = [int(wp.site_id) for m in chunks for wp in m.visited]
+    site_to_global = {sid: g for g, sid in enumerate(reachable_site_ids)}
+    n_visited = len(reachable_site_ids)
+    n_inaccessible = len(remaining_idx)
+
+    sorties_per_pass = len(chunks)
+    pass_active_s = sum(
+        m.log.travel_time_s + m.log.settling_time_s + m.log.recording_time_s for m in chunks
+    )
+    pass_span_s = pass_active_s + sorties_per_pass * cfg_ugv.turnaround_time_s
+    if sorties_per_pass == 0:
+        n_passes = 1
+    else:
+        n_passes = n_sorties_in_window(
+            pass_span_s,
+            0.0,
+            cfg.simulation.duration_s,
+            launch_offset_s=0.0,
+            max_sorties=max(1, cfg_ugv.max_sorties // sorties_per_pass),
+        )
+
+    y = np.zeros((n_guilds, n_visited, n_passes), dtype=np.int64)
     n_detections = 0
+    loc_error_sum_m = 0.0
+    loc_count = 0
 
     g_dist = sm.generator("propagation")
     g_det = sm.generator("sensor")
@@ -412,72 +502,92 @@ def run_ugv_survey(
     platform_noise_recording_db = (
         ugv_self_noise_db(cfg_ugv, "recording") if cfg.disturbance.masking else float("-inf")
     )
-    effective_speed_ms = mission.log.effective_speed_ms
 
     n_calls_before_suppression = 0
     n_calls_after_suppression = 0
 
-    for jj, (wp, t_arrival) in enumerate(zip(visited, arrival_times_s, strict=True)):
-        if len(calls) == 0:
-            continue
-        window_start_s = t_arrival + cfg_ugv.settling_time_s
-        window_end_s = window_start_s + cfg_ugv.dwell_s
+    # Pass-major, tour-major, waypoint-minor iteration with a running mission
+    # clock; generators threaded through this fixed order for determinism.
+    pass_start_times_s: list[float] = []
+    t_clock_s = 0.0
+    for _p in range(n_passes):
+        pass_start_times_s.append(t_clock_s)
+        for chunk_mission in chunks:
+            effective_speed_ms = chunk_mission.log.effective_speed_ms
+            for wp, t_arrival_rel in zip(
+                chunk_mission.visited, chunk_mission.arrival_times_s, strict=True
+            ):
+                g_idx = site_to_global[int(wp.site_id)]
+                if len(calls) == 0:
+                    continue
+                t_arrival = t_arrival_rel + t_clock_s
+                window_start_s = t_arrival + cfg_ugv.settling_time_s
+                window_end_s = window_start_s + cfg_ugv.dwell_s
 
-        site_mask = call_site_id == wp.site_id
-        time_mask = (calls.t_s >= window_start_s) & (calls.t_s < window_end_s)
-        mask = site_mask & time_mask
-        if not np.any(mask):
-            continue
+                site_mask = call_site_id == wp.site_id
+                time_mask = (calls.t_s >= window_start_s) & (calls.t_s < window_end_s)
+                mask = site_mask & time_mask
+                if not np.any(mask):
+                    continue
 
-        subset = calls.select(mask)
+                subset = calls.select(mask)
 
-        if behavioral_suppression_active and effective_speed_ms > 0.0:
-            t_enter_s = max(0.0, t_arrival - approach_radius_m / effective_speed_ms)
-        else:
-            t_enter_s = t_arrival
-        disturbed = apply_suppression(
-            subset, wp.x_m, wp.y_m, wp.z_m, t_enter_s, cfg.disturbance, g_dist
-        )
-        n_calls_before_suppression += len(subset)
-        n_calls_after_suppression += len(disturbed)
-        if len(disturbed) == 0:
-            continue
+                if behavioral_suppression_active and effective_speed_ms > 0.0:
+                    t_enter_s = max(0.0, t_arrival - approach_radius_m / effective_speed_ms)
+                else:
+                    t_enter_s = t_arrival
+                disturbed = apply_suppression(
+                    subset, wp.x_m, wp.y_m, wp.z_m, t_enter_s, cfg.disturbance, g_dist
+                )
+                n_calls_before_suppression += len(subset)
+                n_calls_after_suppression += len(disturbed)
+                if len(disturbed) == 0:
+                    continue
 
-        det_result = observe_calls(
-            disturbed,
-            wp.x_m,
-            wp.y_m,
-            wp.z_m,
-            mission.sensor,
-            env,
-            cfg.acoustics,
-            g_det,
-            t_s=window_start_s,
-            platform_noise_db=platform_noise_recording_db,
-            sensor_gain_db=mission.sensor_quality_db,
-        )
-        n_detections += int(np.count_nonzero(det_result.detected))
-        if np.any(det_result.detected):
-            # Milestone-8 config-gated classifier stage: applied per visited
-            # site, in the same fixed order as detection, using one
-            # "classifier" generator instance threaded across the whole
-            # replication (see forest_acoustics.simulation.survey's module
-            # docstring for the analogous static-survey contract).
-            classified = apply_classifier(
-                disturbed.species_index,
-                det_result.detected,
-                cfg.acoustics.classifier,
-                n_species=n_guilds,
-                gen=g_classifier,
+                det_result = observe_calls(
+                    disturbed,
+                    wp.x_m,
+                    wp.y_m,
+                    wp.z_m,
+                    chunk_mission.sensor,
+                    env,
+                    cfg.acoustics,
+                    g_det,
+                    t_s=window_start_s,
+                    platform_noise_db=platform_noise_recording_db,
+                    sensor_gain_db=chunk_mission.sensor_quality_db,
+                )
+                n_detections += int(np.count_nonzero(det_result.detected))
+                s_loc, c_loc = localization_error_sum_count(
+                    disturbed.x_m, disturbed.y_m, det_result.detected,
+                    wp.x_m, wp.y_m, chunk_mission.sensor.array_size,
+                )
+                loc_error_sum_m += s_loc
+                loc_count += c_loc
+                if np.any(det_result.detected):
+                    # Milestone-8 config-gated classifier stage.
+                    classified = apply_classifier(
+                        disturbed.species_index,
+                        det_result.detected,
+                        cfg.acoustics.classifier,
+                        n_species=n_guilds,
+                        gen=g_classifier,
+                    )
+                    classified_species = classified[classified >= 0]
+                    if classified_species.size > 0:
+                        y[np.unique(classified_species), g_idx, _p] = 1
+            t_clock_s += (
+                chunk_mission.log.travel_time_s
+                + chunk_mission.log.settling_time_s
+                + chunk_mission.log.recording_time_s
+                + cfg_ugv.turnaround_time_s
             )
-            classified_species = classified[classified >= 0]
-            if classified_species.size > 0:
-                y[np.unique(classified_species), jj, 0] = 1
 
-    visited_site_ids = np.array([wp.site_id for wp in visited], dtype=np.int64)
-    visited_x_m = np.array([wp.x_m for wp in visited], dtype=np.float64)
-    visited_y_m = np.array([wp.y_m for wp in visited], dtype=np.float64)
-    visited_z_m = np.array([wp.z_m for wp in visited], dtype=np.float64)
+    reachable_wps = [wp for m in chunks for wp in m.visited]
+    visited_site_ids = np.array(reachable_site_ids, dtype=np.int64)
+    visited_x_m = np.array([wp.x_m for wp in reachable_wps], dtype=np.float64)
+    visited_y_m = np.array([wp.y_m for wp in reachable_wps], dtype=np.float64)
+    visited_z_m = np.array([wp.z_m for wp in reachable_wps], dtype=np.float64)
     # See module docstring: the visited-site habitat covariate is read from
     # the full candidate layout by `site_id`, since ecological truth was
     # generated relative to the candidate (not graph-snapped) site.
@@ -499,21 +609,61 @@ def run_ugv_survey(
         y=y,
         species_ids=species_ids,
         site_id=visited_site_ids,
-        occasion_time_s=np.array([0.0], dtype=np.float64),
+        occasion_time_s=np.asarray(pass_start_times_s, dtype=np.float64),
         z_true=z_true_visited,
         site_habitat_covariate=visited_habitat_covariate,
         guild_vertical_mean_m=np.array([guild.vertical.mean_m for guild in species.guilds]),
     )
 
+    # Aggregate one-pass mission log (sum over the pass's battery-tours). The
+    # effective speed / sensor quality are payload-determined and identical
+    # across tours, so take the first tour's values (0 if nothing was reached).
+    if chunks:
+        pass_mission_log = UGVMissionLog(
+            distance_m=sum(m.log.distance_m for m in chunks),
+            travel_time_s=sum(m.log.travel_time_s for m in chunks),
+            settling_time_s=sum(m.log.settling_time_s for m in chunks),
+            recording_time_s=sum(m.log.recording_time_s for m in chunks),
+            energy_wh=sum(m.log.energy_wh for m in chunks),
+            energy_reserve_wh=min(m.log.energy_reserve_wh for m in chunks),
+            returned_to_base=all(m.log.returned_to_base for m in chunks),
+            reserve_violated=any(m.log.reserve_violated for m in chunks),
+            waypoints_planned=len(layout),
+            waypoints_visited=n_visited,
+            waypoints_inaccessible=n_inaccessible,
+            inaccessible_site_ids=[int(layout.site_id[i]) for i in remaining_idx],
+            effective_speed_ms=chunks[0].log.effective_speed_ms,
+            sensor_quality=chunks[0].log.sensor_quality,
+        )
+    else:
+        pass_mission_log = UGVMissionLog(
+            distance_m=0.0,
+            travel_time_s=0.0,
+            settling_time_s=0.0,
+            recording_time_s=0.0,
+            energy_wh=0.0,
+            energy_reserve_wh=0.0,
+            returned_to_base=True,
+            reserve_violated=False,
+            waypoints_planned=len(layout),
+            waypoints_visited=0,
+            waypoints_inaccessible=n_inaccessible,
+            inaccessible_site_ids=[int(layout.site_id[i]) for i in remaining_idx],
+            effective_speed_ms=0.0,
+            sensor_quality=0.0,
+        )
+
     # Milestone-6 disturbance diagnostics (see module docstring). Unlike the
     # UAV, the UGV has a per-site mechanical settling stage
     # (`cfg_ugv.settling_time_s`), which is passed through to
-    # `effective_recording_time_s` as recovery head start.
+    # `effective_recording_time_s` as recovery head start. Per-pass recording/
+    # effort quantities are scaled by `n_passes`: every reachable site is sampled
+    # once per pass (the pass mission log reports one pass's tallies).
     suppression_amplitude = (
         cfg.disturbance.suppression_amplitude if behavioral_suppression_active else 0.0
     )
-    nominal_recording_time_s = cfg_ugv.dwell_s * n_visited
-    effective_recording_time_s_total = n_visited * effective_recording_time_s(
+    nominal_recording_time_s = cfg_ugv.dwell_s * n_visited * n_passes
+    effective_recording_time_s_total = n_passes * n_visited * effective_recording_time_s(
         recording_time_s=cfg_ugv.dwell_s,
         settling_time_s=cfg_ugv.settling_time_s,
         amplitude=suppression_amplitude,
@@ -531,22 +681,26 @@ def run_ugv_survey(
     )
 
     operational = {
-        "distance_m": mission.log.distance_m,
-        "travel_time_s": mission.log.travel_time_s,
-        "settling_time_s": mission.log.settling_time_s,
-        "recording_time_s": mission.log.recording_time_s,
-        "energy_wh": mission.log.energy_wh,
-        "sensor_hours": n_visited * cfg_ugv.dwell_s / 3600.0,
-        "waypoints_visited": float(mission.log.waypoints_visited),
-        "waypoints_planned": float(mission.log.waypoints_planned),
-        "waypoints_inaccessible": float(mission.log.waypoints_inaccessible),
-        "effective_speed_ms": mission.log.effective_speed_ms,
-        "sensor_quality": mission.log.sensor_quality,
+        "distance_m": pass_mission_log.distance_m * n_passes,
+        "travel_time_s": pass_mission_log.travel_time_s * n_passes,
+        "settling_time_s": pass_mission_log.settling_time_s * n_passes,
+        "recording_time_s": pass_mission_log.recording_time_s * n_passes,
+        "energy_wh": pass_mission_log.energy_wh * n_passes,
+        "sensor_hours": n_passes * n_visited * cfg_ugv.dwell_s / 3600.0,
+        "waypoints_visited": float(n_visited),
+        "waypoints_planned": float(len(layout)),
+        "waypoints_inaccessible": float(n_inaccessible),
+        "effective_speed_ms": pass_mission_log.effective_speed_ms,
+        "sensor_quality": pass_mission_log.sensor_quality,
         "n_sites": float(n_visited),
-        "n_occasions": 1.0,
+        "n_passes": float(n_passes),
+        "sorties_per_pass": float(sorties_per_pass),
+        "n_sorties": float(sorties_per_pass * n_passes),
+        "n_occasions": float(n_passes),
+        "localization_error_m": (loc_error_sum_m / loc_count if loc_count > 0 else float("nan")),
         "n_calls": float(len(calls)),
         "n_detections": float(n_detections),
-        "returned_to_base": float(mission.log.returned_to_base),
+        "returned_to_base": float(pass_mission_log.returned_to_base),
         "area_m2": float(env.grid.width_m * env.grid.height_m),
         "nominal_recording_time_s": float(nominal_recording_time_s),
         "effective_recording_time_s": float(effective_recording_time_s_total),
@@ -559,7 +713,7 @@ def run_ugv_survey(
     return UGVSurveyResult(
         detection_history=detection_history,
         layout=visited_layout,
-        mission=mission.log,
+        mission=pass_mission_log,
         species_ids=species_ids,
         z_true=z_true_visited,
         psi_true=psi_true_visited,

@@ -1,0 +1,101 @@
+# Priority-1 full factorial (experiment-matrix PDF, Table 13): the core
+# platform-selection comparison.
+#
+#   Platform {STA, UAV, UGV}
+#   x Community {G, B, C}          (ground / balanced / canopy-dominated)
+#   x Traversability {H, M, L}
+#   x Area {S, M, L}               (400 / 1000 / 2000 m survey landscape)
+#   x Temporal {C, R}              (common / rare-concentrated calling)
+#   x Sensor {E, P}                (equal-sensor / platform-realistic payload)
+#   x Budget {T, C}                (equal calendar time / equal cost)
+#   = 3 x 3 x 3 x 3 x 2 x 2 x 2 = 648 comparison cells.
+#
+# Survey area (CLAUDE.md Priority-1 core factor): a mobile platform's
+# candidate-waypoint pool scales with landscape width (it samples sequentially,
+# limited by time), while a static network's fixed hardware count does not --
+# see configs/experiments/pilot_base.yaml's `area_ref_width_m` and
+# forest_acoustics.platforms.budget.apply_area_scaling.
+#
+# `replications` is the pilot count (PDF execution step 2: a 30-replicate
+# pilot); raise it (e.g. to 100) for the full run per the Monte-Carlo stopping
+# rule. Each factor writes into a distinct config key, so the deep-merge order
+# is conflict-free; the factor order below matches the PDF Table 13 nesting for
+# the stable P1-### ids.
+
+name: priority1_full
+base_config: configs/experiments/pilot_base.yaml
+output_dir: results/priority1
+replications: 50
+master_seed: 20260728
+
+factors:
+  platform: [static, uav, ugv]
+  community: [ground, balanced, canopy]
+  traversability: [high, medium, low]
+  area: [small, medium, large]
+  temporal: [common, rare]
+  sensor: [equal, payload]
+  budget: [equal_time, equal_cost]
+
+levels:
+  platform:
+    static:
+      platforms:
+        static: {enabled: true, config: configs/platforms/static_default.yaml}
+        uav: {enabled: false}
+        ugv: {enabled: false}
+    uav:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: true, config: configs/platforms/uav_default.yaml}
+        ugv: {enabled: false}
+    ugv:
+      platforms:
+        static: {enabled: false}
+        uav: {enabled: false}
+        ugv: {enabled: true, config: configs/platforms/ugv_default.yaml}
+
+  community:
+    ground:
+      community: {species_config: configs/species/ground_dominated.yaml}
+    balanced:
+      community: {species_config: configs/species/balanced.yaml}
+    canopy:
+      community: {species_config: configs/species/canopy_dominated.yaml}
+
+  traversability:
+    high:
+      environment:
+        traversability_params: {intercept: 3.0, passable_threshold: 0.4, obstacle_density: 0.05}
+    medium:
+      environment:
+        traversability_params: {intercept: 2.4, passable_threshold: 0.47, obstacle_density: 0.08}
+    low:
+      environment:
+        traversability_params: {intercept: 1.8, passable_threshold: 0.55, obstacle_density: 0.12}
+
+  area:
+    small:
+      environment: {width_m: 400, height_m: 400}
+    medium:
+      environment: {width_m: 1000, height_m: 1000}
+    large:
+      environment: {width_m: 2000, height_m: 2000}
+
+  temporal:
+    common:
+      community: {temporal_regime: common}
+    rare:
+      community: {temporal_regime: rare}
+
+  sensor:
+    equal:
+      experiment: {sensor_regime: equal}
+    payload:
+      experiment: {sensor_regime: payload}
+
+  budget:
+    equal_time:
+      experiment: {budget_type: equal_time}
+    equal_cost:
+      experiment: {budget_type: equal_cost}

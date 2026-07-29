@@ -98,8 +98,15 @@ from forest_acoustics.ecology import (
     occupancy_probability,
     place_sources,
 )
+from forest_acoustics.ecology.movement import drift_calls, nearest_site_ids
 from forest_acoustics.environment import build_environment
-from forest_acoustics.platforms import StaticNetwork, data_volume_gb, recording_energy_wh
+from forest_acoustics.metrics.localization import localization_error_sum_count
+from forest_acoustics.platforms import (
+    StaticNetwork,
+    data_volume_gb,
+    prepare_platform_cfg,
+    recording_energy_wh,
+)
 from forest_acoustics.sensors.classifier import apply_classifier
 from forest_acoustics.simulation.records import (
     CallSet,
@@ -186,7 +193,8 @@ def _build_detection_array(
     cfg: RunConfig,
     g_det: np.random.Generator,
     g_classifier: np.random.Generator,
-) -> tuple[np.ndarray, int]:
+    station_active_until_s: np.ndarray | None = None,
+) -> tuple[np.ndarray, int, float, int]:
     """Compute the ``(S, J, K)`` detection array and total call-level detections.
 
     Iterates occasions (outer) then sites (inner) -- a fixed order chosen so
@@ -214,9 +222,11 @@ def _build_detection_array(
     n_occasions = schedule.n_occasions
     y = np.zeros((n_guilds, n_sites, n_occasions), dtype=np.int64)
     n_detections_total = 0
+    loc_error_sum_m = 0.0
+    loc_count = 0
 
     if len(calls) == 0:
-        return y, n_detections_total
+        return y, n_detections_total, loc_error_sum_m, loc_count
 
     for k in range(n_occasions):
         start_s = float(schedule.occasion_start_s[k])
@@ -225,6 +235,12 @@ def _build_detection_array(
         if not np.any(time_mask):
             continue
         for j in range(n_sites):
+            # Station attrition (StaticStationCfg.attrition_rate_per_day): a
+            # station lost/failed before this occasion begins records nothing.
+            # `station_active_until_s is None` (default) => no attrition, so the
+            # draw sequence is byte-identical to prior behavior.
+            if station_active_until_s is not None and start_s >= station_active_until_s[j]:
+                continue
             site_id_value = int(layout.site_id[j])
             mask = time_mask & (call_site_id == site_id_value)
             if not np.any(mask):
@@ -242,6 +258,12 @@ def _build_detection_array(
                 t_s=start_s,
             )
             n_detections_total += int(np.count_nonzero(det_result.detected))
+            s, c = localization_error_sum_count(
+                subset.x_m, subset.y_m, det_result.detected,
+                float(layout.x_m[j]), float(layout.y_m[j]), sensor.array_size,
+            )
+            loc_error_sum_m += s
+            loc_count += c
             if np.any(det_result.detected):
                 classified = apply_classifier(
                     subset.species_index,
@@ -254,7 +276,7 @@ def _build_detection_array(
                 if classified_species.size > 0:
                     y[np.unique(classified_species), j, k] = 1
 
-    return y, n_detections_total
+    return y, n_detections_total, loc_error_sum_m, loc_count
 
 
 def run_static_survey(
@@ -297,6 +319,7 @@ def run_static_survey(
 
     species = SpeciesConfig.from_yaml(cfg.community.species_config)
     static_cfg = StaticStationCfg.from_yaml(cfg.platforms.static.config)
+    static_cfg = prepare_platform_cfg("static", static_cfg, cfg)
 
     net = StaticNetwork.build(static_cfg, env, sm, cfg.simulation.duration_s)
     layout, schedule, sensor = net.layout, net.schedule, net.sensor
@@ -312,7 +335,14 @@ def run_static_survey(
     sources = place_sources(species, layout, z_true, env, g_occ)
 
     g_calls = sm.generator("calls")
-    calls = generate_calls(species, sources, 0.0, cfg.simulation.duration_s, g_calls)
+    calls = generate_calls(
+        species,
+        sources,
+        0.0,
+        cfg.simulation.duration_s,
+        g_calls,
+        temporal_regime=cfg.community.temporal_regime,
+    )
 
     call_site_id = (
         _site_id_lookup_by_source(sources)[calls.source_id]
@@ -320,9 +350,38 @@ def run_static_survey(
         else np.empty(0, dtype=np.int64)
     )
 
+    # Animal movement (community.movement_speed_m_per_day): when > 0, sources
+    # drift over the window and each call is re-attributed to the nearest station
+    # by its drifted position -- a static station only hears a source that
+    # wanders within range. Drawn from the "movement" stream; a no-op (and no
+    # draw) when speed == 0, so default behavior/determinism is unchanged.
+    if cfg.community.movement_speed_m_per_day > 0.0 and len(calls) > 0:
+        calls = drift_calls(
+            calls, len(sources), cfg.community.movement_speed_m_per_day,
+            sm.generator("movement"), env.grid.width_m, env.grid.height_m,
+        )
+        call_site_id = nearest_site_ids(
+            calls.x_m, calls.y_m, layout.x_m, layout.y_m, layout.site_id
+        )
+
+    # Station attrition (StaticStationCfg.attrition_rate_per_day): when > 0, draw
+    # each station's loss time ~Exponential(rate) over the calendar window from
+    # the otherwise-unused "movement" stream (so the "sensor"/"classifier" draw
+    # sequences -- and thus default, rate=0 behavior -- are unchanged). Stations
+    # whose loss time exceeds the survey duration never fail.
+    station_active_until_s: np.ndarray | None = None
+    stations_lost = 0
+    if static_cfg.attrition_rate_per_day > 0.0:
+        rate_per_s = static_cfg.attrition_rate_per_day / 86400.0
+        # "propagation" stream is otherwise unused in the static pipeline; the
+        # "movement" stream is reserved for the movement model above.
+        g_attr = sm.generator("propagation")
+        station_active_until_s = g_attr.exponential(scale=1.0 / rate_per_s, size=layout.n_sites)
+        stations_lost = int(np.count_nonzero(station_active_until_s < cfg.simulation.duration_s))
+
     g_det = sm.generator("sensor")
     g_classifier = sm.generator("classifier")
-    y, n_detections = _build_detection_array(
+    y, n_detections, loc_error_sum_m, loc_count = _build_detection_array(
         species=species,
         layout=layout,
         schedule=schedule,
@@ -333,7 +392,9 @@ def run_static_survey(
         cfg=cfg,
         g_det=g_det,
         g_classifier=g_classifier,
+        station_active_until_s=station_active_until_s,
     )
+    localization_error_m = loc_error_sum_m / loc_count if loc_count > 0 else float("nan")
 
     species_ids = [guild.id for guild in species.guilds]
     detection_history = DetectionHistory(
@@ -363,6 +424,8 @@ def run_static_survey(
         "data_gb": n_sites * data_volume_gb(static_cfg.data_rate_mb_s, total_recording_time_s),
         "n_sites": float(n_sites),
         "n_occasions": float(schedule.n_occasions),
+        "stations_lost": float(stations_lost),
+        "localization_error_m": localization_error_m,
         "area_m2": float(env.grid.width_m * env.grid.height_m),
     }
 

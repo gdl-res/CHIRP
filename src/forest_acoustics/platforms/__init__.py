@@ -18,6 +18,7 @@ only re-export one of each name.
 
 from . import ugv as ugv
 from .base import Platform, RecordingSchedule
+from .budget import apply_budget, apply_sensor_regime, prepare_platform_cfg
 from .energy import (
     data_volume_gb,
     match_budget_n_stations,
@@ -38,7 +39,7 @@ from .uav import (
     self_noise_db,
     transit_time_s,
 )
-from .ugv import UGVMission
+from .ugv import UGVBaseUnplaceableError, UGVMission
 from .ugv import plan_mission as plan_ugv_mission
 from .ugv import recording_position as ugv_recording_position
 from .ugv import self_noise_db as ugv_self_noise_db
@@ -48,7 +49,10 @@ __all__ = [
     "RecordingSchedule",
     "StaticNetwork",
     "UAVMission",
+    "UGVBaseUnplaceableError",
     "UGVMission",
+    "apply_budget",
+    "apply_sensor_regime",
     "build_schedule",
     "data_volume_gb",
     "flight_power_w",
@@ -57,6 +61,7 @@ __all__ = [
     "max_endurance_s",
     "place_stations",
     "plan_mission",
+    "prepare_platform_cfg",
     "plan_ugv_mission",
     "recording_energy_wh",
     "recording_mode_power_w",

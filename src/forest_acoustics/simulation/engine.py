@@ -98,6 +98,12 @@ _STUB_METRIC_KEYS: tuple[str, ...] = ("mean_landscape", "stub_detection_rate", "
 #: metrics (math-model PDF eqs 130-131).
 _VERTICAL_SPLIT_M: float = 10.0
 
+#: Uniform habitat-covariate grid over canopy cover's natural [0, 1] range,
+#: used by the landscape-scale `occupancy_map_rmse` metric to evaluate each
+#: platform's fitted occupancy-habitat model across the *whole* covariate range
+#: (rewarding sampling breadth), independent of which sites were visited.
+_LANDSCAPE_COVARIATE_GRID: np.ndarray = np.linspace(0.0, 1.0, 51)
+
 #: Operational metric keys computed per replication by the Milestone-2
 #: static-survey path from the `SurveyResult.operational` tallies.
 _STATIC_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
@@ -107,6 +113,8 @@ _STATIC_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
     "data_gb",
     "n_sites",
     "n_occasions",
+    "stations_lost",
+    "localization_error_m",
     "n_calls",
     "n_detections",
 )
@@ -126,6 +134,7 @@ _STATIC_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = (
     "vertical_guild_bias",
     "habitat_effect_bias",
     "habitat_effect_sign_recovery",
+    "occupancy_map_rmse",
 )
 
 #: All per-replication metric keys aggregated (per platform) for the
@@ -145,7 +154,11 @@ _UAV_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
     "waypoints_visited",
     "waypoints_planned",
     "n_sites",
+    "n_passes",
+    "sorties_per_pass",
+    "n_sorties",
     "n_occasions",
+    "localization_error_m",
     "n_calls",
     "n_detections",
     "returned_to_base",
@@ -183,7 +196,11 @@ _UGV_SURVEY_OPERATIONAL_KEYS: tuple[str, ...] = (
     "effective_speed_ms",
     "sensor_quality",
     "n_sites",
+    "n_passes",
+    "sorties_per_pass",
+    "n_sorties",
     "n_occasions",
+    "localization_error_m",
     "n_calls",
     "n_detections",
     "returned_to_base",
@@ -376,6 +393,8 @@ def _static_survey_replication_row(
     psi_hat_sj = np.stack([e.psi_hat for e in estimates])
     estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
     true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    estimated_intercept = np.array([e.intercept for e in estimates], dtype=float)
+    true_intercept = np.array([g.occupancy.intercept_logit for g in species.guilds], dtype=float)
     rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
 
     ecological = compute_ecological_metrics(
@@ -386,6 +405,9 @@ def _static_survey_replication_row(
         true_habitat_coef,
         rare_mask,
         split_m=_VERTICAL_SPLIT_M,
+        estimated_intercept=estimated_intercept,
+        true_intercept=true_intercept,
+        landscape_covariate=_LANDSCAPE_COVARIATE_GRID,
     )
 
     row: dict[str, object] = {
@@ -403,6 +425,8 @@ def _static_survey_replication_row(
         "data_gb": result.operational["data_gb"],
         "n_sites": result.operational["n_sites"],
         "n_occasions": result.operational["n_occasions"],
+        "stations_lost": result.operational["stations_lost"],
+        "localization_error_m": result.operational["localization_error_m"],
         "n_calls": result.n_calls,
         "n_detections": result.n_detections,
     }
@@ -503,6 +527,8 @@ def _uav_survey_replication_row(
     psi_hat_sj = np.stack([e.psi_hat for e in estimates])
     estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
     true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    estimated_intercept = np.array([e.intercept for e in estimates], dtype=float)
+    true_intercept = np.array([g.occupancy.intercept_logit for g in species.guilds], dtype=float)
     rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
 
     ecological = compute_ecological_metrics(
@@ -513,6 +539,9 @@ def _uav_survey_replication_row(
         true_habitat_coef,
         rare_mask,
         split_m=_VERTICAL_SPLIT_M,
+        estimated_intercept=estimated_intercept,
+        true_intercept=true_intercept,
+        landscape_covariate=_LANDSCAPE_COVARIATE_GRID,
     )
 
     row: dict[str, object] = {
@@ -532,7 +561,11 @@ def _uav_survey_replication_row(
         "waypoints_visited": result.mission.waypoints_visited,
         "waypoints_planned": result.mission.waypoints_planned,
         "n_sites": result.operational["n_sites"],
+        "n_passes": result.operational["n_passes"],
+        "sorties_per_pass": result.operational["sorties_per_pass"],
+        "n_sorties": result.operational["n_sorties"],
         "n_occasions": result.operational["n_occasions"],
+        "localization_error_m": result.operational["localization_error_m"],
         "n_calls": result.n_calls,
         "n_detections": result.n_detections,
         "returned_to_base": result.mission.returned_to_base,
@@ -633,6 +666,8 @@ def _ugv_survey_replication_row(
     psi_hat_sj = np.stack([e.psi_hat for e in estimates])
     estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
     true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    estimated_intercept = np.array([e.intercept for e in estimates], dtype=float)
+    true_intercept = np.array([g.occupancy.intercept_logit for g in species.guilds], dtype=float)
     rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
 
     ecological = compute_ecological_metrics(
@@ -643,6 +678,9 @@ def _ugv_survey_replication_row(
         true_habitat_coef,
         rare_mask,
         split_m=_VERTICAL_SPLIT_M,
+        estimated_intercept=estimated_intercept,
+        true_intercept=true_intercept,
+        landscape_covariate=_LANDSCAPE_COVARIATE_GRID,
     )
 
     row: dict[str, object] = {
@@ -666,7 +704,11 @@ def _ugv_survey_replication_row(
         "effective_speed_ms": result.operational["effective_speed_ms"],
         "sensor_quality": result.operational["sensor_quality"],
         "n_sites": result.operational["n_sites"],
+        "n_passes": result.operational["n_passes"],
+        "sorties_per_pass": result.operational["sorties_per_pass"],
+        "n_sorties": result.operational["n_sorties"],
         "n_occasions": result.operational["n_occasions"],
+        "localization_error_m": result.operational["localization_error_m"],
         "n_calls": result.n_calls,
         "n_detections": result.n_detections,
         "returned_to_base": result.mission.returned_to_base,

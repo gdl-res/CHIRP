@@ -1,0 +1,301 @@
+# ground-dominated vertical community (Priority-1 "Community=G"): a richer
+# 12-guild pool spanning four vertical strata (ground / understory / canopy /
+# aerial) with a spread of source level, rarity, and call rate. Several guilds
+# are deliberately hard to detect (quiet cricket/insectivorous bat, rare
+# low-occupancy species) so that richness_recall is NOT saturated and spatial
+# coverage of low-occupancy guilds matters -- the basis for a platform-selection
+# crossover. The three community variants (balanced / ground_dominated /
+# canopy_dominated) differ ONLY in per-stratum occupancy.intercept_logit.
+#
+# Schema: forest_acoustics.config.SpeciesConfig / GuildCfg. SI units
+# (meters, seconds, hertz, decibels). Generated -- see scratchpad/gen_communities.py.
+
+guilds:
+
+  - id: ground_frog_loud
+    rare: false
+    occupancy:
+      intercept_logit: 2.20
+      habitat_coef: 0.5
+    vertical:
+      z_min_m: 0.0
+      z_max_m: 1.0
+      mean_m: 0.3
+      sd_m: 0.2
+    calling:
+      base_rate_per_hour: 18.0
+      diel: gaussian
+      diel_peak_hour: 21.0
+      diel_width_hour: 3.0
+    source:
+      level_db_mean: 86.0
+      level_db_sd: 4.0
+      center_frequency_hz: 2000.0
+      center_frequency_sd_hz: 120.0
+      bandwidth_hz: 500.0
+      duration_s_mean: 0.3
+      duration_s_sd: 0.09
+
+  - id: ground_frog_quiet
+    rare: false
+    occupancy:
+      intercept_logit: 0.90
+      habitat_coef: 0.4
+    vertical:
+      z_min_m: 0.0
+      z_max_m: 1.0
+      mean_m: 0.3
+      sd_m: 0.2
+    calling:
+      base_rate_per_hour: 6.0
+      diel: gaussian
+      diel_peak_hour: 22.0
+      diel_width_hour: 3.0
+    source:
+      level_db_mean: 76.0
+      level_db_sd: 4.0
+      center_frequency_hz: 2500.0
+      center_frequency_sd_hz: 150.0
+      bandwidth_hz: 400.0
+      duration_s_mean: 0.25
+      duration_s_sd: 0.07
+
+  - id: ground_cricket
+    rare: false
+    occupancy:
+      intercept_logit: 2.20
+      habitat_coef: 0.2
+    vertical:
+      z_min_m: 0.0
+      z_max_m: 1.0
+      mean_m: 0.3
+      sd_m: 0.2
+    calling:
+      base_rate_per_hour: 28.0
+      diel: gaussian
+      diel_peak_hour: 20.0
+      diel_width_hour: 5.0
+    source:
+      level_db_mean: 70.0
+      level_db_sd: 4.0
+      center_frequency_hz: 7000.0
+      center_frequency_sd_hz: 420.0
+      bandwidth_hz: 1200.0
+      duration_s_mean: 0.2
+      duration_s_sd: 0.06
+
+  - id: understory_bird
+    rare: false
+    occupancy:
+      intercept_logit: 1.80
+      habitat_coef: 0.3
+    vertical:
+      z_min_m: 1.0
+      z_max_m: 8.0
+      mean_m: 4.0
+      sd_m: 1.8
+    calling:
+      base_rate_per_hour: 12.0
+      diel: gaussian
+      diel_peak_hour: 6.0
+      diel_width_hour: 2.0
+    source:
+      level_db_mean: 90.0
+      level_db_sd: 4.0
+      center_frequency_hz: 4000.0
+      center_frequency_sd_hz: 240.0
+      bandwidth_hz: 1500.0
+      duration_s_mean: 0.5
+      duration_s_sd: 0.15
+
+  - id: understory_wren
+    rare: false
+    occupancy:
+      intercept_logit: 0.50
+      habitat_coef: 0.2
+    vertical:
+      z_min_m: 1.0
+      z_max_m: 8.0
+      mean_m: 4.0
+      sd_m: 1.8
+    calling:
+      base_rate_per_hour: 8.0
+      diel: gaussian
+      diel_peak_hour: 6.5
+      diel_width_hour: 2.2
+    source:
+      level_db_mean: 84.0
+      level_db_sd: 4.0
+      center_frequency_hz: 5000.0
+      center_frequency_sd_hz: 300.0
+      bandwidth_hz: 1600.0
+      duration_s_mean: 0.45
+      duration_s_sd: 0.14
+
+  - id: understory_rare
+    rare: true
+    occupancy:
+      intercept_logit: -1.40
+      habitat_coef: 0.3
+    vertical:
+      z_min_m: 1.0
+      z_max_m: 8.0
+      mean_m: 4.0
+      sd_m: 1.8
+    calling:
+      base_rate_per_hour: 4.0
+      diel: gaussian
+      diel_peak_hour: 6.0
+      diel_width_hour: 2.5
+    source:
+      level_db_mean: 80.0
+      level_db_sd: 4.0
+      center_frequency_hz: 3500.0
+      center_frequency_sd_hz: 210.0
+      bandwidth_hz: 1200.0
+      duration_s_mean: 0.4
+      duration_s_sd: 0.12
+
+  - id: canopy_bird_loud
+    rare: false
+    occupancy:
+      intercept_logit: -0.40
+      habitat_coef: -0.2
+    vertical:
+      z_min_m: 12.0
+      z_max_m: 28.0
+      mean_m: 22.0
+      sd_m: 3.5
+    calling:
+      base_rate_per_hour: 8.0
+      diel: gaussian
+      diel_peak_hour: 6.5
+      diel_width_hour: 2.5
+    source:
+      level_db_mean: 95.0
+      level_db_sd: 4.0
+      center_frequency_hz: 6000.0
+      center_frequency_sd_hz: 360.0
+      bandwidth_hz: 2000.0
+      duration_s_mean: 0.8
+      duration_s_sd: 0.24
+
+  - id: canopy_bird_mod
+    rare: false
+    occupancy:
+      intercept_logit: -1.70
+      habitat_coef: -0.1
+    vertical:
+      z_min_m: 12.0
+      z_max_m: 28.0
+      mean_m: 22.0
+      sd_m: 3.5
+    calling:
+      base_rate_per_hour: 5.0
+      diel: gaussian
+      diel_peak_hour: 6.5
+      diel_width_hour: 2.5
+    source:
+      level_db_mean: 88.0
+      level_db_sd: 4.0
+      center_frequency_hz: 5500.0
+      center_frequency_sd_hz: 330.0
+      bandwidth_hz: 1800.0
+      duration_s_mean: 0.7
+      duration_s_sd: 0.21
+
+  - id: canopy_rare
+    rare: true
+    occupancy:
+      intercept_logit: -3.60
+      habitat_coef: 0.1
+    vertical:
+      z_min_m: 12.0
+      z_max_m: 28.0
+      mean_m: 22.0
+      sd_m: 3.5
+    calling:
+      base_rate_per_hour: 3.0
+      diel: uniform
+      diel_peak_hour: 6.0
+      diel_width_hour: 3.0
+    source:
+      level_db_mean: 84.0
+      level_db_sd: 4.0
+      center_frequency_hz: 6500.0
+      center_frequency_sd_hz: 390.0
+      bandwidth_hz: 1800.0
+      duration_s_mean: 0.6
+      duration_s_sd: 0.18
+
+  - id: aerial_bird
+    rare: false
+    occupancy:
+      intercept_logit: -0.40
+      habitat_coef: -0.3
+    vertical:
+      z_min_m: 28.0
+      z_max_m: 42.0
+      mean_m: 34.0
+      sd_m: 4.0
+    calling:
+      base_rate_per_hour: 6.0
+      diel: gaussian
+      diel_peak_hour: 7.0
+      diel_width_hour: 3.0
+    source:
+      level_db_mean: 96.0
+      level_db_sd: 4.0
+      center_frequency_hz: 5000.0
+      center_frequency_sd_hz: 300.0
+      bandwidth_hz: 2200.0
+      duration_s_mean: 1.0
+      duration_s_sd: 0.30
+
+  - id: aerial_bat
+    rare: false
+    occupancy:
+      intercept_logit: -1.70
+      habitat_coef: 0.0
+    vertical:
+      z_min_m: 28.0
+      z_max_m: 42.0
+      mean_m: 34.0
+      sd_m: 4.0
+    calling:
+      base_rate_per_hour: 14.0
+      diel: gaussian
+      diel_peak_hour: 22.0
+      diel_width_hour: 4.0
+    source:
+      level_db_mean: 68.0
+      level_db_sd: 4.0
+      center_frequency_hz: 14000.0
+      center_frequency_sd_hz: 840.0
+      bandwidth_hz: 3000.0
+      duration_s_mean: 0.1
+      duration_s_sd: 0.03
+
+  - id: aerial_raptor_rare
+    rare: true
+    occupancy:
+      intercept_logit: -4.40
+      habitat_coef: -0.2
+    vertical:
+      z_min_m: 28.0
+      z_max_m: 42.0
+      mean_m: 34.0
+      sd_m: 4.0
+    calling:
+      base_rate_per_hour: 1.5
+      diel: uniform
+      diel_peak_hour: 12.0
+      diel_width_hour: 6.0
+    source:
+      level_db_mean: 98.0
+      level_db_sd: 4.0
+      center_frequency_hz: 3000.0
+      center_frequency_sd_hz: 180.0
+      bandwidth_hz: 1500.0
+      duration_s_mean: 0.9
+      duration_s_sd: 0.27

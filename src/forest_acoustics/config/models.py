@@ -213,6 +213,29 @@ class CommunityCfg(StrictModel):
 
     composition: str
     species_config: str | None = None
+    #: Temporal calling regime (Priority-1 "Temporal" factor). ``"common"`` uses
+    #: each guild's configured calling rate/diel unchanged; ``"rare"`` makes
+    #: calling rarer and more temporally concentrated (applied in
+    #: :mod:`forest_acoustics.ecology.calling`). Default ``"common"`` leaves
+    #: prior behavior unchanged.
+    temporal_regime: Literal["common", "rare"] = "common"
+    #: Animal-movement speed (metres per day). ``0.0`` (default) = stationary
+    #: sources (prior behavior). When ``> 0``, each source drifts in a fixed
+    #: random direction over the calendar window (see
+    #: :mod:`forest_acoustics.ecology.movement`), and calls are attributed to the
+    #: *nearest* recording site by their drifted emission position -- so a static
+    #: station only hears a source that wanders near it, while a mobile platform
+    #: sweeping the area can encounter sources across it. Models the "mobile
+    #: tracks moving animals" regime (a first-order directional-drift model, not
+    #: a full home-range/behaviour simulation).
+    movement_speed_m_per_day: float = 0.0
+
+    @field_validator("movement_speed_m_per_day")
+    @classmethod
+    def _movement_speed_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"movement_speed_m_per_day must be >= 0, got {v}")
+        return v
 
 
 class AmbientNoiseCfg(StrictModel):
@@ -426,12 +449,51 @@ class ExperimentCfg(StrictModel):
     priority: int
     budget_type: BudgetType
     output_dir: str
+    #: Sensor regime (Priority-1 "Sensor" factor). ``"payload"`` uses each
+    #: platform's own (realistic) sensor/array/quality; ``"equal"`` substitutes a
+    #: common reference microphone for every platform and disables the UGV
+    #: payload sensor-quality/array advantage (applied in the survey pipelines),
+    #: isolating platform mobility from payload. Default ``"payload"`` leaves
+    #: prior behavior unchanged.
+    sensor_regime: Literal["equal", "payload"] = "payload"
+    #: Reference landscape width (m) for the Priority-1 "survey area" factor.
+    #: When set, a mobile platform's candidate-waypoint count (``n_waypoints``)
+    #: is scaled by ``environment.width_m / area_ref_width_m`` so its spatial
+    #: sampling reach grows with survey area (a mobile platform is limited by
+    #: *time*, not sensor count), while a static network's fixed hardware count
+    #: (``n_stations``) does not scale -- the modelled mobile-vs-static
+    #: asymmetry. Applied in :func:`forest_acoustics.platforms.budget.apply_area_scaling`
+    #: before budget matching. ``None`` (default) disables scaling, preserving
+    #: prior behavior.
+    area_ref_width_m: float | None = None
+    #: Experiment-level override of the static network's
+    #: ``StaticStationCfg.attrition_rate_per_day`` (loss/theft/failure rate).
+    #: ``None`` (default) keeps whatever the loaded static config specifies;
+    #: set it to make static attrition an explicit scenario-matrix factor
+    #: (applied to the static platform in
+    #: `forest_acoustics.platforms.budget.prepare_platform_cfg`). No effect on
+    #: mobile platforms.
+    static_attrition_rate_per_day: float | None = None
 
     @field_validator("priority")
     @classmethod
     def _priority_nonnegative(cls, v: int) -> int:
         if v < 0:
             raise ValueError("priority must be >= 0")
+        return v
+
+    @field_validator("area_ref_width_m")
+    @classmethod
+    def _area_ref_positive(cls, v: float | None) -> float | None:
+        if v is not None and not v > 0:
+            raise ValueError(f"area_ref_width_m must be > 0, got {v}")
+        return v
+
+    @field_validator("static_attrition_rate_per_day")
+    @classmethod
+    def _static_attrition_nonnegative(cls, v: float | None) -> float | None:
+        if v is not None and v < 0:
+            raise ValueError(f"static_attrition_rate_per_day must be >= 0, got {v}")
         return v
 
 
@@ -651,6 +713,14 @@ class StaticStationCfg(StrictModel):
     occasions: int = 1
     occasion_length_s: float
     deploy_disturbance_db: float = 0.0
+    #: Mean rate (per day) at which a deployed station is lost to
+    #: theft/failure/flood/animal damage. ``0.0`` (default) = no attrition
+    #: (prior behavior). When ``> 0`` each station's failure time is drawn
+    #: ~Exponential(rate) over the calendar window; sampling occasions after
+    #: that time capture nothing (the recorder is gone) -- eroding the static
+    #: network's persistent-coverage advantage in long deployments or
+    #: high-loss (accessible/populated/wet) environments.
+    attrition_rate_per_day: float = 0.0
     sensor: SensorCfg
     battery_wh: float | None = None
     storage_gb: float | None = None
@@ -684,6 +754,13 @@ class StaticStationCfg(StrictModel):
     def _occasion_length_positive(cls, v: float) -> float:
         if not v > 0:
             raise ValueError("occasion_length_s must be > 0")
+        return v
+
+    @field_validator("attrition_rate_per_day")
+    @classmethod
+    def _attrition_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError("attrition_rate_per_day must be >= 0")
         return v
 
     @classmethod
@@ -757,6 +834,18 @@ class UAVCfg(StrictModel):
     #: narrow time-slice of the diel calling cycle; this places that slice (e.g.
     #: the dawn chorus). Default 21600 s = 06:00.
     launch_time_s: float = 21600.0
+    #: Ground turnaround between successive sorties within one calendar survey
+    #: window: battery swap / recharge plus pre-flight before the platform
+    #: re-launches. Together with the per-mission active span this governs how
+    #: many sorties fit in `simulation.duration_s` (see
+    #: `forest_acoustics.simulation.sortie.n_sorties_in_window`); each extra
+    #: sortie adds a sampling occasion and more sensor-hours over the same
+    #: calendar time, so `equal_time` budgets deliver comparable mobile effort.
+    turnaround_time_s: float = 900.0
+    #: Compute/interpretability upper bound on sorties per calendar window (the
+    #: physical count is otherwise governed by window / (mission + turnaround)).
+    #: At the 24 h pilot scale this rarely binds.
+    max_sorties: int = 60
 
     #: Mode-dependent platform self-noise levels at the sensor.
     self_noise_hover_db: float
@@ -866,6 +955,20 @@ class UAVCfg(StrictModel):
             raise ValueError(f"n_waypoints must be >= 1, got {v}")
         return v
 
+    @field_validator("turnaround_time_s")
+    @classmethod
+    def _turnaround_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"turnaround_time_s must be >= 0, got {v}")
+        return v
+
+    @field_validator("max_sorties")
+    @classmethod
+    def _max_sorties_at_least_one(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError(f"max_sorties must be >= 1, got {v}")
+        return v
+
     @field_validator("landing_canopy_cover_max")
     @classmethod
     def _landing_canopy_cover_max_in_range(cls, v: float) -> float:
@@ -947,6 +1050,16 @@ class UGVCfg(StrictModel):
     settling_time_s: float
     #: Recording duration per waypoint; UGVs dwell far longer than a UAV.
     dwell_s: float
+    #: Ground turnaround between successive sorties within one calendar survey
+    #: window (battery swap / recharge before the next tour). Together with the
+    #: per-mission active span this governs how many sorties fit in
+    #: `simulation.duration_s` (see
+    #: `forest_acoustics.simulation.sortie.n_sorties_in_window`). Larger than the
+    #: UAV default: the UGV carries a bigger battery and returns to base less
+    #: often, so between-tour servicing is a larger fixed cost.
+    turnaround_time_s: float = 1800.0
+    #: Compute/interpretability upper bound on sorties per calendar window.
+    max_sorties: int = 60
 
     #: Mode-dependent platform self-noise levels at the sensor. Recording
     #: (stationary, motors off) is expected to be the quietest mode.
@@ -1050,6 +1163,20 @@ class UGVCfg(StrictModel):
     def _n_waypoints_at_least_one(cls, v: int) -> int:
         if v < 1:
             raise ValueError(f"n_waypoints must be >= 1, got {v}")
+        return v
+
+    @field_validator("turnaround_time_s")
+    @classmethod
+    def _turnaround_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"turnaround_time_s must be >= 0, got {v}")
+        return v
+
+    @field_validator("max_sorties")
+    @classmethod
+    def _max_sorties_at_least_one(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError(f"max_sorties must be >= 1, got {v}")
         return v
 
     @classmethod

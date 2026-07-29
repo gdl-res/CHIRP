@@ -71,7 +71,8 @@ def test_run_ugv_survey_shapes_and_ranges() -> None:
     n_species = len(result.species_ids)
     n_visited = result.layout.n_sites
 
-    assert dh.y.shape == (n_species, n_visited, 1)
+    assert dh.y.shape == (n_species, n_visited, dh.n_occasions)
+    assert dh.n_occasions == int(result.operational["n_passes"])
     assert result.z_true.shape == (n_species, n_visited)
     assert result.psi_true.shape == (n_species, n_visited)
     assert set(np.unique(dh.y)).issubset({0, 1})
@@ -138,7 +139,10 @@ def test_build_ugv_observation_rows_shape_and_fields() -> None:
     dh = result.detection_history
     expected_n_rows = dh.n_species * dh.n_sites * dh.n_occasions
     assert len(rows) == expected_n_rows
-    assert dh.n_occasions == 1
+    # The UGV now runs repeated tours (sorties) across the calendar window (see
+    # forest_acoustics.simulation.sortie): one occasion per sortie (K >= 1),
+    # not the single-tour K == 1.
+    assert dh.n_occasions >= 1
 
     required_keys = {
         "species_id",
@@ -187,6 +191,35 @@ def test_run_ugv_survey_inaccessible_sites_reported(tmp_path: Path) -> None:
     assert visited_site_ids.isdisjoint(set(result.mission.inaccessible_site_ids))
     assert result.mission.returned_to_base is True
     assert result.mission.reserve_violated is False
+
+
+def test_run_ugv_survey_unplaceable_base_is_graceful_zero_site() -> None:
+    """When the UGV base lands on impassable terrain with no passable graph node
+    in range (``obstacle_density=1.0`` => every cell an obstacle), the survey
+    must NOT raise: it returns a valid zero-site "could not deploy" result
+    (0 visited sites, 0 detections, all candidates inaccessible), so an
+    experiment cell in low-traversability terrain is recorded rather than
+    crashing (see forest_acoustics.platforms.ugv.UGVBaseUnplaceableError)."""
+    cfg = load_config(M4_CONFIG_PATH)
+    impassable = cfg.model_copy(
+        update={
+            "environment": cfg.environment.model_copy(
+                update={"traversability_params": TraversabilityCfg(obstacle_density=1.0)}
+            )
+        }
+    )
+    result = run_ugv_survey(impassable, SeedManager(cfg.simulation.master_seed).replication(0))
+
+    assert result.operational["n_sites"] == 0.0
+    assert result.n_detections == 0
+    assert result.layout.n_sites == 0
+    assert result.mission.waypoints_visited == 0
+    assert result.mission.waypoints_inaccessible == cfg_n_waypoints(cfg)
+
+
+def cfg_n_waypoints(cfg: RunConfig) -> int:
+    assert cfg.platforms.ugv.config is not None
+    return UGVCfg.from_yaml(cfg.platforms.ugv.config).n_waypoints
 
 
 # ---------------------------------------------------------------------------

@@ -49,6 +49,29 @@ _MIN_TIME_PROBES = 200
 #: `diel_width_hour` relative to the requested window).
 _MAX_REJECTION_ROUNDS = 2000
 
+#: Temporal-regime transform (Priority-1 "Temporal" factor). ``"rare"`` scales
+#: every guild's calling rate down and tightens its diel window, making calling
+#: both rarer and more temporally concentrated; ``"common"`` leaves the guild's
+#: configured calling unchanged.
+_RARE_RATE_SCALE = 0.2
+_RARE_WIDTH_SCALE = 0.5
+
+
+def _regime_calling(calling: CallingCfg, temporal_regime: str) -> CallingCfg:
+    """Apply the temporal regime to one guild's calling config.
+
+    ``"common"`` returns the config unchanged. ``"rare"`` scales
+    ``base_rate_per_hour`` by :data:`_RARE_RATE_SCALE` and (for a ``"gaussian"``
+    diel shape) ``diel_width_hour`` by :data:`_RARE_WIDTH_SCALE`, so rare
+    communities call less and in a narrower window.
+    """
+    if temporal_regime != "rare":
+        return calling
+    update: dict[str, float] = {"base_rate_per_hour": calling.base_rate_per_hour * _RARE_RATE_SCALE}
+    if calling.diel == "gaussian":
+        update["diel_width_hour"] = calling.diel_width_hour * _RARE_WIDTH_SCALE
+    return calling.model_copy(update=update)
+
 
 def diel_rate_factor(calling: CallingCfg, t_s: ArrayLike) -> NDArray[np.float64]:
     """Unitless time-of-day factor multiplying the base calling rate.
@@ -156,6 +179,7 @@ def generate_calls(
     t_start_s: float,
     t_end_s: float,
     gen: np.random.Generator,
+    temporal_regime: str = "common",
 ) -> CallSet:
     """Generate all call events emitted by ``sources`` over ``[t_start_s, t_end_s]``.
 
@@ -187,8 +211,15 @@ def generate_calls(
     if n_sources == 0 or t_end_s <= t_start_s:
         return CallSet.empty(species_ids)
 
+    # Apply the temporal regime once per guild, then use the transformed calling
+    # config consistently for both the expected-count integral and the
+    # diel-weighted emission-time sampling below.
+    callings = [
+        _regime_calling(species.guilds[s].calling, temporal_regime) for s in range(n_guilds)
+    ]
+
     expected_per_guild = np.array(
-        [expected_calls(species.guilds[s].calling, t_start_s, t_end_s) for s in range(n_guilds)],
+        [expected_calls(callings[s], t_start_s, t_end_s) for s in range(n_guilds)],
         dtype=np.float64,
     )
 
@@ -219,7 +250,7 @@ def generate_calls(
         guild = species.guilds[s]
         src_cfg = guild.source
 
-        t_s[mask] = _sample_diel_weighted_times(guild.calling, t_start_s, t_end_s, n, gen)
+        t_s[mask] = _sample_diel_weighted_times(callings[s], t_start_s, t_end_s, n, gen)
 
         level_db[mask] = (
             gen.normal(src_cfg.level_db_mean, src_cfg.level_db_sd, size=n)

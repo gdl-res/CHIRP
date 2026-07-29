@@ -25,7 +25,8 @@ from forest_acoustics.io import read_parquet
 from forest_acoustics.visualization.phase_diagrams import plot_phase_diagram
 
 ROOT = Path("results/program")
-TIERS = ["t1_core", "t2_dynamics", "t3_capability", "t4_robustness"]
+TIERS = ["t1_core", "t2_dynamics", "t3_capability", "t4_robustness",
+         "t5_ugv_terrain", "t6_ugv_payload"]
 # metric -> higher_is_better
 METRICS = {
     "richness_recall": True,
@@ -126,23 +127,26 @@ def main() -> None:
         top = {m: s.head(3).to_dict() for m, s in sens.items() if not s.empty}
         lines.append(f"  top drivers: {top}\n")
 
-    # causal-ablation tables on t1 (2-level factors)
-    t1p = ROOT / "t1_core" / "aggregated_metrics.parquet"
-    if t1p.exists():
-        ag = read_parquet(t1p)
+    # causal-ablation tables (2-level factorial main effects + interactions).
+    for tier in ("t1_core", "t6_ugv_payload"):
+        tp = ROOT / tier / "aggregated_metrics.parquet"
+        if not tp.exists():
+            continue
+        ag = read_parquet(tp)
         two_level = [c.replace("factor_", "") for c in _factor_cols(ag) if ag[c].nunique() == 2]
-        lines.append(f"## Causal-ablation (t1, 2-level factors {two_level})\n")
-        for metric in ("occupancy_rmse", "richness_recall", "rare_species_detection_probability"):
+        lines.append(f"## Causal-ablation ({tier}, 2-level factors {two_level})\n")
+        for metric in ("occupancy_rmse", "richness_recall", "rare_species_detection_probability",
+                       "localization_error_m"):
             col = f"{metric}_mean"
             if col not in ag.columns or len(two_level) < 2:
                 continue
             try:
                 eff = factorial_effects(ag, two_level, col, group_cols=["factor_platform"])
                 eff = eff.loc[:, ~eff.columns.duplicated()]  # dedupe grouping col
-                eff.to_parquet(analysis / f"ablation_{metric}.parquet")
-                lines.append(f"- ablation_{metric}.parquet written ({len(eff)} rows)")
+                eff.to_parquet(analysis / f"ablation_{tier}_{metric}.parquet")
+                lines.append(f"- ablation_{tier}_{metric}.parquet written ({len(eff)} rows)")
             except Exception as e:  # noqa: BLE001
-                lines.append(f"- {metric}: factorial_effects failed ({e})")
+                lines.append(f"- {tier}/{metric}: factorial_effects failed ({e})")
         lines.append("")
 
     (ROOT / "README.md").write_text("\n".join(lines))

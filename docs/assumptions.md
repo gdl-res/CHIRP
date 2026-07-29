@@ -173,3 +173,81 @@ document is a complete register of what to check before trusting a result.
   `ranking_uncertainty`'s `metric=` argument, or down-weight
   `habitat_effect_bias` in the loss weights, rather than reading the raw
   default composite loss as a platform verdict.
+
+## Platform-comparison program: first-order models
+
+These models were added to make the static-vs-UAV-vs-UGV comparison meaningful
+(see `docs/platform_comparison_program.md`). Each is config-gated with a default
+that reproduces prior behavior, is documented at its implementation site, and is
+covered by `tests/unit/test_edge_case_features.py` / `tests/unit/test_sortie.py`.
+They supersede the "budget_type records intent but does not constrain" note
+above: `equal_cost` and `equal_labor` now *do* scale a platform's effort (see
+`platforms/budget.py`), as an explicit first-order model.
+
+### Matched-budget models are first-order scalar proxies
+
+`platforms.budget`: `equal_cost` scales each platform's primary unit count to a
+shared cost target (`UNIT_COST + OP_COST_PER_HOUR * hours`); `equal_labor` scales
+only the static station count by field-labour (`STATION_SETUP_H` plus an on-foot
+round-trip whose length scales with survey width and whose effort scales with a
+`terrain_slowdown` from the traversability params), leaving mobile `n_waypoints`
+unchanged (mobile reaches sites autonomously). These equalise one scalar proxy;
+they are not detailed logistics/procurement models. `equal_time` is a shared
+calendar duration (a no-op on platform configs). Mean access distance is a
+first-order `ACCESS_FRACTION * width` proxy, not a routed path from a real access
+point.
+
+### Coverage-pass sortie model
+
+`simulation.sortie` + the mobile surveys: a mobile platform flies repeated
+"coverage passes" over the calendar window, each pass a sequence of
+endurance-limited battery sorties that greedily cover the candidate pool once;
+`n_passes` becomes the number of sampling occasions. Assumes a fixed per-source
+heading is irrelevant to routing, that every pass re-covers the same reachable
+site set (so K is equal across sites), and that a servicing turnaround
+(`turnaround_time_s`) fully restores endurance. It does not model partial-battery
+opportunistic detours or crew scheduling.
+
+### Area scaling of the mobile candidate pool
+
+`platforms.budget.apply_area_scaling`: when `experiment.area_ref_width_m` is set,
+mobile `n_waypoints` scales linearly with `width / area_ref` (a mobile platform
+is time-limited, not hardware-limited, so its candidate targets span the region);
+static hardware count does not scale. This is the modelled mobile-vs-static
+asymmetry, not an optimised sampling design.
+
+### Static attrition is an independent per-station exponential hazard
+
+`simulation.survey`: with `attrition_rate_per_day > 0`, each station's loss time
+is drawn ~Exponential(rate) over the calendar window (from the otherwise-unused
+"movement" RNG stream, so default behavior is unchanged); occasions after loss
+capture nothing. Losses are independent and memoryless; there is no spatial
+correlation, recovery/replacement, or accessibility-dependent theft rate.
+
+### Animal movement is first-order directional drift with nearest-site attribution
+
+`ecology.movement`: with `movement_speed_m_per_day > 0`, each source drifts a
+fixed random heading, displaced by `speed * emission_time` (clipped to the
+landscape); calls are re-attributed to the nearest recording site by their
+drifted position. A fixed heading (no home-range restoring force, correlated
+turns, or habitat selection) and single-nearest-site attribution are deliberate
+simplifications — the smallest change that lets movement affect the platform
+comparison. Note the resulting finding is that movement favours *static*
+(space-time coincidence), documented in `docs/platform_comparison_program.md`.
+
+### Landscape occupancy-map RMSE uses a uniform covariate grid
+
+`metrics.ecological.occupancy_map_rmse`: the fitted vs true occupancy-habitat
+model is compared over a uniform grid on the covariate's natural `[0, 1]` range
+(`_LANDSCAPE_COVARIATE_GRID`), not the true (possibly non-uniform) landscape
+covariate distribution. This weights the whole gradient equally — a stronger
+"predict across the range" test that rewards sampling breadth.
+
+### Source localization is a first-order array-triangulation proxy
+
+`metrics.localization`: a detection localizes the source to the recording
+position with error = true source-to-sensor horizontal distance divided by the
+array element count (`max(1, array_size)`). This is a documented proxy for array
+aperture/SNR gain, not a beamforming/TDOA model, and assumes a single detecting
+sensor per call (the home/nearest site), so it captures relative platform
+differences rather than absolute localization accuracy.

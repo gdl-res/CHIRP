@@ -1245,3 +1245,58 @@ the same per-station schedule but `n_stations=6` (e.g. via
 reference_sensor_hours=36.0)`) produces 36 sensor-hours instead — see
 `docs/architecture.md` and `docs/reproducibility.md` for how full vs.
 budget-matched networks are expected to be compared.
+
+## Platform-comparison program additions
+
+New config knobs added for the platform-comparison study
+(`docs/platform_comparison_program.md`). All are optional with defaults that
+reproduce prior behavior.
+
+### `experiment` (`ExperimentCfg`) additions
+
+- `sensor_regime: "equal" | "payload"` (default `"payload"`) — `"equal"`
+  substitutes a common reference microphone for every platform and disables the
+  UGV payload sensor-quality/array advantage (isolates mobility from payload).
+- `area_ref_width_m: float | null` (default `null`) — reference landscape width
+  for the survey-area factor; when set, a mobile platform's `n_waypoints` scales
+  by `environment.width_m / area_ref_width_m` (static hardware count unaffected).
+- `static_attrition_rate_per_day: float | null` (default `null`) — experiment-
+  level override of `StaticStationCfg.attrition_rate_per_day`, so attrition can
+  be a scenario-matrix factor.
+- `budget_type` now supports `equal_labor` (field-labour-limited static
+  deployment) in addition to `equal_cost` and `equal_time`.
+
+### `community` (`CommunityCfg`) additions
+
+- `temporal_regime: "common" | "rare"` (default `"common"`) — `"rare"` makes
+  calling rarer and more temporally concentrated.
+- `movement_speed_m_per_day: float` (default `0.0`) — animal movement speed;
+  `> 0` drifts sources and re-attributes calls to the nearest recording site.
+
+### `StaticStationCfg` addition
+
+- `attrition_rate_per_day: float` (default `0.0`) — mean per-station loss rate
+  (theft/failure); stations lost mid-campaign record nothing thereafter. New
+  operational output: `stations_lost`.
+
+### `UAVCfg` / `UGVCfg` additions
+
+- `turnaround_time_s: float` (UAV default 900, UGV default 1800) — ground
+  servicing between coverage-pass sorties.
+- `max_sorties: int` (default 60) — compute/interpretability cap on sorties per
+  calendar window.
+
+### New reference configs
+
+- `configs/species/{balanced,ground_dominated,canopy_dominated}.yaml` — richer
+  12-guild communities (four vertical strata) differing only in per-stratum
+  occupancy; `configs/species/cryptic.yaml` — four guilds too quiet for a cheap
+  mono recorder (premium-sensor-only detection).
+- `configs/platforms/static_attrition.yaml` — static network with attrition on.
+- `configs/platforms/ugv_array.yaml` — UGV with a premium 4-mic array payload.
+
+### New output metric columns
+
+`occupancy_map_rmse` (landscape-scale, breadth-rewarding occupancy prediction
+error), `localization_error_m` (array-aware source-localization error),
+`stations_lost`, `n_sorties`, `n_passes`, `sorties_per_pass`.

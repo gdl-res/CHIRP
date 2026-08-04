@@ -1,171 +1,276 @@
 # Handoff — forest acoustic-monitoring platform comparison
 
-Status of the static-vs-UAV-vs-UGV comparison study built on the
-`forest_acoustics` simulator: what works, what didn't (and why), and what
-remains. Read alongside `docs/platform_comparison_program.md` (the program +
-findings), `docs/assumptions.md` (first-order models), and the memory notes
-under `~/.claude/projects/.../memory/` (project context).
+State of the static-vs-UAV-vs-UGV simulation study for the next agent. Read
+alongside:
 
-Last state: `main` @ commit `866f758`; **837 tests green**, ruff + mypy clean.
-Two commits landed (`e067d8f` capabilities + Priority-1/analysis; `866f758`
-UGV tiers + docs). Uncommitted local-only artifacts: `scripts/build_report.py`
-and the generated `results/program/report/report.{tex,pdf}` (results/ is
-gitignored).
-
----
-
-## 1. What works
-
-### Simulator capabilities added (all config-gated, defaults preserve behavior)
-- **Repeated sorties + coverage-pass relocation** (`simulation/sortie.py`,
-  `uav_survey.py`, `ugv_survey.py`): mobile platforms redeploy across the
-  calendar window; K = n_passes occasions; effort/coverage scale with survey
-  area. Determinism preserved; parallel == sequential.
-- **Survey-area factor + area-scaling** (`experiment.area_ref_width_m`,
-  `platforms/budget.apply_area_scaling`): mobile candidate-waypoint pool grows
-  with area, static hardware count does not.
-- **Richer communities** (`configs/species/{balanced,ground_dominated,canopy_dominated,cryptic}.yaml`):
-  12 guilds, four vertical strata; cryptic variant = premium-sensor-only guilds.
-- **Budgets/sensors/reliability**: `equal_labor` budget (field-labour-limited
-  static), static attrition (`attrition_rate_per_day`), sensor regime
-  (equal/payload), premium UGV mic array (`configs/platforms/ugv_array.yaml`).
-- **New metrics**: `occupancy_map_rmse` (breadth-rewarding landscape occupancy
-  prediction), `localization_error_m` (array-aware). Plus `stations_lost`,
-  `n_sorties`, `n_passes`.
-- **Animal movement** (`ecology/movement.py`): source drift + nearest-site
-  attribution (see §2 — it does not favour mobile, and that is the point).
-- **Graceful UGV non-deployment** (`platforms/ugv.UGVBaseUnplaceableError`):
-  impassable base → zero-site result, not a crash.
-
-### Experiment infrastructure
-- **Parallel runner** (`experiments/runner.py`, `--jobs`, `--prune-cells`):
-  deterministic, checkpoint/resume, failure-capture; verified byte-identical to
-  sequential.
-- **Tiered program** (`configs/experiments/t1_core..t6_ugv_payload.yaml`): 6
-  tiers, 364 cells, 100 reps, 0 failures; plus the 648-cell `priority1_full`.
-- **Analysis**: `scripts/analyze_program.py` (phase diagrams; sensitivity η² =
-  Sobol first-order for a balanced factorial; causal-ablation tables via
-  `experiments.ablation.factorial_effects`) and `scripts/analyze_priority1.py`.
-- **Report**: `scripts/build_report.py` → LaTeX + PDF results tables.
-
-### Findings (reproducible from the manifests)
-- **Platform choice is the dominant determinant** of every metric (η² 0.42–0.85).
-- **Static** wins the broad easy envelope and under `equal_cost` (cheap dense
-  ARUs blanket). **UAV** wins the hard-logistics regime (large, remote,
-  low-traversability, long + attrition, labour budget) on rare-detection and
-  occupancy-mapping. **UGV** wins large *ground-traversable* landscapes under a
-  labour budget on payload tasks (localization, cryptic species) or long quiet
-  dwell (rare species). **No universal winner.**
-- The UGV's two win mechanisms are separable (T6 ablation): array → richness +
-  localization; dwell → rare-detection (sensor-independent).
+- `docs/corrected_model_report.md` — **the primary document**: the corrected (v2)
+  model, its design rationale, the validation program, full results, and
+  limitations. Read this before changing scientific behaviour.
+- `CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md` — the specification being
+  implemented (work packages, phase gates).
+- `docs/platform_comparison_program.md` — the legacy (v1) tiered program.
+- `docs/assumptions.md` — first-order model assumptions.
 
 ---
 
-## 2. What didn't work / gotchas (and why)
+## 1. Repository state (verified)
 
-- **Subagent delegation was unreliable** in this environment (session limits,
-  "classifier unavailable"), despite CLAUDE.md mandating it. All work was done
-  by the primary agent directly. *Next time: don't depend on spawning subagents.*
-- **The comparison is trivially static-dominated without realism.** The first
-  Priority-1 pilots had static winning every cell. Four successive fixes were
-  each needed, each exposing the next binding constraint: effort gap (→ repeated
-  sorties) → site count (→ coverage-pass relocation) → survey area (→ area
-  factor) → **metric saturation** (→ richer 12-guild communities). *Lesson: the
-  platform comparison only becomes informative once realistic costs/capabilities
-  are modelled; a naive setup just measures effort.*
-- **`richness_recall` saturates** at 1.0 for static over few common guilds — not
-  discriminating. Mitigated with `occupancy_map_rmse`, rare-detection,
-  localization, and the cryptic community, but richness remains coarse.
-- **`canopy_ground_detection_ratio` is `inf`-prone** (÷0 ground detections),
-  which poisons cell means; the vertical-sampling story is reported via a
-  bounded high-detection fraction instead (`analyze_priority1.py`). Treat the
-  raw ratio as unreliable.
-- **Animal movement does NOT favour mobile** — space-time coincidence favours
-  always-on static sensors; passive-acoustic detection of a moving source is not
-  the "drone tracks animals" visual-tracking case. Honest negative, correctly
-  modelled; movement is a robustness axis, not a mobile-win regime.
-- **Disturbance approach-radius direction is inverted vs. design intent**
-  (`disturbance/suppression.py`): the model *reduces* suppression as the
-  approach radius grows (earlier onset → more recovery by recording time), but
-  CLAUDE.md intends approach disturbance to *penalise* mobile platforms. The old
-  verification tests asserted the intended direction and passed on a marginal
-  single-mission draw; they were corrected to the model's actual behaviour and
-  the mismatch flagged. **Open decision — see §3.** (memory:
-  `disturbance-approach-direction`.)
-- **Compute estimates were unreliable twice.** The 100-rep Priority-1 run was
-  ~2× the estimate (reduced to 50 reps); the "overnight" program actually ran in
-  ~1 h. *Lesson: time a few representative heavy cells (`run_simulation` at 2–3
-  reps) before committing to a long batch — `run_static_survey` timings mislead.*
-- **`--prune-cells` + `--resume` don't compose for re-aggregation.** Aggregation
-  reads per-cell dirs, which prune deletes, so a resume re-aggregates only the
-  re-run cells. The 48 failed Priority-1 cells were fixed via a separate mini-run
-  + table concatenation (`scratchpad/merge_fix48.py`). *Gotcha for future
-  partial re-runs.*
-- **`ugv_array` reports engine `platform="ugv"`.** Analysis must group by
-  `factor_platform` (the manifest identity), not the engine `platform` column,
-  or the array's wins are hidden under `ugv`. Fixed in `analyze_program.py`.
+| | |
+|---|---|
+| branch | `corrective-model-v2` (branched from `main`) |
+| latest commit | `225548b` "Add the manuscript figure pipeline and render it from the corrected results" |
+| previous | `7054fa2` "Add corrected simulation model (v2) and its reduced validation program" |
+| `main` | `866f758`, unchanged |
+| uncommitted | none |
+| tests | **1159 passed** (`python -m pytest -q`) |
+| lint / types | `ruff check src tests scripts` clean; `mypy src` clean (99 files) |
 
----
+`results/` is gitignored, so the run outputs under `results/corrected_v2/`
+(123 MB) and `results/program/` (4.8 MB) exist locally but are **not** in Git.
+That includes the working records
+`results/corrected_v2/{baseline_audit,wp2_notes,wp3_notes,wp8_notes}.md` and the
+generated `results/corrected_v2/README.md`. Everything needed to evaluate the
+work is in the committed `docs/corrected_model_report.md`.
 
-## 3. What's yet to be done
-
-### Decisions to make (flagged, not silently resolved)
-1. **Disturbance approach-radius direction** — fix the model so suppression is
-   *sustained through the platform's presence* (penalising approach, per intent),
-   or keep the current recovery-from-onset behaviour and update the design doc.
-   A Priority-2 decision; affects mobile disturbance cost.
-2. **Composite vs per-metric ranking** — the study reports per metric (no single
-   composite), because the default `composite_ecological_loss` is dominated by
-   the weakly-identified habitat coefficient under K=1 mobile surveys
-   (`docs/assumptions.md`). Decide whether to build a defensible weighted utility
-   and/or Pareto efficiency fronts (`metrics/pareto.py` has the tooling).
-
-### Original experiment-matrix priorities not yet run
-- **Priorities 2–5** of `forest_robotic_acoustics_experiment_matrix.pdf`:
-  disturbance study, full causal ablations, within-platform survey design,
-  structural robustness. Only Priority 1 + the edge-case/UGV tiers are done.
-
-### Modeling / feature gaps
-- **UGV routing policy is not consumed** — `plan_ugv_mission` uses a greedy
-  nearest-neighbour tour and ignores `route_policy` (carried only to provenance).
-- **Movement uses single-nearest-site attribution**; a geometry-based
-  multi-sensor detection model would be more faithful (but heavier).
-- **Unimplemented budget types** in the enum: `equal_operating_cost`,
-  `equal_energy`, `equal_audio`, `equal_sensor_hours` (only cost/time/labour act).
-- **Hybrid platform** coordination (CLAUDE.md optional 4th config) not built.
-- **Continuous Sobol** (`experiments.sensitivity.analyze_sobol` exists) not run;
-  sensitivity used the factorial η² (equivalent to first-order for a balanced
-  factorial, but no continuous-parameter total-order indices).
-- **Real-landscape (imported DEM/raster)** inputs not exercised in the program.
-
-### Verification / hygiene
-- The new first-order models have unit/integration tests but not all have a
-  dedicated **limiting-case test** under `tests/verification/` (CLAUDE.md prefers
-  one per model). Candidates: labour-budget monotonicity, attrition→0 identity,
-  movement→0 identity, occupancy-map-RMSE zero-when-fit-matches (unit test
-  exists; a survey-level verification would strengthen it).
-- **Commit the report** — `scripts/build_report.py` (reproducible) and, if
-  desired, `report.{tex,pdf}` to a committed `report/` directory (currently
-  under gitignored `results/`).
-
----
-
-## 4. How to reproduce
+To put the branch on `main`:
 
 ```bash
-pip install -e '.[dev]'            # or the project's install path
-pytest -q                          # 837 tests
-
-# run the program (each tier ~minutes; whole program ~1 h on 18 cores)
-for t in t1_core t2_dynamics t3_capability t4_robustness t5_ugv_terrain t6_ugv_payload; do
-  forest-acoustics run-experiment configs/experiments/$t.yaml \
-      -o results/program/$t -j 18 --prune-cells
-done
-python scripts/analyze_program.py   # phase diagrams, sensitivity, ablation tables
-python scripts/build_report.py      # results/program/report/report.tex
-cd results/program/report && pdflatex report.tex   # -> report.pdf
+git checkout main && git merge --ff-only corrective-model-v2
 ```
 
-Outputs: `results/program/<tier>/*.parquet`, `results/program/figures/*.png`,
-`results/program/analysis/*.parquet`, `results/program/report/report.pdf`.
-Everything is deterministic given code + config + seed.
+---
+
+## 2. Session goal and what was completed
+
+**Goal.** Finish the corrective pass: WP8, the reduced corrected validation
+program, and stop at Gate 7 (human review) before the full rerun.
+
+**Completed and verified.**
+
+- WP0–WP7 were already implemented (uncommitted) when this session started;
+  WP8 was executed here, and the whole pass is now committed as `7054fa2`.
+- Stage A smoke: 3 cells × 2 reps. Deterministic on rerun; the exhaustive
+  `match_reference` reproduces the production matcher's detections, `y` and
+  `p_detect` exactly at the pilot configuration.
+- Stage B module matrix: 288 cells × 10 reps, 0 failures.
+- Stage C: T1 (144×30), T2 (18×50), T5 (48×30), T6 (32×30), propagation (12×30),
+  each with a matched legacy-reference grid. 0 failures; 34 UGV replications
+  reported `infeasible` with reasons (not crashes).
+- Budget caps calibrated from Stage B and written into
+  `configs/experiments/corrected_base.yaml` with provenance.
+- `docs/corrected_model_report.md` written as the single evaluation document.
+
+**Headline result** (verified, tables in `results/corrected_v2/analysis/`). The
+corrected model changes the winner in **100 of 234** headline contrasts where
+both models report the metric (42.7%), concentrated in `occupancy_map_rmse`
+(86% of its 78 contrasts change, mostly static → uav). 180 of 780 corrected
+contrasts (23%) are practical ties. Static still wins most cells (470/780); the
+legacy conclusion that no platform dominates survives. **Read this together with
+the occupancy caveat in §6.**
+
+---
+
+## 3. Files changed, and why
+
+New modules (the corrected model, under `src/forest_acoustics/`):
+
+| path | why |
+|---|---|
+| `simulation/truth.py` | one platform-independent latent truth per replication; `truth_id` from a config-digest allowlist so separate processes rebuild it identically |
+| `simulation/receivers.py` | one `ReceiverIntervals` primitive per platform, so there is one matcher instead of three detection loops |
+| `simulation/matching.py` | reference + indexed pair matchers, required to agree by exact equality |
+| `simulation/pair_rng.py` | counter-based per-pair draws, which is what makes pruning and chunking bit-exact |
+| `simulation/history.py` | J-axis rule, support-scope and per-stratum metrics |
+| `simulation/survey_v2.py`, `simulation/adapters/` | corrected per-replication pipeline and platform adapters |
+| `disturbance/trajectory.py` | disturbance driven by the realized presence timeline, so approach accumulates |
+| `platforms/resources.py`, `platforms/budget_v2.py` | realized cost/labour/audio, with hard caps enforced by an effort scan |
+| `acoustics/range.py` | conservative prune radius as a declared model parameter |
+| `experiments/paired.py` | paired contrasts, bootstrap intervals, probability-best, equivalence |
+
+Modified (new behaviour gated on `experiment.science_model_version`; the legacy
+path is unchanged): `config/models.py` (new configuration),
+`simulation/engine.py` (dispatch), `simulation/records.py` (new records, chunked
+`site_index_at`), `simulation/seeds.py` (string-keyed RNG namespaces),
+`acoustics/{attenuation,detection}.py` (path-integrated vegetation),
+`routing/*` (graph-cost-aware policy interface), `metrics/localization.py`
+(renamed to a capability proxy),
+`experiments/{matrix,runner,aggregation}.py` (comparison groups, output schema).
+
+Manuscript figures (`225548b`):
+
+- `scripts/make_paper_figures.py` + `scripts/figures/` — four main-text and five
+  supporting figures rendered from `results/corrected_v2` to
+  `figures/generated/` (PDF, SVG, PNG), with the plotted values as CSV and a
+  provenance README. `scripts/figures/data.py::assert_headline` enforces the
+  metric allowlist in code, and it is stricter than the `headline_metric` column
+  in `analysis/*_comparison.parquet`, which marks the occupancy metrics as
+  headline.
+- Regenerate with
+  `python scripts/make_paper_figures.py --results results/corrected_v2 --output figures/generated`.
+
+Tooling and configuration:
+
+- `scripts/gen_corrected_manifests.py` — generates every `corrected_*` / `legacyref_*` manifest
+- `scripts/run_corrected_pilots.sh [ab|c|all]` — executes the program
+- `scripts/calibrate_budget_caps.py` — derives Stage-C caps from Stage B
+- `scripts/compare_corrected.py` — builds the corrected-vs-legacy tables
+- `configs/experiments/corrected_base.yaml`, `corrected_legacy_base.yaml`, and
+  the ten Stage-A/B/C manifests
+
+---
+
+## 4. Key decisions and assumptions
+
+Decisions (rationale in `docs/corrected_model_report.md` §3 and §5):
+
+1. **Legacy runs were re-executed** on the identical reduced grids rather than
+   compared against `results/program`, whose T1 held traversability fixed and
+   used different budget proxies. A winner change is therefore attributable to
+   the model, not the scenario.
+2. **`disturbance: none` means masking ON, amplitude 0** — not
+   `disturbance.enabled: false`, which is a master switch that also silences
+   platform self-noise (~8× UAV detections). Stage C holds this level.
+3. **Budget caps calibrated from Stage B** (`max_cost: 2200`, `max_labor_h: 19`)
+   because the schema defaults (12000 / 40) bind nothing at pilot scale. This
+   calibrates the caps, not the rate constants.
+4. **Headline metrics are the support-scope ones.** `richness_recall` and
+   `occupancy_rmse` are scoped to each platform's own sampled cells and are kept
+   as diagnostics; `vertical_guild_bias` is `-inf`-prone and likewise demoted;
+   `localization_capability_proxy_m` is excluded by construction (dividing by
+   the microphone count is an assumption, not a result).
+
+Assumptions that materially affect results — all **exploratory and
+uncalibrated**:
+
+- `veg_attenuation_db_per_m = 0.0` in every subset but the propagation one, at
+  the project owner's direction (2026-08-04). **Not platform-neutral**: measured
+  at 0.1 dB/m the UGV retains 15% of its detections and the UAV 37%, so 0.0 is
+  the most UGV-favourable setting the model offers. Any UGV-favourable result
+  must be reported with this assumption.
+- Resource rate constants (`PlatformResourceRatesCfg`), the disturbance
+  amplitude / radii / τ, and the mode-exposure weights are plausible orderings,
+  not measurements.
+- Practical-equivalence thresholds (0.02 recall-like, 0.01 RMSE-like) are
+  judgements set in `scripts/compare_corrected.py`.
+
+---
+
+## 5. Tests and checks run (results)
+
+```
+python -m pytest -q                     ->  1159 passed
+ruff check src tests scripts            ->  All checks passed
+mypy src                                ->  no issues in 99 source files
+```
+
+Program execution, measured on 20 cores / 31 GB:
+
+```
+Stage A + B   46 min    (-j 16)          ->  3 + 288 cells, 0 failures
+Stage C       9 h 37 m  (-j 16, T2 -j 8) ->  254 corrected + 254 legacy cells, 0 failures
+```
+
+Gate coverage is tabulated in `docs/corrected_model_report.md` §10.
+
+---
+
+## 6. Known issues and blockers
+
+**Blocker (process).** WP9 — the full 100-replication corrected program — must
+**not** start before the human owner reviews the pilot (corrective plan Gate 7,
+§22). That review is the next milestone.
+
+**Read alongside the figures.** Under the four permitted headline metrics, the
+corrected core comparison (T1) prefers **static in 169 of 192 cells, with the
+remaining 23 practical ties**; the UAV is never preferred and the UGV leads on
+the mean in 3 cells, all of them ties (`figures/generated/data/fig02_platform_preference.csv`).
+That is much starker than the 42.7% winner-change headline below, which is
+dominated by `occupancy_map_rmse` — a metric excluded from platform-selection
+claims for the reason in the next paragraph.
+
+**Highest-priority scientific issue (verified).** The occupancy metrics are
+worse than a trivial baseline. In a representative T1 cell the true occupancy
+rate is 0.478, so a constant predictor at the base rate scores RMSE **0.500**;
+the fitted models score 0.618 (static), 0.567 (uav), 0.605 (ugv). Every platform
+is worse than predicting the base rate, so `occupancy_map_rmse` — which drives
+86% of the corrected-vs-legacy winner changes — is not measuring mapping
+quality, and the UAV "wins" it by being least-bad. **Do not report the
+static → uav flips as better occupancy mapping** until the estimator or the
+metric is fixed.
+
+Other known issues:
+
+- Static stations receive **no deployment disturbance** in the corrected
+  adapter, though CLAUDE.md specifies one — an asymmetry in a mobile-vs-static
+  comparison.
+- `support_richness_recall` saturates at 1.0 in easy configurations; the cryptic
+  community and rare temporal regime exist to break that, and do so in T5/T6.
+- `canopy_ground_detection_ratio` and `vertical_guild_bias` are `inf`/`-inf`
+  prone; use the per-stratum recalls instead.
+- `--prune-cells` and `--resume` do not compose for re-aggregation: aggregation
+  reads the per-cell directories that prune deletes.
+- `ugv_array` reports engine `platform="ugv"`; group analyses by
+  `factor_platform` (the manifest identity), never the engine column.
+- Runtime estimates have been wrong twice historically. Time 2–3 representative
+  heavy cells before committing to a long batch.
+- Unimplemented budget types remain in the enum (`equal_operating_cost`,
+  `equal_energy`, `equal_sensor_hours`); `equal_recorded_audio` now binds but is
+  unused in Stage C.
+- Hybrid platform coordination is not built; real (imported DEM/raster)
+  landscapes are not exercised; continuous Sobol indices are not computed.
+- *Reported in an earlier session, not verified here:* subagent delegation was
+  unreliable in this environment. All work in this session was done by the
+  primary agent directly.
+
+---
+
+## 7. Prioritized next steps
+
+1. **Obtain the Gate-7 review.** The seven open questions are listed in
+   `docs/corrected_model_report.md` §9. Nothing below #2 should start first.
+2. **Fix the occupancy story** (§6): either improve the occupancy estimator so
+   it beats a base-rate predictor, or replace `occupancy_map_rmse` as a headline
+   metric. This currently qualifies the largest reported effect.
+3. **Decide the propagation assumption** — keep `veg = 0` for legacy
+   comparability, or enable attenuation and accept that the corrected and legacy
+   programs then differ in physics as well as in model.
+4. **WP9**, only after #1: corrected T1–T6 at 100 replications, rebuild the
+   analysis and report, preserve the legacy outputs.
+5. **WP10**: fold the per-topic documents the plan lists (§20) into or beside
+   `docs/corrected_model_report.md`, and correct stale statements in
+   `docs/assumptions.md` about mobile occasion count, budget enforcement,
+   approach disturbance, localization, and UGV routing.
+6. Lower priority: static deployment disturbance; continuous Sobol; real
+   landscapes; the remaining budget types; hybrid platform.
+
+---
+
+## 8. Exact commands to resume
+
+```bash
+cd /home/gdlres/Desktop/CHIRP
+git checkout corrective-model-v2          # latest work; main is at 866f758
+
+pip install -e '.[dev]'                   # only if the environment is fresh
+python -m pytest -q                       # expect 1159 passed
+ruff check src tests scripts && mypy src
+
+# Re-read the results without re-running any simulation:
+python scripts/compare_corrected.py
+python scripts/make_paper_figures.py --results results/corrected_v2 --output figures/generated
+less results/corrected_v2/README.md
+less docs/corrected_model_report.md
+
+# Re-run the pilot from scratch (~10.5 h total on 20 cores):
+python scripts/gen_corrected_manifests.py
+bash   scripts/run_corrected_pilots.sh ab
+python scripts/calibrate_budget_caps.py
+bash   scripts/run_corrected_pilots.sh c
+
+# One cell only, for debugging:
+forest-acoustics run-experiment configs/experiments/corrected_a_smoke.yaml -j 3
+```
+
+Do **not** run `configs/experiments/t*.yaml` (the legacy tiers) expecting
+corrected behaviour: those are `legacy_v1` and are frozen so `results/program`
+stays reproducible.

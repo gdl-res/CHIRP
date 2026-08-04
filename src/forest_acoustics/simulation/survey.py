@@ -100,7 +100,9 @@ from forest_acoustics.ecology import (
 )
 from forest_acoustics.ecology.movement import drift_calls, nearest_site_ids
 from forest_acoustics.environment import build_environment
-from forest_acoustics.metrics.localization import localization_error_sum_count
+from forest_acoustics.metrics.localization import (
+    localization_capability_proxy_sum_count,
+)
 from forest_acoustics.platforms import (
     StaticNetwork,
     data_volume_gb,
@@ -258,7 +260,7 @@ def _build_detection_array(
                 t_s=start_s,
             )
             n_detections_total += int(np.count_nonzero(det_result.detected))
-            s, c = localization_error_sum_count(
+            s, c = localization_capability_proxy_sum_count(
                 subset.x_m, subset.y_m, det_result.detected,
                 float(layout.x_m[j]), float(layout.y_m[j]), sensor.array_size,
             )

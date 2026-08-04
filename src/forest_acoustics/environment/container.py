@@ -166,14 +166,25 @@ class Environment:
         return level_arr
 
 
-def build_environment(cfg: RunConfig, sm: SeedManager) -> Environment:
+def build_environment(
+    cfg: RunConfig,
+    sm: SeedManager,
+    *,
+    gen: np.random.Generator | None = None,
+) -> Environment:
     """Construct an :class:`Environment` from a resolved config and seed manager.
 
-    All stochastic synthesis (canopy height, canopy cover) draws from the
-    single ``sm.generator("landscape")`` stream, in a fixed order (canopy
-    height, then canopy cover), so that repeated calls with a fresh
+    All stochastic synthesis (canopy height, canopy cover) draws from a single
+    generator, in a fixed order (canopy height, then canopy cover), so that
+    repeated calls with a fresh
     :class:`~forest_acoustics.simulation.seeds.SeedManager` constructed with
     the same ``master_seed`` are bit-for-bit reproducible.
+
+    ``gen`` defaults to the legacy positional stream ``sm.generator("landscape")``.
+    The corrected model passes ``sm.stream("truth/landscape")`` instead, so that
+    landscape synthesis lives in the truth namespace family alongside the rest
+    of the shared latent state. Draw order is identical either way, so this
+    argument changes *which* stream is consumed, never how much of it.
 
     Terrain is currently always flat (:func:`~.terrain.flat_terrain`); see
     :mod:`.terrain` for the spatially-correlated alternative available to
@@ -191,7 +202,7 @@ def build_environment(cfg: RunConfig, sm: SeedManager) -> Environment:
         height_m=cfg.environment.height_m,
         resolution_m=cfg.environment.resolution_m,
     )
-    rng = sm.generator("landscape")
+    rng = sm.generator("landscape") if gen is None else gen
 
     ground_elevation_m = flat_terrain(grid)
 

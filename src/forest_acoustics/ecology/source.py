@@ -23,7 +23,7 @@ import numpy as np
 
 from forest_acoustics.config import SpeciesConfig
 from forest_acoustics.environment import Environment
-from forest_acoustics.simulation.records import SourcePopulation, StationLayout
+from forest_acoustics.simulation.records import SiteSupport, SourcePopulation
 
 from .vertical_distribution import sample_source_height
 
@@ -43,7 +43,7 @@ _BOUNDARY_EPSILON_M = 1e-6
 
 def place_sources(
     species: SpeciesConfig,
-    layout: StationLayout,
+    layout: SiteSupport,
     Z: np.ndarray,
     env: Environment,
     gen: np.random.Generator,
@@ -67,8 +67,12 @@ def place_sources(
     Args:
         species: the community of guilds; ``species.guilds`` order defines
             ``species_index``/``species_ids`` in the returned population.
-        layout: site placements (``Z``'s second axis indexes into
-            ``layout``'s arrays in order).
+        layout: the indexed sites callers are placed around -- a
+            :class:`~forest_acoustics.simulation.records.StationLayout` on the
+            legacy path, an
+            :class:`~forest_acoustics.simulation.records.EcologicalSupport` on
+            the corrected path. ``Z``'s second axis indexes into its arrays in
+            order.
         Z: occupancy realization, shape ``(S, J)`` bool, e.g. from
             :func:`forest_acoustics.ecology.occupancy.assign_occupancy`.
         env: the scenario environment, queried for local canopy height and

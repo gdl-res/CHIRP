@@ -62,6 +62,11 @@ from forest_acoustics.io import (
     write_software_environment,
 )
 from forest_acoustics.metrics import compute_ecological_metrics
+from forest_acoustics.platforms.base import resolved_policy
+from forest_acoustics.simulation.history import (
+    support_occupancy_rmse,
+    support_richness_recall,
+)
 from forest_acoustics.simulation.seeds import SeedManager
 from forest_acoustics.simulation.state import RunState
 from forest_acoustics.simulation.survey import (
@@ -69,6 +74,8 @@ from forest_acoustics.simulation.survey import (
     build_observation_rows,
     run_static_survey,
 )
+from forest_acoustics.simulation.survey_v2 import SurveyResultV2, run_survey_v2
+from forest_acoustics.simulation.truth import LatentTruth, build_latent_truth
 from forest_acoustics.simulation.uav_survey import (
     UAVSurveyResult,
     build_uav_observation_rows,
@@ -221,6 +228,126 @@ _UGV_SURVEY_ECOLOGICAL_KEYS: tuple[str, ...] = _STATIC_SURVEY_ECOLOGICAL_KEYS
 #: Milestone-4 UGV-survey path.
 _UGV_SURVEY_METRIC_KEYS: tuple[str, ...] = (
     _UGV_SURVEY_OPERATIONAL_KEYS + _UGV_SURVEY_ECOLOGICAL_KEYS
+)
+
+#: Operational keys for the corrected (`science_model_version: v2`) path.
+#:
+#: A *union* over the three platform adapters rather than a per-platform tuple:
+#: the v2 path runs every enabled platform inside one run, so all of them share
+#: one replication-metrics schema. Keys a given platform does not report are
+#: filled with NaN (see :func:`_v2_replication_row`), which keeps the parquet
+#: schema stable across cells that enable different platform sets -- a
+#: precondition for the paired cross-platform analysis, where a missing column
+#: and a zero must not be confused.
+_V2_OPERATIONAL_KEYS: tuple[str, ...] = (
+    # Reported by every adapter.
+    "n_receivers",
+    "n_intervals",
+    "n_occasions",
+    "n_passes",
+    "n_sorties",
+    "nominal_recording_time_s",
+    "effective_recording_time_s",
+    "effective_recording_fraction",
+    "suppressed_call_fraction",
+    "n_calls_observed",
+    "distance_m",
+    # Static only.
+    "n_stations",
+    "stations_lost",
+    # Mobile only.
+    "sorties_per_pass",
+    "waypoints_visited",
+    "waypoints_planned",
+    "energy_wh",
+    "returned_to_base",
+    # UAV only.
+    "flight_time_s",
+    # UGV only.
+    "travel_time_s",
+    "settling_time_s",
+    "waypoints_inaccessible",
+    "effective_speed_ms",
+    "sensor_quality",
+    # An explicitly-labelled proxy, NOT a measured localization accuracy. It is
+    # emitted for study but excluded from headline platform-selection claims
+    # (corrective plan section 12.2); the analysis layer enforces that.
+    "localization_capability_proxy_m",
+    # Realized resources and the budget actually enforced (WP4). Reported for
+    # every budget type, capped only by the corrected ones.
+    "realized_cost",
+    "realized_labor_h",
+    "realized_calendar_time_s",
+    "realized_recorded_audio_h",
+    "realized_active_time_h",
+    "cost_capital",
+    "cost_operation",
+    "cost_labor",
+    "cost_transport",
+    "cost_maintenance",
+    "cost_attrition",
+    "cost_total",
+    "labor_setup_h",
+    "labor_deployment_h",
+    "labor_supervision_h",
+    "labor_service_h",
+    "labor_recovery_h",
+    "labor_retrieval_h",
+    "labor_total_h",
+    "requested_effort",
+    "realized_effort",
+    "budget_cap_value",
+    "budget_utilization",
+)
+
+#: Source-centred evaluation keys (`history.source_centred_recall`). Distinct
+#: from the receiver-centred ecological metrics: these compare against the
+#: shared latent truth directly and are only available to a simulator.
+_V2_SOURCE_RECALL_KEYS: tuple[str, ...] = (
+    "call_recall",
+    "source_recall",
+    "species_recall",
+    "mean_receivers_per_detected_call",
+)
+
+#: Absolute per-stratum detection counts, replacing the `inf`-prone
+#: `canopy_ground_detection_ratio` for vertical-composition claims
+#: (corrective plan section 4.10). Names track `VERTICAL_STRATUM_EDGES_M`.
+_V2_STRATUM_KEYS: tuple[str, ...] = (
+    "ground_detection_count",
+    "understory_detection_count",
+    "mid_canopy_detection_count",
+    "high_canopy_detection_count",
+)
+
+#: Per-stratum guild outcomes (corrective plan section 13.1). Absolute and
+#: recall-based, so a vertical claim rests on which guilds were actually
+#: recovered rather than on a ratio between two detection counts.
+_V2_STRATUM_GUILD_KEYS: tuple[str, ...] = tuple(
+    f"{name}_{suffix}"
+    for name in ("ground", "understory", "mid_canopy", "high_canopy")
+    for suffix in ("richness_recall", "false_absence_rate")
+)
+
+#: Ecological keys for the v2 path: the legacy set plus the cross-platform
+#: comparable support-grid occupancy RMSE. `occupancy_rmse` remains but is
+#: computed over each platform's *own* sampled site subset and so is not
+#: directly comparable across platforms -- see `simulation/history.py`.
+_V2_ECOLOGICAL_KEYS: tuple[str, ...] = (
+    *_STATIC_SURVEY_ECOLOGICAL_KEYS,
+    "support_occupancy_rmse",
+    "support_richness_recall",
+    "n_calls",
+    "n_detections",
+)
+
+#: All per-replication metric keys aggregated (per platform) for the v2 path.
+_V2_METRIC_KEYS: tuple[str, ...] = (
+    _V2_OPERATIONAL_KEYS
+    + _V2_ECOLOGICAL_KEYS
+    + _V2_SOURCE_RECALL_KEYS
+    + _V2_STRATUM_KEYS
+    + _V2_STRATUM_GUILD_KEYS
 )
 
 
@@ -760,6 +887,166 @@ def _run_ugv_survey_replications(
     return replication_rows, observation_rows
 
 
+def _uses_v2_survey(cfg: RunConfig) -> bool:
+    """Whether ``cfg`` selects the corrected (shared-truth) survey pipeline.
+
+    Opt-in and checked *before* the three legacy dispatches, so that
+    ``science_model_version: "v2"`` overrides them rather than competing with
+    them. Every existing manifest omits the field (it defaults to
+    ``"legacy_v1"``) and therefore keeps its exact previous dispatch.
+    """
+    return (
+        cfg.experiment.science_model_version == "v2" and cfg.community.species_config is not None
+    )
+
+
+def _v2_replication_row(
+    *,
+    scenario_id: str,
+    replication_id: int,
+    child_seed_manager: SeedManager,
+    budget_type_value: str,
+    result: SurveyResultV2,
+    truth: LatentTruth,
+    species: SpeciesConfig,
+    cfg: RunConfig,
+) -> dict[str, object]:
+    """Build one replication-metrics row from a corrected `SurveyResultV2`.
+
+    Differs from the three legacy row builders in three ways that matter for
+    the paired analysis:
+
+    - ``truth_id`` is recorded, so that pairing across platforms is *verifiable*
+      in the outputs rather than assumed from equal seeds;
+    - ``psi_true`` is sliced to the platform's own sampled cells to match the
+      detection history's ``J`` axis, while ``support_occupancy_rmse`` evaluates
+      the same fitted model over the *whole* support and is therefore the
+      cross-platform comparable occupancy error;
+    - absolute per-stratum detection counts are emitted instead of relying on
+      the ``inf``-prone canopy/ground ratio.
+    """
+    dh = result.detection_history
+
+    estimates = estimate_occupancy_all(dh)
+    psi_hat_sj = np.stack([e.psi_hat for e in estimates])
+    estimated_habitat_coef = np.array([e.habitat_coef for e in estimates], dtype=float)
+    true_habitat_coef = np.array([g.occupancy.habitat_coef for g in species.guilds], dtype=float)
+    estimated_intercept = np.array([e.intercept for e in estimates], dtype=float)
+    true_intercept = np.array([g.occupancy.intercept_logit for g in species.guilds], dtype=float)
+    rare_mask = np.array([g.rare for g in species.guilds], dtype=bool)
+
+    # The history's J axis is this platform's sampled subset of support cells;
+    # psi_true must be sliced to match rather than compared across mismatched
+    # axes.
+    psi_true_sampled = (
+        result.psi_true[:, dh.site_id] if dh.site_id.size else result.psi_true[:, :0]
+    )
+
+    ecological = compute_ecological_metrics(
+        dh,
+        psi_hat_sj,
+        psi_true_sampled,
+        estimated_habitat_coef,
+        true_habitat_coef,
+        rare_mask,
+        split_m=_VERTICAL_SPLIT_M,
+        estimated_intercept=estimated_intercept,
+        true_intercept=true_intercept,
+        landscape_covariate=_LANDSCAPE_COVARIATE_GRID,
+    )
+
+    # Project each guild's fitted occupancy-habitat model onto the full support
+    # so that every platform's error is measured over the same landscape.
+    support_covariate = truth.ecological_support.habitat_covariate
+    # Clipped like `inference.occupancy._sigmoid`: an unidentified guild can fit
+    # an arbitrarily large coefficient, and the saturated probability is the
+    # intended value there -- not an overflow warning.
+    logits = np.clip(
+        estimated_intercept[:, None]
+        + estimated_habitat_coef[:, None] * support_covariate[None, :],
+        -500.0,
+        500.0,
+    )
+    psi_hat_support = 1.0 / (1.0 + np.exp(-logits))
+
+    row: dict[str, object] = {
+        "scenario_id": scenario_id,
+        "replication_id": replication_id,
+        "seed": child_seed_manager.replication_seed(),
+        "platform": result.platform,
+        "policy": resolved_policy(cfg, result.platform),
+        "budget_type": budget_type_value,
+        "simulator_version": simulator_version(),
+        "status": "infeasible" if result.infeasible_reason else "completed",
+        # Provenance for the corrected schema (corrective plan section 19).
+        "science_model_version": "v2",
+        "truth_id": result.truth_id,
+        "disturbance_model": cfg.disturbance.model,
+        "infeasible_reason": result.infeasible_reason or "",
+        "n_calls": float(result.n_calls),
+        "n_detections": float(result.n_detections),
+        "support_occupancy_rmse": support_occupancy_rmse(psi_hat_support, truth),
+        "support_richness_recall": support_richness_recall(result.detection_history, truth),
+    }
+
+    # Union schema: a key this platform's adapter does not report is NaN, never
+    # silently zero.
+    for key in _V2_OPERATIONAL_KEYS:
+        row[key] = float(result.operational.get(key, float("nan")))
+
+    for key, value in zip(_V2_STRATUM_KEYS, result.stratum_detection_counts, strict=True):
+        row[key] = float(value)
+
+    for key in _V2_SOURCE_RECALL_KEYS:
+        row[key] = float(result.source_recall[key])
+
+    for key in _V2_STRATUM_GUILD_KEYS:
+        row[key] = float(result.stratum_metrics.get(key, float("nan")))
+
+    row.update(ecological)
+    return row
+
+
+def _run_v2_replications(
+    state: RunState,
+    seed_manager: SeedManager,
+    budget_type_value: str,
+) -> list[dict[str, object]]:
+    """Run the corrected pipeline for every replication and enabled platform.
+
+    The replication loop is *outer* and the platform loop *inner*, so that one
+    :class:`~forest_acoustics.simulation.truth.LatentTruth` is built once and
+    observed by each platform in turn. That ordering is the whole point of the
+    corrective pass: it is what makes the cross-platform differences paired
+    (same animals, same calls, same landscape) rather than confounded with
+    three independent ecological realizations.
+    """
+    cfg = state.config
+    assert cfg.community.species_config is not None
+    species = SpeciesConfig.from_yaml(cfg.community.species_config)
+
+    replication_rows: list[dict[str, object]] = []
+    for replication_id in range(cfg.simulation.replications):
+        child_seed_manager = seed_manager.replication(replication_id)
+        truth = build_latent_truth(cfg, child_seed_manager)
+
+        for platform in state.enabled_platforms:
+            result = run_survey_v2(cfg, child_seed_manager, platform, truth=truth)
+            replication_rows.append(
+                _v2_replication_row(
+                    scenario_id=state.scenario_id,
+                    replication_id=replication_id,
+                    child_seed_manager=child_seed_manager,
+                    budget_type_value=budget_type_value,
+                    result=result,
+                    truth=truth,
+                    species=species,
+                    cfg=cfg,
+                )
+            )
+    return replication_rows
+
+
 def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path:
     """Run one `forest_acoustics` simulation and write the standard output tree.
 
@@ -836,7 +1123,43 @@ def run_simulation(cfg: RunConfig, output_dir: str | Path | None = None) -> Path
     seed_manager = SeedManager(state.config.simulation.master_seed)
     budget_type_value = state.config.experiment.budget_type.value
 
-    if _uses_static_survey(state.config):
+    if _uses_v2_survey(state.config):
+        replication_rows = _run_v2_replications(state, seed_manager, budget_type_value)
+        write_replication_metrics(replication_rows, state.output_dir)
+
+        aggregated_rows = _aggregate_by_platform(
+            replication_rows,
+            scenario_id=state.scenario_id,
+            budget_type_value=budget_type_value,
+            metric_keys=_V2_METRIC_KEYS,
+            platform_order=state.enabled_platforms,
+        )
+        write_aggregated_metrics(aggregated_rows, state.output_dir)
+
+        env_cfg = state.config.environment
+        grid_nx = int(round(env_cfg.width_m / env_cfg.resolution_m))
+        grid_ny = int(round(env_cfg.height_m / env_cfg.resolution_m))
+        scenario_rows: list[dict[str, object]] = [
+            {
+                "scenario_id": state.scenario_id,
+                "replication_id": None,
+                "seed": None,
+                "platform": platform,
+                "policy": resolved_policy(state.config, platform),
+                "budget_type": budget_type_value,
+                "simulator_version": simulator_version(),
+                "status": "completed",
+                "science_model_version": "v2",
+                "priority": state.config.experiment.priority,
+                "n_platforms": len(state.enabled_platforms),
+                "replications": state.config.simulation.replications,
+                "grid_nx": grid_nx,
+                "grid_ny": grid_ny,
+            }
+            for platform in state.enabled_platforms
+        ]
+        write_scenario_table(scenario_rows, state.output_dir)
+    elif _uses_static_survey(state.config):
         replication_rows, observation_rows = _run_static_survey_replications(
             state, seed_manager, budget_type_value
         )

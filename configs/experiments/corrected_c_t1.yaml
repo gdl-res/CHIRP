@@ -1,0 +1,121 @@
+# Stage C / T1 subset -- corrected core platform comparison (plan section 17).
+# The legacy T1 grid restricted to the plan's subset, with traversability
+# varied (legacy T1 held it at medium) and the corrected budget names.
+
+name: corrected_c_t1
+base_config: configs/experiments/corrected_base.yaml
+output_dir: results/corrected_v2/corrected_c_t1
+replications: 30
+master_seed: 20260812
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  area:
+  - small
+  - large
+  community:
+  - balanced
+  - cryptic
+  temporal:
+  - common
+  - rare
+  traversability:
+  - high
+  - low
+  budget:
+  - equal_calendar_time
+  - equal_total_cost
+  - equal_human_labor
+  sensor:
+  - equal
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  area:
+    small:
+      environment:
+        width_m: 400
+        height_m: 400
+    large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+  community:
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+    cryptic:
+      community:
+        species_config: configs/species/cryptic.yaml
+  temporal:
+    common:
+      community:
+        temporal_regime: common
+    rare:
+      community:
+        temporal_regime: rare
+  traversability:
+    high:
+      environment:
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+    low:
+      environment:
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+  budget:
+    equal_calendar_time:
+      experiment:
+        budget_type: equal_calendar_time
+    equal_total_cost:
+      experiment:
+        budget_type: equal_total_cost
+    equal_human_labor:
+      experiment:
+        budget_type: equal_human_labor
+  sensor:
+    equal:
+      experiment:
+        sensor_regime: equal
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

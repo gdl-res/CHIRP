@@ -32,6 +32,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from forest_acoustics.simulation.records import UGVMissionLog, Waypoint
 
 from .energy import transit_energy_wh, ugv_drive_power_w
@@ -40,6 +42,7 @@ from .payload import ugv_effective_speed_ms, ugv_sensor_quality_db
 if TYPE_CHECKING:
     from forest_acoustics.config.models import SensorCfg, UGVCfg
     from forest_acoustics.environment import Environment, TraversabilityGraph
+    from forest_acoustics.routing.base import RoutePolicy
     from forest_acoustics.simulation.records import StationLayout
 
 __all__ = [
@@ -174,8 +177,67 @@ def _greedy_order(
     return order
 
 
+def _policy_order(
+    policy: RoutePolicy,
+    graph: TraversabilityGraph,
+    base_node: int,
+    candidates: list[tuple[int, int]],
+    layout: StationLayout,
+    gen: np.random.Generator | None,
+) -> list[tuple[int, int]]:
+    """Order reachable candidates with a configured :class:`RoutePolicy`.
+
+    The policy sees *graph* costs, not straight-line distance
+    (:class:`~forest_acoustics.routing.base.RouteCosts`): for a ground vehicle
+    the two can disagree about which candidate is nearest whenever an obstacle
+    sits between them, and it is the graph cost the UGV actually pays.
+
+    Unreachable candidates are excluded before the policy runs, so a policy can
+    never order a site the vehicle cannot drive to.
+    """
+    from forest_acoustics.routing.base import RouteCosts
+
+    n = len(candidates)
+    if n == 0:
+        return []
+
+    nodes = [node for _site_id, node in candidates]
+    base_to_site = np.array(
+        [graph.shortest_path_cost(base_node, node) for node in nodes], dtype=float
+    )
+    site_to_site = np.array(
+        [[graph.shortest_path_cost(a, b) for b in nodes] for a in nodes], dtype=float
+    )
+
+    # Candidate world coordinates, for policies that consult position directly
+    # (the habitat-stratified one) rather than pairwise cost.
+    site_id_to_row = {int(layout.site_id[i]): i for i in range(layout.n_sites)}
+    rows = [site_id_to_row[site_id] for site_id, _node in candidates]
+    x_m = np.asarray(layout.x_m, dtype=float)[rows]
+    y_m = np.asarray(layout.y_m, dtype=float)[rows]
+    base_x_m, base_y_m = graph.node_xy(base_node)
+
+    if gen is None:
+        gen = np.random.default_rng(0)
+    order_idx = policy.order(
+        x_m,
+        y_m,
+        float(base_x_m),
+        float(base_y_m),
+        gen,
+        RouteCosts(base_to_site=base_to_site, site_to_site=site_to_site),
+    )
+    return [candidates[int(i)] for i in order_idx]
+
+
 def plan_mission(
-    cfg: UGVCfg, env: Environment, graph: TraversabilityGraph, layout: StationLayout
+    cfg: UGVCfg,
+    env: Environment,
+    graph: TraversabilityGraph,
+    layout: StationLayout,
+    *,
+    policy: RoutePolicy | None = None,
+    gen: np.random.Generator | None = None,
 ) -> UGVMission:
     """Plan and execute one energy-feasible, graph-constrained UGV mission.
 
@@ -184,9 +246,15 @@ def plan_mission(
     inaccessible (no passable graph node nearby, or no graph path from
     base); inaccessible sites are reported (``waypoints_inaccessible``,
     ``inaccessible_site_ids``) and never attempted. The reachable sites are
-    then ordered by a greedy nearest-neighbor tour over *graph* cost (see
-    :func:`_greedy_order`) -- not Euclidean order, since graph cost is what
-    the UGV actually pays to travel between them.
+    then ordered over *graph* cost -- not Euclidean order, since graph cost is
+    what the UGV actually pays to travel between them.
+
+    With ``policy=None`` (the default, and what the frozen legacy pipeline
+    passes) the ordering is the built-in greedy nearest-neighbour tour
+    (:func:`_greedy_order`), leaving legacy behavior byte-identical. Passing a
+    :class:`~forest_acoustics.routing.base.RoutePolicy` makes the configured
+    ``UGVCfg.route_policy`` operational: previously it was carried into
+    provenance but never consulted (corrective plan section 4.8).
 
     Walking that order at the payload-reduced effective speed
     (:func:`~forest_acoustics.platforms.payload.ugv_effective_speed_ms`),
@@ -249,7 +317,11 @@ def plan_mission(
             continue
         candidates.append((site_id, node))
 
-    order = _greedy_order(graph, base_node, candidates)
+    order = (
+        _greedy_order(graph, base_node, candidates)
+        if policy is None
+        else _policy_order(policy, graph, base_node, candidates, layout, gen)
+    )
 
     v = ugv_effective_speed_ms(cfg)
     drive_power_w = ugv_drive_power_w(cfg, v)

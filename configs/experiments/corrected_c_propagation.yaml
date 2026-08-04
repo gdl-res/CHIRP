@@ -1,0 +1,126 @@
+# Stage C / propagation subset -- structural robustness of the ranking to the
+# vegetation-path model (plan sections 14.4 and 17). Same cells under
+# midpoint-canopy attenuation and path-integrated vegetation.
+#
+# Unlike the other subsets this one switches vegetation attenuation ON. At the
+# base config's 0.0 dB/m the canopy-cover term is multiplied by zero, so the
+# two path formulations are bit-identical and the comparison is vacuous.
+#
+# It runs at the lower of the two available strengths (0.02 dB/m). Attenuation
+# is a deliberate low setting throughout this pilot -- the other subsets keep
+# 0.0, matching the legacy program -- and that choice is not neutral between
+# platforms: at 0.1 dB/m the UGV retains 15% of its detections and the UAV 37%,
+# because a UGV's paths run under full canopy and a UAV's do not. Any
+# UGV-favourable result here must be read against that assumption. The measured
+# 0 / 0.02 / 0.1 sensitivity is in results/corrected_v2/wp8_notes.md.
+
+name: corrected_c_propagation
+base_config: configs/experiments/corrected_base.yaml
+output_dir: results/corrected_v2/corrected_c_propagation
+replications: 30
+master_seed: 20260816
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  propagation:
+  - midpoint
+  - path_integrated
+  vegetation:
+  - moderate
+  area:
+  - small
+  - large
+  community:
+  - balanced
+  temporal:
+  - rare
+  traversability:
+  - low
+  budget:
+  - equal_human_labor
+  sensor:
+  - payload
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  propagation:
+    midpoint:
+      acoustics:
+        vegetation_path_model: midpoint_canopy_attenuation
+    path_integrated:
+      acoustics:
+        vegetation_path_model: path_integrated_vegetation
+  vegetation:
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  area:
+    small:
+      environment:
+        width_m: 400
+        height_m: 400
+    large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+  community:
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+  temporal:
+    rare:
+      community:
+        temporal_regime: rare
+  traversability:
+    low:
+      environment:
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+  budget:
+    equal_human_labor:
+      experiment:
+        budget_type: equal_human_labor
+  sensor:
+    payload:
+      experiment:
+        sensor_regime: payload
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

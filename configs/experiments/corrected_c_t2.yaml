@@ -1,0 +1,111 @@
+# Stage C / T2 subset -- corrected crossover in survey duration (plan section
+# 17). Large, low-traversability landscape with static attrition on: the
+# regime where the legacy program put the static/mobile crossover.
+
+name: corrected_c_t2
+base_config: configs/experiments/corrected_base.yaml
+output_dir: results/corrected_v2/corrected_c_t2
+replications: 50
+master_seed: 20260813
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  duration:
+  - d1
+  - d7
+  - d30
+  budget:
+  - equal_total_cost
+  - equal_human_labor
+  area:
+  - large
+  traversability:
+  - low
+  attrition:
+  - high
+  community:
+  - balanced
+  sensor:
+  - payload
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+    d7:
+      simulation:
+        duration_s: 604800
+    d30:
+      simulation:
+        duration_s: 2592000
+  budget:
+    equal_total_cost:
+      experiment:
+        budget_type: equal_total_cost
+    equal_human_labor:
+      experiment:
+        budget_type: equal_human_labor
+  area:
+    large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+  traversability:
+    low:
+      environment:
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+  attrition:
+    high:
+      experiment:
+        static_attrition_rate_per_day: 0.5
+  community:
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+  sensor:
+    payload:
+      experiment:
+        sensor_regime: payload
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

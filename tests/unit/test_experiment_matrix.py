@@ -241,6 +241,9 @@ def test_scenario_factor_columns() -> None:
     assert columns["factor_budget"] == cell.factor_levels["budget"]
     assert set(columns.keys()) == {
         "scenario_id",
+        # Corrective-plan section 19 schema addition: identifies the set of cells
+        # that differ only in platform and therefore share one latent truth.
+        "comparison_group_id",
         "factor_platform",
         "factor_traversability",
         "factor_budget",

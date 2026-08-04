@@ -1,0 +1,80 @@
+# Stage A -- corrected-model smoke (CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md
+# section 17). Tiny landscape, one day, all three platforms against one shared
+# latent truth, no disturbance, equal sensors, deterministic propagation
+# (stochastic_sd_db: 0 in the base). Purpose is that the corrected pipeline
+# runs end to end and is reproducible -- not any scientific claim.
+
+name: corrected_a_smoke
+base_config: configs/experiments/corrected_base.yaml
+output_dir: results/corrected_v2/corrected_a_smoke
+replications: 2
+master_seed: 20260810
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  disturbance:
+  - none
+  sensor:
+  - equal
+  area:
+  - small
+  budget:
+  - equal_calendar_time
+  stochastic:
+  - deterministic
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse
+  sensor:
+    equal:
+      experiment:
+        sensor_regime: equal
+  area:
+    small:
+      environment:
+        width_m: 400
+        height_m: 400
+  budget:
+    equal_calendar_time:
+      experiment:
+        budget_type: equal_calendar_time
+  stochastic:
+    deterministic:
+      acoustics:
+        stochastic_sd_db: 0.0

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class BudgetType(str, Enum):  # noqa: UP042 -- public API contract requires (str, Enum)
@@ -31,6 +31,9 @@ class BudgetType(str, Enum):  # noqa: UP042 -- public API contract requires (str
     experiment result must state which of these was used.
     """
 
+    # Legacy names, kept so `results/priority1` and `results/program` stay
+    # reproducible. Under `science_model_version: "v2"` these resolve to the
+    # explicitly-named legacy proxies below rather than to a realized cap.
     equal_cost = "equal_cost"
     equal_operating_cost = "equal_operating_cost"
     equal_time = "equal_time"
@@ -38,6 +41,18 @@ class BudgetType(str, Enum):  # noqa: UP042 -- public API contract requires (str
     equal_labor = "equal_labor"
     equal_audio = "equal_audio"
     equal_sensor_hours = "equal_sensor_hours"
+
+    # Corrected names (corrective plan section 9.7). These say what is actually
+    # held equal, and -- unlike the legacy proxies -- are enforced as hard caps
+    # on *realized* resources for every platform, not just for static.
+    equal_calendar_time = "equal_calendar_time"
+    equal_total_cost = "equal_total_cost"
+    equal_human_labor = "equal_human_labor"
+    equal_recorded_audio = "equal_recorded_audio"
+    #: The legacy `equal_cost` unit-count proxy, named for what it is.
+    legacy_cost_proxy = "legacy_cost_proxy"
+    #: The legacy `equal_labor` static-only labour proxy, named for what it is.
+    legacy_static_labor_proxy = "legacy_static_labor_proxy"
 
 
 class StrictModel(BaseModel):
@@ -318,6 +333,31 @@ class AcousticsCfg(StrictModel):
     air_absorption_db_per_m: float = 0.0
     #: Additional vegetation/foliage attenuation, dB per meter of path length.
     veg_attenuation_db_per_m: float = 0.0
+    #: How vegetation density along the source-receiver path is reduced to the
+    #: single cover value the attenuation term consumes. A *structural* choice,
+    #: not a coefficient: the robustness program previously perturbed only
+    #: coefficients, which cannot show whether a conclusion survives a different
+    #: propagation formulation (corrective plan section 4.12).
+    #:
+    #: - ``"midpoint_canopy_attenuation"`` (default) samples cover once, at the
+    #:   path midpoint. Cheap, and exact when cover is homogeneous, but blind to
+    #:   what the path actually crosses -- a call travelling from a clearing,
+    #:   through dense forest, to a clearing is scored as if it crossed a
+    #:   clearing.
+    #: - ``"path_integrated_vegetation"`` averages cover over samples along the
+    #:   path, approximating the line integral in CLAUDE.md's "Extended
+    #:   propagation model".
+    vegetation_path_model: Literal[
+        "midpoint_canopy_attenuation", "path_integrated_vegetation"
+    ] = "midpoint_canopy_attenuation"
+    #: Target spacing (m) between path samples for
+    #: ``"path_integrated_vegetation"``. Smaller is a finer quadrature and
+    #: converges to the true line integral; it does not change the midpoint
+    #: model.
+    path_sample_spacing_m: float = 25.0
+    #: Upper bound on samples per path, so a long path over a fine landscape
+    #: cannot make the matcher's memory use unbounded.
+    path_max_samples: int = 64
     #: Logistic detection-probability model intercept: logit(p_detect) =
     #: detection_beta0 + detection_beta1 * snr_db.
     detection_beta0: float = -5.0
@@ -334,12 +374,62 @@ class AcousticsCfg(StrictModel):
     #: draw is made for classification (see
     #: :func:`forest_acoustics.sensors.classifier.apply_classifier`).
     classifier: ClassifierCfg | None = None
+    #: Detection probability below which a (call, receiver) pair may be pruned
+    #: before evaluation, in the corrected multi-receiver observation model.
+    #:
+    #: Detection probability is logistic and propagation noise is unbounded, so
+    #: no finite range makes detection strictly impossible; pruning is therefore
+    #: exact only up to this epsilon, which is why it is a documented model
+    #: parameter rather than an internal optimization constant. ``0.0`` (the
+    #: default) disables pruning and makes the model exact.
+    detection_prune_p_epsilon: float = 0.0
+    #: Standard deviations of favourable source-level and propagation noise
+    #: assumed when bounding the prune radius. Larger is more conservative.
+    detection_prune_n_sigma: float = 6.0
+    #: Hard override for the maximum evaluated source-receiver range (m).
+    #: ``None`` (default) derives it from the epsilon above.
+    max_detection_range_m: float | None = None
 
     @field_validator("stochastic_sd_db")
     @classmethod
     def _stochastic_sd_nonnegative(cls, v: float) -> float:
         if v < 0:
             raise ValueError("stochastic_sd_db must be >= 0")
+        return v
+
+    @field_validator("detection_prune_p_epsilon")
+    @classmethod
+    def _prune_epsilon_in_range(cls, v: float) -> float:
+        if not 0.0 <= v < 1.0:
+            raise ValueError(f"detection_prune_p_epsilon must be in [0, 1), got {v}")
+        return v
+
+    @field_validator("detection_prune_n_sigma")
+    @classmethod
+    def _prune_n_sigma_nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"detection_prune_n_sigma must be >= 0, got {v}")
+        return v
+
+    @field_validator("max_detection_range_m")
+    @classmethod
+    def _max_range_positive_if_set(cls, v: float | None) -> float | None:
+        if v is not None and not v > 0:
+            raise ValueError(f"max_detection_range_m must be > 0 if set, got {v}")
+        return v
+
+    @field_validator("path_sample_spacing_m")
+    @classmethod
+    def _path_spacing_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"path_sample_spacing_m must be > 0, got {v}")
+        return v
+
+    @field_validator("path_max_samples")
+    @classmethod
+    def _path_max_samples_at_least_two(cls, v: int) -> int:
+        if v < 2:
+            raise ValueError(f"path_max_samples must be >= 2, got {v}")
         return v
 
     @field_validator("air_absorption_db_per_m", "veg_attenuation_db_per_m")
@@ -384,6 +474,54 @@ class DisturbanceCfg(StrictModel):
     #: a survey should fall back to using ``radius_m`` as the approach
     #: radius as well.
     approach_radius_m: float | None = None
+    #: Which disturbance formulation to run.
+    #:
+    #: ``"legacy_impulse"`` (default) is the frozen legacy model: a single
+    #: exponential decaying from one onset instant per visit. Its approach
+    #: handling is known to be inverted -- shifting the onset earlier gives the
+    #: caller *more* recovery time by the start of recording, so a wider
+    #: approach radius or a slower platform *reduces* suppression.
+    #:
+    #: ``"trajectory_state"`` is the corrected model: a disturbance state
+    #: ``dD/dt = u(t) - D/tau`` driven by the platform's realized presence
+    #: timeline, so approach accumulates and recovery begins only once the
+    #: platform goes quiet or leaves. See
+    #: :mod:`forest_acoustics.disturbance.trajectory`.
+    model: Literal["legacy_impulse", "trajectory_state"] = "legacy_impulse"
+    #: Relative disturbance input by platform operating mode, for
+    #: ``model: "trajectory_state"``. A driving UGV or a hovering UAV disturbs
+    #: more than one sitting with its motors off.
+    #:
+    #: EXPLORATORY VALUES: these are plausible orderings, not empirical
+    #: calibration. They are exposed here so the ordering is auditable and can
+    #: be varied in a sensitivity study.
+    mode_exposure_weight: dict[str, float] = Field(
+        default_factory=lambda: {
+            "transit": 1.0,
+            "hover": 1.0,
+            "settling": 0.5,
+            "landed": 0.3,
+            "recording": 0.2,
+            "static": 0.0,
+        }
+    )
+    #: Exposure weight for a mode absent from ``mode_exposure_weight``.
+    default_mode_exposure_weight: float = 1.0
+
+    @field_validator("mode_exposure_weight")
+    @classmethod
+    def _mode_weights_nonnegative(cls, v: dict[str, float]) -> dict[str, float]:
+        bad = {k: w for k, w in v.items() if w < 0.0}
+        if bad:
+            raise ValueError(f"mode_exposure_weight values must be >= 0, got {bad}")
+        return v
+
+    @field_validator("default_mode_exposure_weight")
+    @classmethod
+    def _default_mode_weight_nonnegative(cls, v: float) -> float:
+        if v < 0.0:
+            raise ValueError(f"default_mode_exposure_weight must be >= 0, got {v}")
+        return v
 
     @field_validator("habituation_rate")
     @classmethod
@@ -443,12 +581,245 @@ class PlatformsCfg(StrictModel):
     ugv: PlatformCfg
 
 
+class SupportCfg(StrictModel):
+    """Platform-independent ecological support: the landscape's analysis units.
+
+    The support tessellates the landscape into the cells over which occupancy,
+    abundance and source placement are drawn. It is deliberately a property of
+    the *environment and experiment*, never of a platform: in the corrected
+    model every platform in a comparison group observes one shared latent truth
+    defined over this support, and platform siting selects a subset of these
+    cells to place receivers on.
+
+    ``spacing_m`` is a fixed pitch rather than a fixed cell count so that caller
+    density stays constant as the survey area grows. A fixed count would make
+    animal abundance vary inversely with area, confounding the survey-area
+    factor -- a headline experimental factor -- with abundance.
+    """
+
+    layout: Literal["lattice"] = "lattice"
+    #: Pitch of the support lattice (m). Cell count is
+    #: ``floor(width_m / spacing_m) * floor(height_m / spacing_m)``, at least 1.
+    spacing_m: float = 250.0
+
+    @field_validator("spacing_m")
+    @classmethod
+    def _spacing_positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"spacing_m must be > 0, got {v}")
+        return v
+
+
+class PlatformResourceRatesCfg(StrictModel):
+    """Cost and human-labour rates for one platform.
+
+    EXPLORATORY PARAMETERS. Every default below is a plausible order-of-magnitude
+    placeholder chosen to make the platforms' *structural* economics differ in
+    the documented direction -- static hardware is cheap per unit but expensive
+    in field labour per unit; a UAV is capital-cheap, labour-light per site but
+    supervision-heavy per sortie; a UGV is capital-expensive but nearly
+    unsupervised once deployed. They are NOT calibrated against procurement
+    quotes or field time-and-motion data. Any result that depends on their
+    magnitudes must be reported as a sensitivity, not as a finding
+    (corrective plan sections 9.8 and 22).
+
+    Costs are in arbitrary but consistent currency units; labour is in
+    person-hours.
+    """
+
+    # --- Cost ---------------------------------------------------------------
+    #: Purchase price of one deployable unit: one recorder, one airframe, one
+    #: ground vehicle.
+    capital_cost: float = 0.0
+    #: Fraction of ``capital_cost`` charged to this one survey. ``1.0`` treats
+    #: hardware as consumed; a small value amortizes a reusable robot across
+    #: many surveys, which is the economically meaningful difference between a
+    #: robot and a waypoint (corrective plan section 9.1).
+    amortization_fraction: float = 1.0
+    #: Consumables, power and wear per hour the platform is actively working.
+    operating_cost_per_active_h: float = 0.0
+    maintenance_cost_per_active_h: float = 0.0
+    #: Fixed per-survey cost of getting the equipment to the site.
+    transport_cost: float = 0.0
+    #: Replacement cost charged per unit lost to attrition during the survey.
+    attrition_cost_per_unit: float = 0.0
+    #: Cost of one person-hour, used to price the labour term into total cost.
+    operator_cost_per_h: float = 0.0
+
+    # --- Human labour -------------------------------------------------------
+    #: Fixed per-survey preparation (planning, charging, calibration).
+    setup_h: float = 0.0
+    #: Labour to place one unit in the field. For static this is per station and
+    #: is additionally charged the on-foot access travel below; for mobile
+    #: platforms it is per sortie launched.
+    deployment_h_per_unit: float = 0.0
+    #: Labour to recover one unit (static: per station retrieved; mobile: per
+    #: sortie recovered).
+    retrieval_h_per_unit: float = 0.0
+    #: Battery swap / charge / data offload servicing, per sortie.
+    service_h_per_sortie: float = 0.0
+    #: Fraction of active platform time that a human must attend. A UAV
+    #: typically requires a pilot in command throughout; a static recorder
+    #: requires nobody.
+    supervision_fraction: float = 0.0
+    #: Post-survey data handling per hour of recorded audio.
+    data_handling_h_per_recorded_h: float = 0.0
+    #: Whether each deployed unit additionally costs an on-foot round trip
+    #: through the landscape (true for hand-placed static recorders, false for
+    #: platforms that reach their own sites).
+    on_foot_access: bool = False
+
+    @field_validator(
+        "capital_cost",
+        "amortization_fraction",
+        "operating_cost_per_active_h",
+        "maintenance_cost_per_active_h",
+        "transport_cost",
+        "attrition_cost_per_unit",
+        "operator_cost_per_h",
+        "setup_h",
+        "deployment_h_per_unit",
+        "retrieval_h_per_unit",
+        "service_h_per_sortie",
+        "supervision_fraction",
+        "data_handling_h_per_recorded_h",
+    )
+    @classmethod
+    def _nonnegative(cls, v: float) -> float:
+        if v < 0:
+            raise ValueError(f"resource rates must be >= 0, got {v}")
+        return v
+
+
+def _default_static_rates() -> PlatformResourceRatesCfg:
+    """Cheap hardware, no supervision, expensive to hand-place and retrieve."""
+    return PlatformResourceRatesCfg(
+        capital_cost=120.0,
+        amortization_fraction=1.0,
+        operating_cost_per_active_h=0.02,
+        maintenance_cost_per_active_h=0.0,
+        transport_cost=150.0,
+        attrition_cost_per_unit=120.0,
+        operator_cost_per_h=35.0,
+        setup_h=1.0,
+        deployment_h_per_unit=0.25,
+        retrieval_h_per_unit=0.25,
+        service_h_per_sortie=0.0,
+        supervision_fraction=0.0,
+        data_handling_h_per_recorded_h=0.01,
+        on_foot_access=True,
+    )
+
+
+def _default_uav_rates() -> PlatformResourceRatesCfg:
+    """Reusable airframe, reaches its own sites, but needs a pilot throughout."""
+    return PlatformResourceRatesCfg(
+        capital_cost=6000.0,
+        amortization_fraction=0.05,
+        operating_cost_per_active_h=8.0,
+        maintenance_cost_per_active_h=6.0,
+        transport_cost=150.0,
+        attrition_cost_per_unit=0.0,
+        operator_cost_per_h=35.0,
+        setup_h=1.0,
+        deployment_h_per_unit=0.15,
+        retrieval_h_per_unit=0.1,
+        service_h_per_sortie=0.25,
+        supervision_fraction=1.0,
+        data_handling_h_per_recorded_h=0.01,
+        on_foot_access=False,
+    )
+
+
+def _default_ugv_rates() -> PlatformResourceRatesCfg:
+    """Expensive vehicle, slow, but largely unattended once under way."""
+    return PlatformResourceRatesCfg(
+        capital_cost=25000.0,
+        amortization_fraction=0.05,
+        operating_cost_per_active_h=4.0,
+        maintenance_cost_per_active_h=5.0,
+        transport_cost=400.0,
+        attrition_cost_per_unit=0.0,
+        operator_cost_per_h=35.0,
+        setup_h=1.5,
+        deployment_h_per_unit=0.5,
+        retrieval_h_per_unit=0.5,
+        service_h_per_sortie=0.5,
+        supervision_fraction=0.15,
+        data_handling_h_per_recorded_h=0.01,
+        on_foot_access=False,
+    )
+
+
+class ResourceModelCfg(StrictModel):
+    """Realized-resource accounting and the caps enforced against it.
+
+    Consumed only by the corrected budget types (``equal_total_cost``,
+    ``equal_human_labor``, ``equal_recorded_audio``). The legacy proxies ignore
+    it entirely, so existing manifests are unaffected.
+
+    The caps are what makes these budgets real: a platform plans its native
+    survey, its *realized* resources are computed from what it actually did, and
+    effort is reduced until the cap holds. A platform that cannot fit even its
+    smallest configuration under the cap is reported infeasible rather than
+    silently run over budget (corrective plan section 9.5).
+    """
+
+    static: PlatformResourceRatesCfg = Field(default_factory=_default_static_rates)
+    uav: PlatformResourceRatesCfg = Field(default_factory=_default_uav_rates)
+    ugv: PlatformResourceRatesCfg = Field(default_factory=_default_ugv_rates)
+
+    #: Total-cost cap for ``equal_total_cost``, in the same units as the rates.
+    max_cost: float = 12000.0
+    #: Human-labour cap for ``equal_human_labor``, in person-hours.
+    max_labor_h: float = 40.0
+    #: Recorded-audio cap for ``equal_recorded_audio``, in sensor-hours.
+    max_recorded_audio_h: float = 2000.0
+
+    #: Technician walking speed (m/s) for the on-foot access term.
+    walk_speed_ms: float = 1.0
+    #: Mean one-way access distance to a site, as a fraction of landscape width.
+    access_fraction: float = 0.4
+
+    @field_validator("max_cost", "max_labor_h", "max_recorded_audio_h", "walk_speed_ms")
+    @classmethod
+    def _positive(cls, v: float) -> float:
+        if not v > 0:
+            raise ValueError(f"resource caps and speeds must be > 0, got {v}")
+        return v
+
+    def for_platform(self, platform: str) -> PlatformResourceRatesCfg:
+        try:
+            rates: PlatformResourceRatesCfg = getattr(self, platform)
+        except AttributeError:
+            raise ValueError(f"no resource rates configured for platform {platform!r}") from None
+        return rates
+
+
 class ExperimentCfg(StrictModel):
     """Experiment-level priority, budget matching, and output location."""
 
     priority: int
     budget_type: BudgetType
     output_dir: str
+    #: Which generation of the scientific model to run.
+    #:
+    #: ``"legacy_v1"`` (default) is the model that produced the recorded
+    #: ``results/priority1`` and ``results/program`` trees: per-platform latent
+    #: truth, site-bound observation, impulse-onset disturbance. It is frozen
+    #: for reproducibility of those outputs and must not gain new behavior.
+    #:
+    #: ``"v2"`` is the corrected model: one platform-independent latent truth
+    #: per comparison group, multi-receiver observation, and a disturbance
+    #: model whose approach phase accumulates rather than decays.
+    science_model_version: Literal["legacy_v1", "v2"] = "legacy_v1"
+    #: Ecological support definition. Consumed only by ``science_model_version:
+    #: "v2"``; ignored by the legacy path, which derives its sites from each
+    #: platform's own layout.
+    support: SupportCfg = Field(default_factory=SupportCfg)
+    #: Realized cost/labour rates and the caps enforced against them. Consumed
+    #: only by the corrected budget types; the legacy proxies ignore it.
+    resources: ResourceModelCfg = Field(default_factory=ResourceModelCfg)
     #: Sensor regime (Priority-1 "Sensor" factor). ``"payload"`` uses each
     #: platform's own (realistic) sensor/array/quality; ``"equal"`` substitutes a
     #: common reference microphone for every platform and disables the UGV
@@ -624,6 +995,18 @@ class GuildCfg(StrictModel):
     calling: CallingCfg
     source: SourceCfg
     rare: bool = False
+    #: Multiplier on this guild's response to platform disturbance, for
+    #: ``disturbance.model: "trajectory_state"``. ``1.0`` (the default) is the
+    #: community-average response, so existing species configs are unchanged;
+    #: ``0.0`` makes a guild indifferent to platforms.
+    disturbance_sensitivity: float = 1.0
+
+    @field_validator("disturbance_sensitivity")
+    @classmethod
+    def _disturbance_sensitivity_nonnegative(cls, v: float) -> float:
+        if v < 0.0:
+            raise ValueError(f"disturbance_sensitivity must be >= 0, got {v}")
+        return v
 
 
 class SpeciesConfig(StrictModel):

@@ -24,7 +24,7 @@ currently is.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from forest_acoustics.simulation.records import MissionLog, Waypoint
@@ -128,6 +128,18 @@ class UAVMission:
         The UAV's :class:`~forest_acoustics.config.models.SensorCfg`
         (satisfies the shared
         :class:`~forest_acoustics.platforms.base.Platform` protocol).
+    arrival_times_s:
+        Mission-clock time, in seconds from mission start (``t=0``), at which
+        the UAV *begins recording* at each corresponding ``visited`` waypoint --
+        i.e. after transit, and after landing for a ``"landed"`` waypoint. Same
+        length and order as ``visited``, mirroring
+        :attr:`~forest_acoustics.platforms.ugv.UGVMission.arrival_times_s`.
+
+        Recorded here rather than reconstructed by replaying this function's
+        timing model downstream, which is what
+        ``uav_survey._reconstruct_arrival_times_s`` does on the legacy path.
+        Defaulted to an empty list so nothing that constructs a ``UAVMission``
+        positionally is affected.
     platform_type:
         Always ``"uav"``.
     """
@@ -135,6 +147,7 @@ class UAVMission:
     visited: list[Waypoint]
     log: MissionLog
     sensor: SensorCfg
+    arrival_times_s: list[float] = field(default_factory=list)
     platform_type: str = "uav"
 
 
@@ -194,6 +207,11 @@ def plan_mission(cfg: UAVCfg, env: Environment, route: Route) -> UAVMission:
     flight_time_s = 0.0
     distance_m = 0.0
     visited: list[Waypoint] = []
+    # Recording-start time per visited waypoint, on the mission clock. Advanced
+    # in lockstep with the energy/flight-time accounting below so the two can
+    # never drift apart.
+    arrival_times_s: list[float] = []
+    clock_s = 0.0
 
     for i in range(len(route)):
         wp_x = float(route.x_m[i])
@@ -235,6 +253,17 @@ def plan_mission(cfg: UAVCfg, env: Environment, route: Route) -> UAVMission:
         distance_m += transit_dist
         pos_x, pos_y = wp_x, wp_y
 
+        # Recording begins after transit, and after landing when landed.
+        clock_s += transit_t
+        if mode == "landed":
+            clock_s += cfg.landing_time_s
+        arrival_times_s.append(clock_s)
+        # Then the dwell itself, plus takeoff for a landed waypoint, before the
+        # next leg starts.
+        clock_s += cfg.dwell_s
+        if mode == "landed":
+            clock_s += cfg.takeoff_time_s
+
         rec_x, rec_y, rec_z = recording_position(env, wp_x, wp_y, cfg, mode)
         visited.append(
             Waypoint(site_id=int(route.site_id[i]), x_m=rec_x, y_m=rec_y, z_m=rec_z, mode=mode)
@@ -266,4 +295,6 @@ def plan_mission(cfg: UAVCfg, env: Environment, route: Route) -> UAVMission:
         n_return_events=1,
     )
 
-    return UAVMission(visited=visited, log=log, sensor=cfg.sensor)
+    return UAVMission(
+        visited=visited, log=log, sensor=cfg.sensor, arrival_times_s=arrival_times_s
+    )

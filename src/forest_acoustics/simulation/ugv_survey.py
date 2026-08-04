@@ -191,7 +191,9 @@ from forest_acoustics.ecology import (
 )
 from forest_acoustics.ecology.movement import drift_calls, nearest_site_ids
 from forest_acoustics.environment import build_environment, build_traversability_graph
-from forest_acoustics.metrics.localization import localization_error_sum_count
+from forest_acoustics.metrics.localization import (
+    localization_capability_proxy_sum_count,
+)
 from forest_acoustics.platforms import (
     UGVBaseUnplaceableError,
     plan_ugv_mission,
@@ -558,7 +560,7 @@ def run_ugv_survey(
                     sensor_gain_db=chunk_mission.sensor_quality_db,
                 )
                 n_detections += int(np.count_nonzero(det_result.detected))
-                s_loc, c_loc = localization_error_sum_count(
+                s_loc, c_loc = localization_capability_proxy_sum_count(
                     disturbed.x_m, disturbed.y_m, det_result.detected,
                     wp.x_m, wp.y_m, chunk_mission.sensor.array_size,
                 )

@@ -61,6 +61,7 @@ from forest_acoustics.io import (
     write_manifest,
     write_scenario_table,
 )
+from forest_acoustics.platforms.base import resolved_policy
 from forest_acoustics.simulation.checkpoint import (
     mark_completed,
     read_completed,
@@ -133,7 +134,7 @@ def _scenario_table_row(
         "replication_id": None,
         "seed": cell.config.simulation.master_seed,
         "platform": platform,
-        "policy": "none",
+        "policy": resolved_policy(cell.config, platform),
         "budget_type": cell.config.experiment.budget_type.value,
         "simulator_version": simulator_version(),
         "status": status,
@@ -158,7 +159,7 @@ def _failure_row(
         "replication_id": None,
         "seed": cell.config.simulation.master_seed,
         "platform": platform,
-        "policy": "none",
+        "policy": resolved_policy(cell.config, platform),
         "budget_type": cell.config.experiment.budget_type.value,
         "simulator_version": simulator_version(),
         "status": "failed",

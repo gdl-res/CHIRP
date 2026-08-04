@@ -22,9 +22,40 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 import numpy as np
 
 if TYPE_CHECKING:
-    from forest_acoustics.config.models import SensorCfg
+    from forest_acoustics.config.models import RunConfig, SensorCfg
 
-__all__ = ["Platform", "RecordingSchedule"]
+__all__ = ["Platform", "RecordingSchedule", "resolved_policy"]
+
+
+def resolved_policy(cfg: RunConfig, platform: str) -> str:
+    """The site-selection policy ``platform`` will actually use under ``cfg``.
+
+    Result tables previously recorded a literal ``"none"`` in their ``policy``
+    column for every run, which made it impossible to tell a coverage-routed
+    survey from a randomly-routed one after the fact (corrective plan section
+    4.9). This reads the resolved configuration instead.
+
+    Static stations have no route, so their policy is the *placement* rule that
+    decides where the network is sited -- the closest analogue, and the thing a
+    within-platform design study would vary.
+
+    Returns ``"unavailable"`` when the platform's config file is not set, which
+    is the stub path's situation rather than an error.
+    """
+    from forest_acoustics.config.models import StaticStationCfg, UAVCfg, UGVCfg
+
+    platform_cfg = getattr(cfg.platforms, platform, None)
+    path = getattr(platform_cfg, "config", None)
+    if path is None:
+        return "unavailable"
+
+    if platform == "static":
+        return str(StaticStationCfg.from_yaml(path).placement)
+    if platform == "uav":
+        return str(UAVCfg.from_yaml(path).route_policy)
+    if platform == "ugv":
+        return str(UGVCfg.from_yaml(path).route_policy)
+    return "unavailable"
 
 
 @runtime_checkable

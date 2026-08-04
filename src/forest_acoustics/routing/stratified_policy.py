@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from forest_acoustics.routing.base import RouteCosts
 from forest_acoustics.routing.graph import euclidean_distance_matrix
 
 __all__ = ["StratifiedPolicy"]
@@ -87,12 +88,16 @@ class StratifiedPolicy:
         base_x_m: float,
         base_y_m: float,
         gen: np.random.Generator,
+        costs: RouteCosts | None = None,
     ) -> np.ndarray:
         """Return a strata-interleaved visiting order.
 
         Falls back to :meth:`numpy.random.Generator.permutation` when
-        ``self.strata`` is ``None``.
+        ``self.strata`` is ``None``. ``costs`` is ignored: the interleaving is
+        driven by stratum membership, and the within-stratum ordering is a
+        coordinate sweep rather than a cost-minimizing tour.
         """
+        del costs
         x_m = np.asarray(x_m, dtype=float)
         y_m = np.asarray(y_m, dtype=float)
         n = len(x_m)

@@ -17,11 +17,42 @@ Concrete policies:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-__all__ = ["RoutePolicy"]
+__all__ = ["RouteCosts", "RoutePolicy"]
+
+
+@dataclass(frozen=True)
+class RouteCosts:
+    """Precomputed pairwise traversal costs between candidate waypoints.
+
+    Lets one policy serve both platforms (corrective plan section 11). A UAV
+    flies straight lines, so its costs are the Euclidean distances a policy can
+    derive from the coordinates itself and ``None`` is passed. A UGV pays
+    graph-routed cost around obstacles -- which can rank two candidates in the
+    opposite order to their straight-line distance -- so its adapter computes
+    these from the traversability graph and passes them in.
+
+    Attributes
+    ----------
+    base_to_site:
+        Cost from the base to each candidate, shape ``(N,)``.
+    site_to_site:
+        Cost between candidates, shape ``(N, N)``.
+    """
+
+    base_to_site: np.ndarray
+    site_to_site: np.ndarray
+
+    def __post_init__(self) -> None:
+        n = self.base_to_site.shape[0]
+        if self.site_to_site.shape != (n, n):
+            raise ValueError(
+                f"site_to_site must have shape ({n}, {n}), got {self.site_to_site.shape}"
+            )
 
 
 @runtime_checkable
@@ -40,6 +71,7 @@ class RoutePolicy(Protocol):
         base_x_m: float,
         base_y_m: float,
         gen: np.random.Generator,
+        costs: RouteCosts | None = None,
     ) -> np.ndarray:
         """Return a visiting order for the given candidate waypoints.
 
@@ -53,6 +85,11 @@ class RoutePolicy(Protocol):
         gen:
             Dependency-injected random number generator. Deterministic
             policies may ignore it except for tie-breaking.
+        costs:
+            Optional precomputed traversal costs (:class:`RouteCosts`). When
+            ``None``, distance-based policies fall back to Euclidean distance
+            over the coordinates. Policies that do not use inter-waypoint
+            distance at all (random, stratified) ignore this.
 
         Returns
         -------

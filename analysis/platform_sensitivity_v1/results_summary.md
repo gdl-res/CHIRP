@@ -1,6 +1,6 @@
 # Results — platform-selection sensitivity and decision boundaries
 
-What 49,560 paired replications say about whether the corrected model's platform
+What 55,280 paired replications say about whether the corrected model's platform
 preferences survive changes to the mechanisms that produce them, and where the
 preference boundaries lie.
 
@@ -139,10 +139,26 @@ threshold to quote.** Static minus UGV, support richness recall,
 | 0.20 | +0.070 | +0.003 | −0.327 |
 | 0.50 | +0.068 | −0.016 | −0.331 |
 
-- **1 day**: Static holds throughout; the only crossovers are on false-absence
-  rate at attrition ≥ 0.20.
-- **7 days**: crossovers at 0.05–0.20 depending on the response, and as low as
-  **0.01–0.025** for false-absence rate.
+After adaptive refinement of every crossover to a bracket of 0.025 or finer
+(23 sign changes located, widest bracket exactly 0.025):
+
+| duration | response | crossover bracket |
+|---|---|---|
+| 1 day | false-absence rate | 0.200–0.225 |
+| 7 days | false-absence rate | 0.010–0.025, 0.025–0.050 |
+| 7 days | support richness recall | 0.075–0.100, 0.175–0.200, 0.225–0.250 |
+| 7 days | source recall | 0.075–0.100, 0.175–0.200, 0.200–0.225 |
+| 7 days | rare-species detection | 0.150–0.175, 0.475–0.500 |
+| 30 days | — | no crossover: the UGV leads at zero attrition |
+
+Several responses cross more than once because the contexts differ; the brackets
+are reported per (duration, context, response) in `attrition_threshold.csv` and
+are never collapsed into one number.
+
+- **1 day**: Static holds throughout; the only crossover is on false-absence
+  rate at 0.200–0.225.
+- **7 days**: crossovers from as low as **0.010–0.025** (false-absence rate) to
+  0.225–0.250, depending on response and context.
 - **30 days**: no crossover exists — the UGV is already ahead at *zero*
   attrition, and attrition only widens the gap.
 

@@ -83,6 +83,9 @@ re-running anything.
   enforces this in code.
 - Uncertainty is a 95% percentile bootstrap over matched `truth_id` blocks —
   whole replications are resampled, never individual platform rows.
+- The equivalence-threshold analysis emits `equivalence_transitions.csv`
+  alongside its summary, recording which platform lost each contrast that became
+  a tie as the tolerance widened.
 - Two different "probability" columns appear and mean different things.
   `probability_a_better` is the fraction of matched blocks in which one platform
   beats another, and an exact tie counts toward neither. `probability_best` is

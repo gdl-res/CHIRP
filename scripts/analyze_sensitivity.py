@@ -49,8 +49,10 @@ from sensitivity.core import (  # noqa: E402
 )
 from sensitivity.qc import (  # noqa: E402
     CheckResult,
+    check_no_accidental_pooling,
     check_no_duplicate_platform_rows,
     check_paired_truth_within_groups,
+    check_platform_column_is_the_manifest_identity,
     check_swept_parameter_reached_model,
 )
 
@@ -435,11 +437,25 @@ def analysis2_attrition(durations: Sequence[str] = ("d1", "d7", "d30")) -> list[
 
     for duration in durations:
         try:
-            sweep = load_manifest_results(RESULTS, f"sens_a2_attrition_{duration}")
             reference = load_manifest_results(RESULTS, f"sens_a2_reference_{duration}")
+            screening = load_manifest_results(RESULTS, f"sens_a2_attrition_{duration}")
         except FileNotFoundError as exc:
             checks.append(CheckResult(f"attrition {duration} present", False, str(exc)))
             continue
+        # The adaptive-refinement levels are the same experiment at a finer
+        # attrition grid, so they concatenate rather than forming a new family.
+        try:
+            refined = load_manifest_results(RESULTS, f"sens_a2_refine_{duration}")
+            sweep = pd.concat([screening, refined], ignore_index=True, sort=False)
+        except FileNotFoundError:
+            checks.append(
+                CheckResult(
+                    f"attrition {duration} refinement present", False,
+                    f"sens_a2_refine_{duration} has not been run; crossover brackets "
+                    "will be wider than the specification's 0.025",
+                )
+            )
+            sweep = screening
 
         combined, family_checks = attach_reference(
             sweep, reference, sweep_factors=["factor_attrition"]
@@ -460,7 +476,7 @@ def analysis2_attrition(durations: Sequence[str] = ("d1", "d7", "d30")) -> list[
     # The attrition probability as a number, so a crossover can be located on a
     # continuous axis rather than between two level names.
     rates = {
-        design.level_name("a", p): p for p in design.ATTRITION_PROBABILITIES
+        design.level_name("a", p): p for p in design.ALL_ATTRITION_PROBABILITIES
     }
     table["attrition_rate_per_day"] = table["factor_attrition"].map(rates)
     table = table.sort_values(
@@ -469,6 +485,17 @@ def analysis2_attrition(durations: Sequence[str] = ("d1", "d7", "d30")) -> list[
     )
     table = _annotate_crossovers(table, cell_columns=cell_columns)
     _write(table, "attrition_threshold")
+
+    crossings = table[table["sign_change_to_next"].astype(bool)]
+    widest = float(crossings["crossover_bracket_width"].max()) if len(crossings) else 0.0
+    checks.append(
+        CheckResult(
+            "every Static-UGV crossover is bracketed to 0.025 or finer",
+            widest <= 0.025 + 1e-9,
+            f"{len(crossings)} sign changes located, widest bracket {widest:.3f}",
+            {"n_crossings": int(len(crossings)), "widest_bracket": widest},
+        )
+    )
     return checks
 
 
@@ -504,6 +531,37 @@ def _annotate_crossovers(table: pd.DataFrame, *, cell_columns: Sequence[str]) ->
     table["crossover_bracket_width"] = (
         table["next_attrition_rate"] - table["attrition_rate_per_day"]
     )
+
+    # The specification asks for three further thresholds alongside the sign
+    # change: where the difference enters the practical-equivalence region, and
+    # where the probability that the mobile platform is best crosses 0.5 and
+    # 0.8. Each is reported as the interval the grid resolves, not as a point.
+    for column in (
+        "enters_equivalence_to_next",
+        "p_best_b_crosses_50_to_next",
+        "p_best_b_crosses_80_to_next",
+    ):
+        table[column] = False
+
+    for _, group in table.groupby(group_columns, dropna=False):
+        ordered = group.sort_values("attrition_rate_per_day")
+        threshold = float(ordered["equivalence_threshold"].iloc[0])
+        equivalent = ordered["mean_difference"].abs().to_numpy() <= threshold
+        probability = ordered.get("probability_best_b")
+        probability = (
+            probability.to_numpy() if probability is not None else np.full(len(ordered), np.nan)
+        )
+        for i in range(len(ordered) - 1):
+            if not equivalent[i] and equivalent[i + 1]:
+                table.loc[ordered.index[i], "enters_equivalence_to_next"] = True
+            for level, column in ((0.5, "p_best_b_crosses_50_to_next"),
+                                  (0.8, "p_best_b_crosses_80_to_next")):
+                if (
+                    np.isfinite(probability[i])
+                    and np.isfinite(probability[i + 1])
+                    and probability[i] < level <= probability[i + 1]
+                ):
+                    table.loc[ordered.index[i], column] = True
     return table
 
 
@@ -519,9 +577,15 @@ def analysis3_propagation() -> list[CheckResult]:
         check_no_duplicate_platform_rows(
             frame, extra_keys=["factor_propagation", "factor_ambient"]
         ),
+        check_platform_column_is_the_manifest_identity(frame),
     ]
     cell_columns = ["factor_context", "factor_ambient", "factor_propagation"]
-    table = summarize(frame, cell_columns=cell_columns)
+    # Absolute detections are a required outcome here: attenuation obviously
+    # lowers detection counts, and the scientific question is whether it also
+    # reorders platforms, so both have to be visible in the same table.
+    table = summarize(
+        frame, cell_columns=cell_columns, metrics=[*ECOLOGICAL_METRICS, "n_detections"]
+    )
 
     magnitudes: dict[str, float] = {"veg0_shared": 0.0}
     formulations: dict[str, str] = {"veg0_shared": "identical at zero"}
@@ -535,6 +599,15 @@ def analysis3_propagation() -> list[CheckResult]:
     table["veg_attenuation_db_per_m"] = table["factor_propagation"].map(magnitudes)
     table["path_formulation"] = table["factor_propagation"].map(formulations)
     _write(table, "propagation_magnitude")
+    checks.append(
+        check_no_accidental_pooling(
+            table,
+            cell_columns=cell_columns,
+            expected_cells=len(design.CTX_PROP4)
+            * len(design.AMBIENT_NOISE_LEVELS)
+            * len(design.PROPAGATION_LEVELS),
+        )
+    )
     return checks
 
 
@@ -650,6 +723,48 @@ def analysis5_equivalence(table_names: Sequence[str]) -> list[CheckResult]:
                 }
             )
     summary = pd.DataFrame(rows)
+
+    # Transitions from platform-preferred to equivalent as the threshold widens.
+    # The winner counts above say how many contrasts each platform holds at a
+    # given threshold; this says which platform *lost* them, which is what
+    # decides whether widening the tolerance is neutral between platforms.
+    verdict_at = {
+        threshold: pd.Series(
+            np.where(
+                _classify(contrasts["mean_difference"], threshold),
+                "equivalent",
+                np.where(
+                    (contrasts["mean_difference"] > 0) == contrasts["higher_is_better"],
+                    contrasts["platform_a"],
+                    contrasts["platform_b"],
+                ),
+            ),
+            index=contrasts.index,
+        )
+        for threshold in EQUIVALENCE_GRID
+    }
+    transitions = []
+    for lower, upper in zip(EQUIVALENCE_GRID, EQUIVALENCE_GRID[1:], strict=False):
+        became_tie = (verdict_at[lower] != "equivalent") & (verdict_at[upper] == "equivalent")
+        for (table_name, metric), group in contrasts.assign(
+            _from=verdict_at[lower], _tie=became_tie
+        ).groupby(["analysis_table", "metric"]):
+            lost = group.loc[group["_tie"], "_from"].value_counts()
+            transitions.append(
+                {
+                    "threshold_from": lower,
+                    "threshold_to": upper,
+                    "analysis_table": table_name,
+                    "metric": metric,
+                    "n_became_equivalent": int(group["_tie"].sum()),
+                    **{
+                        f"lost_by_{platform}": int(lost.get(platform, 0))
+                        for platform in design.PLATFORM_LABELS
+                    },
+                }
+            )
+    _write(pd.DataFrame(transitions), "equivalence_transitions")
+
     _write(summary, "equivalence_threshold")
 
     effects = contrasts[

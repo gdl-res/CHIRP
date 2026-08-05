@@ -47,9 +47,9 @@ FAMILIES: dict[str, list[str]] = {
         "sens_a1_static_effort",
         "sens_a1_static_effort_random",
     ],
-    "sens_a2_reference_d1": ["sens_a2_attrition_d1"],
-    "sens_a2_reference_d7": ["sens_a2_attrition_d7"],
-    "sens_a2_reference_d30": ["sens_a2_attrition_d30"],
+    "sens_a2_reference_d1": ["sens_a2_attrition_d1", "sens_a2_refine_d1"],
+    "sens_a2_reference_d7": ["sens_a2_attrition_d7", "sens_a2_refine_d7"],
+    "sens_a2_reference_d30": ["sens_a2_attrition_d30", "sens_a2_refine_d30"],
 }
 
 #: Manifests that stand alone: they run every platform themselves.

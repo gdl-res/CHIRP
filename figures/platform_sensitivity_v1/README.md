@@ -20,6 +20,9 @@ re-running anything.
   enforces this in code.
 - Uncertainty is a 95% percentile bootstrap over matched `truth_id` blocks —
   whole replications are resampled, never individual platform rows.
+- The equivalence-threshold analysis emits `equivalence_transitions.csv`
+  alongside its summary, recording which platform lost each contrast that became
+  a tie as the tolerance widened.
 - Two different "probability" columns appear and mean different things.
   `probability_a_better` is the fraction of matched blocks in which one platform
   beats another, and an exact tie counts toward neither. `probability_best` is
@@ -40,7 +43,7 @@ re-running anything.
   faceted, never averaged. Where a figure does pool a factor, its notes say so
   and why.
 
-Generated 2026-08-05T04:59:33+00:00.
+Generated 2026-08-05T06:40:56+00:00.
 
 ## Figures
 
@@ -98,7 +101,7 @@ Generated 2026-08-05T04:59:33+00:00.
 - Contexts, attenuation levels and resource conditions are faceted. Durations share a panel because the question is how the threshold moves with survey length.
 - Attrition reaches only the static network, so the mobile comparators are run once per duration and joined on truth_id.
 - Files: `fig_attrition_threshold.pdf`, `fig_attrition_threshold.svg`, `fig_attrition_threshold.png`
-- Plotted values: `data/fig_attrition_threshold.csv` (288 rows)
+- Plotted values: `data/fig_attrition_threshold.csv` (704 rows)
 
 ### `fig_propagation_magnitude` — Platform performance across forest attenuation magnitude
 
@@ -155,14 +158,14 @@ Generated 2026-08-05T04:59:33+00:00.
 - Summed across the analysis tables within each metric; the per-table breakdown is in the CSV.
 - The threshold is a stated decision tolerance — two percentage points on a 0-1 response scale — not a biological constant.
 - Files: `fig_equivalence_threshold_sensitivity.pdf`, `fig_equivalence_threshold_sensitivity.svg`, `fig_equivalence_threshold_sensitivity.png`
-- Plotted values: `data/fig_equivalence_threshold_sensitivity.csv` (144 rows)
+- Plotted values: `data/fig_equivalence_threshold_sensitivity.csv` (150 rows)
 
 ### `fig_effect_size_distribution` — Observed effect sizes, with every tested threshold marked
 
 - Source: analysis/platform_sensitivity_v1/data/effect_size_distribution.csv.
 - Solid rule is the reported threshold; dashed rules are the other tested values. This is what makes the threshold interpretable on the observed effect scale rather than asserted.
 - Files: `fig_effect_size_distribution.pdf`, `fig_effect_size_distribution.svg`, `fig_effect_size_distribution.png`
-- Plotted values: `data/fig_effect_size_distribution.csv` (17232 rows)
+- Plotted values: `data/fig_effect_size_distribution.csv` (22752 rows)
 
 ### `fig_preference_stability` — Classification stability across thresholds 0 to 0.05
 
@@ -170,4 +173,4 @@ Generated 2026-08-05T04:59:33+00:00.
 - A contrast is stable when its verdict — a named platform or 'equivalent' — is identical at every tested threshold.
 - Magnitude encoding: one hue, light to dark, with the value written in ink beside its denominator.
 - Files: `fig_preference_stability.pdf`, `fig_preference_stability.svg`, `fig_preference_stability.png`
-- Plotted values: `data/fig_preference_stability.csv` (24 rows)
+- Plotted values: `data/fig_preference_stability.csv` (25 rows)

@@ -67,6 +67,11 @@ ECOLOGICAL_METRICS: tuple[str, ...] = (
 )
 
 HIGHER_IS_BETTER: dict[str, bool] = {
+    # Not an ecological response, and never a basis for platform selection --
+    # more detections of the same guild is not better inference. Reported in the
+    # propagation analysis because the question there is whether attenuation
+    # changes ordering as well as absolute detection level.
+    "n_detections": True,
     "support_richness_recall": True,
     "rare_species_detection_probability": True,
     "false_absence_rate": False,

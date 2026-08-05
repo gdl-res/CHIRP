@@ -27,8 +27,8 @@ LONG_JOBS="${LONG_JOBS:-12}"
 MANIFEST_LOG="analysis/platform_sensitivity_v1/run_manifest.csv"
 
 A1=(sens_a1_reference sens_a1_uav_noise_dwell sens_a1_ugv_dwell_payload sens_a1_static_effort sens_a1_static_effort_random)
-A2=(sens_a2_reference_d1 sens_a2_attrition_d1 sens_a2_reference_d7 sens_a2_attrition_d7)
-A2_LONG=(sens_a2_reference_d30 sens_a2_attrition_d30)
+A2=(sens_a2_reference_d1 sens_a2_attrition_d1 sens_a2_refine_d1 sens_a2_reference_d7 sens_a2_attrition_d7 sens_a2_refine_d7)
+A2_LONG=(sens_a2_reference_d30 sens_a2_attrition_d30 sens_a2_refine_d30)
 A3=(sens_a3_propagation)
 A4=(sens_a4_feasibility_stress)
 

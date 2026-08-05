@@ -464,6 +464,30 @@ ATTRITION_LEVELS: dict[str, dict[str, Any]] = {
     for p in ATTRITION_PROBABILITIES
 }
 
+#: Adaptive-refinement levels, added after the screening grid located the
+#: Static-UGV crossovers. The specification asks that each crossover be
+#: bracketed to no wider than 0.025; the screening grid leaves brackets of 0.05
+#: to 0.10 above an attrition of 0.05, so these midpoints fill that range to a
+#: uniform 0.025 spacing. Below 0.05 the screening grid is already fine enough.
+#:
+#: Only the static network needs these runs. Attrition reaches no other
+#: platform, so the mobile comparators are reused from the existing reference
+#: manifests by joining on the shared latent truth.
+ATTRITION_REFINE_PROBABILITIES = [
+    0.075, 0.125, 0.150, 0.175, 0.225, 0.250, 0.275,
+    0.325, 0.350, 0.375, 0.425, 0.450, 0.475,
+]
+
+ATTRITION_REFINE_LEVELS: dict[str, dict[str, Any]] = {
+    level_name("a", p): {"experiment": {"static_attrition_rate_per_day": p}}
+    for p in ATTRITION_REFINE_PROBABILITIES
+}
+
+#: Every attrition level the programme evaluates, screening plus refinement.
+ALL_ATTRITION_PROBABILITIES = sorted(
+    ATTRITION_PROBABILITIES + ATTRITION_REFINE_PROBABILITIES
+)
+
 DURATION_LEVELS: dict[str, dict[str, Any]] = {
     "d1": {"simulation": {"duration_s": 86400}},
     "d7": {"simulation": {"duration_s": 604800}},
@@ -496,6 +520,6 @@ ALL_LEVELS: dict[str, dict[str, dict[str, Any]]] = {
     "static_effort_random": STATIC_EFFORT_RANDOM_LEVELS,
     "propagation": PROPAGATION_LEVELS,
     "ambient": AMBIENT_NOISE_LEVELS,
-    "attrition": ATTRITION_LEVELS,
+    "attrition": {**ATTRITION_LEVELS, **ATTRITION_REFINE_LEVELS},
     "duration": DURATION_LEVELS,
 }

@@ -18,6 +18,7 @@ reported mean has an unknown denominator.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -35,6 +36,8 @@ __all__ = [
     "check_manifest_family",
     "check_no_duplicate_platform_rows",
     "check_paired_truth_within_groups",
+    "check_platform_column_is_the_manifest_identity",
+    "check_no_accidental_pooling",
     "check_swept_parameter_reached_model",
     "load_manifest",
 ]
@@ -201,4 +204,64 @@ def check_swept_parameter_reached_model(
     return CheckResult(
         f"{factor_column} reaches {realized_column}", passed, detail,
         {"n_levels": len(expected), "n_mismatched": len(mismatches)},
+    )
+
+
+def check_platform_column_is_the_manifest_identity(frame: pd.DataFrame) -> CheckResult:
+    """Positive control that `factor_platform` and `platform` really do differ.
+
+    Every grouping in this programme uses `factor_platform`, because the engine's
+    `platform` column reports `ugv_array` as `ugv` and grouping on it would
+    silently merge two platforms into one. Asserting that the distinction is
+    real -- rather than assuming it -- is what makes the convention worth
+    following: if the two columns ever agreed everywhere, the convention would
+    be untested and a later refactor could quietly drop it.
+    """
+    if PLATFORM_COL not in frame or "platform" not in frame:
+        return CheckResult(
+            "factor_platform is the manifest identity, not the engine column",
+            False,
+            f"frame lacks {PLATFORM_COL} or platform",
+        )
+    array_rows = frame[frame[PLATFORM_COL] == "ugv_array"]
+    if array_rows.empty:
+        return CheckResult(
+            "factor_platform is the manifest identity, not the engine column",
+            True,
+            "no ugv_array rows present, so the columns cannot disagree here",
+        )
+    engine = set(array_rows["platform"].unique())
+    return CheckResult(
+        "factor_platform is the manifest identity, not the engine column",
+        engine == {"ugv"},
+        (
+            f"{len(array_rows)} ugv_array rows all report engine platform 'ugv', "
+            "so grouping on the engine column would have merged them with the UGV"
+            if engine == {"ugv"}
+            else f"ugv_array rows report engine platform {sorted(engine)}"
+        ),
+        {"n_rows": int(len(array_rows))},
+    )
+
+
+def check_no_accidental_pooling(
+    table: pd.DataFrame, *, cell_columns: Sequence[str], expected_cells: int
+) -> CheckResult:
+    """The summarized table has one group per scenario cell, no more and no less.
+
+    An accidental pool shows up as *fewer* distinct cells than the factor grid
+    defines -- the giveaway being a row count that does not match the
+    combinatorial expectation. Counting is the only way to see it: a pooled mean
+    looks exactly like an unpooled one.
+    """
+    missing = [column for column in cell_columns if column not in table.columns]
+    if missing:
+        return CheckResult("no accidental pooling", False, f"table lacks {missing}")
+    observed = int(table.groupby(list(cell_columns), dropna=False).ngroups)
+    return CheckResult(
+        "no accidental pooling",
+        observed == expected_cells,
+        f"{observed} distinct scenario cells against {expected_cells} expected "
+        f"from {list(cell_columns)}",
+        {"observed": observed, "expected": expected_cells},
     )

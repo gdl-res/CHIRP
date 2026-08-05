@@ -35,6 +35,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 from sensitivity.design import (  # noqa: E402
     ALL_LEVELS,
     ATTRITION_LEVELS,
+    ATTRITION_REFINE_LEVELS,
     BASE_CONFIG,
     CTX_A9,
     CTX_ATTR3,
@@ -270,6 +271,30 @@ def main() -> None:
 # sens_a2_attrition_{duration}.""",
             factors={
                 "platform": MOBILE_PLATFORMS,
+                "context": contexts,
+                "attenuation": ATTENUATION,
+                "duration": [duration],
+                "disturbance": ["none"],
+            },
+            replications=reps,
+        )
+
+        total += manifest(
+            f"sens_a2_refine_{duration}",
+            header=f"""\
+# Analysis 2 -- adaptive refinement of the {duration} attrition crossovers.
+#
+# The screening grid leaves Static-UGV crossovers bracketed to 0.05-0.10 above
+# an attrition of 0.05, wider than the 0.025 the specification asks for. These
+# midpoints fill [0.05, 0.50] to a uniform 0.025 spacing.
+#
+# Static only: attrition reaches no other platform, so the mobile comparators
+# are reused from sens_a2_reference_{duration} by joining on the shared latent
+# truth. That is also why this refinement is cheap enough to run at full
+# resolution rather than by iterative bisection.""",
+            factors={
+                "platform": ["static"],
+                "attrition": list(ATTRITION_REFINE_LEVELS),
                 "context": contexts,
                 "attenuation": ATTENUATION,
                 "duration": [duration],

@@ -5,7 +5,7 @@ against the realized replication tables, not against the manifests.
 Pre-flight manifest checks are separate:
 `python scripts/validate_sensitivity_manifests.py`.
 
-**34 of 34 checks passed.**
+**37 of 37 checks passed.**
 
 | check | result | detail |
 |---|---|---|
@@ -31,15 +31,18 @@ Pre-flight manifest checks are separate:
 | paired truth within comparison groups | PASS | 3240 group-replications checked, 0 with more than one truth_id |
 | factor_static_effort_random reaches realized_n_stations | PASS | 5 levels verified against realized_n_stations |
 | reference covers the sweep's truths | PASS | 90 truths, all present in the reference; joined on ['truth_id', 'factor_attenuation', 'factor_context', 'factor_disturbance', 'factor_duration'] |
-| no duplicate platform rows | PASS | 6480 keys checked, 0 appearing more than once |
-| paired truth within comparison groups | PASS | 1800 group-replications checked, 0 with more than one truth_id |
+| no duplicate platform rows | PASS | 15840 keys checked, 0 appearing more than once |
+| paired truth within comparison groups | PASS | 4140 group-replications checked, 0 with more than one truth_id |
 | reference covers the sweep's truths | PASS | 90 truths, all present in the reference; joined on ['truth_id', 'factor_attenuation', 'factor_context', 'factor_disturbance', 'factor_duration'] |
-| no duplicate platform rows | PASS | 6480 keys checked, 0 appearing more than once |
-| paired truth within comparison groups | PASS | 1800 group-replications checked, 0 with more than one truth_id |
+| no duplicate platform rows | PASS | 15840 keys checked, 0 appearing more than once |
+| paired truth within comparison groups | PASS | 4140 group-replications checked, 0 with more than one truth_id |
 | reference covers the sweep's truths | PASS | 40 truths, all present in the reference; joined on ['truth_id', 'factor_attenuation', 'factor_context', 'factor_disturbance', 'factor_duration'] |
-| no duplicate platform rows | PASS | 2880 keys checked, 0 appearing more than once |
-| paired truth within comparison groups | PASS | 800 group-replications checked, 0 with more than one truth_id |
+| no duplicate platform rows | PASS | 7040 keys checked, 0 appearing more than once |
+| paired truth within comparison groups | PASS | 1840 group-replications checked, 0 with more than one truth_id |
+| every Static-UGV crossover is bracketed to 0.025 or finer | PASS | 23 sign changes located, widest bracket 0.025 |
 | paired truth within comparison groups | PASS | 2640 group-replications checked, 0 with more than one truth_id |
 | no duplicate platform rows | PASS | 10560 keys checked, 0 appearing more than once |
+| factor_platform is the manifest identity, not the engine column | PASS | 2640 ugv_array rows all report engine platform 'ugv', so grouping on the engine column would have merged them with the UGV |
+| no accidental pooling | PASS | 88 distinct scenario cells against 88 expected from ['factor_context', 'factor_ambient', 'factor_propagation'] |
 | infeasible runs retained in the feasibility denominator | PASS | 528 infeasible replications across 120 platform-cells |
-| equivalence threshold is an explicit parameter | PASS | 6 thresholds applied to 17232 contrasts |
+| equivalence threshold is an explicit parameter | PASS | 6 thresholds applied to 22752 contrasts |

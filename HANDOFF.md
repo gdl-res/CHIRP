@@ -3,12 +3,19 @@
 State of the static-vs-UAV-vs-UGV simulation study for the next agent. Read
 alongside:
 
-- `docs/corrected_model_report.md` — **the primary document**: the corrected (v2)
-  model, its design rationale, the validation program, full results, and
-  limitations. Read this before changing scientific behaviour.
-- `CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md` — the specification being
-  implemented (work packages, phase gates).
-- `docs/platform_comparison_program.md` — the legacy (v1) tiered program.
+- `analysis/platform_sensitivity_v1/results_summary.md` — **read this first**:
+  what the sensitivity programme found, and which of the corrected model's
+  claims it supports, weakens or contradicts.
+- `docs/corrected_model_report.md` — the corrected (v2) model, its design
+  rationale, the validation program, results and limitations. Read before
+  changing scientific behaviour.
+- `analysis/platform_sensitivity_v1/analysis_plan.md` — the sensitivity
+  programme's design, factor grids, measured costs, and every deviation from
+  its specification.
+- `CLAUDE_CHIRP_NEW_EXP.md` — the specification the sensitivity programme
+  implements.
+- `CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md` — the corrective-pass
+  specification (work packages, phase gates).
 - `docs/assumptions.md` — first-order model assumptions.
 
 ---
@@ -18,19 +25,21 @@ alongside:
 | | |
 |---|---|
 | branch | `corrective-model-v2` (branched from `main`) |
-| latest commit | `225548b` "Add the manuscript figure pipeline and render it from the corrected results" |
-| previous | `7054fa2` "Add corrected simulation model (v2) and its reduced validation program" |
+| latest commit | `8d3dbee` "Add the platform-sensitivity and decision-boundary programme" |
+| previous | `55e1ffe` "Add platform-parameter overrides and realized-parameter reporting" |
+| before this session | `8176838` "Rewrite the handoff for the corrected-model state" |
 | `main` | `866f758`, unchanged |
 | uncommitted | none |
-| tests | **1159 passed** (`python -m pytest -q`) |
+| tests | **1203 passed** (`python -m pytest -q`), ~4m45s |
 | lint / types | `ruff check src tests scripts` clean; `mypy src` clean (99 files) |
+| pre-flight | `python scripts/validate_sensitivity_manifests.py` → 80/80 |
+| analysis QC | `python scripts/analyze_sensitivity.py` → 37/37 |
 
-`results/` is gitignored, so the run outputs under `results/corrected_v2/`
-(123 MB) and `results/program/` (4.8 MB) exist locally but are **not** in Git.
-That includes the working records
-`results/corrected_v2/{baseline_audit,wp2_notes,wp3_notes,wp8_notes}.md` and the
-generated `results/corrected_v2/README.md`. Everything needed to evaluate the
-work is in the committed `docs/corrected_model_report.md`.
+`results/` is gitignored. Locally: `results/platform_sensitivity_v1/` (324 MB),
+`results/corrected_v2/` (123 MB), `results/program/` (4.8 MB). Everything needed
+to evaluate the work is committed — the analysis tables under
+`analysis/platform_sensitivity_v1/data/` and the figures under
+`figures/platform_sensitivity_v1/`.
 
 To put the branch on `main`:
 
@@ -42,206 +51,176 @@ git checkout main && git merge --ff-only corrective-model-v2
 
 ## 2. Session goal and what was completed
 
-**Goal.** Finish the corrective pass: WP8, the reduced corrected validation
-program, and stop at Gate 7 (human review) before the full rerun.
+**Goal.** Plan and execute the platform-selection sensitivity and
+decision-boundary analyses specified in `CLAUDE_CHIRP_NEW_EXP.md`.
 
 **Completed and verified.**
 
-- WP0–WP7 were already implemented (uncommitted) when this session started;
-  WP8 was executed here, and the whole pass is now committed as `7054fa2`.
-- Stage A smoke: 3 cells × 2 reps. Deterministic on rerun; the exhaustive
-  `match_reference` reproduces the production matcher's detections, `y` and
-  `p_detect` exactly at the pilot configuration.
-- Stage B module matrix: 288 cells × 10 reps, 0 failures.
-- Stage C: T1 (144×30), T2 (18×50), T5 (48×30), T6 (32×30), propagation (12×30),
-  each with a matched legacy-reference grid. 0 failures; 34 UGV replications
-  reported `infeasible` with reasons (not crashes).
-- Budget caps calibrated from Stage B and written into
-  `configs/experiments/corrected_base.yaml` with provenance.
-- `docs/corrected_model_report.md` written as the single evaluation document.
+- **Code.** `platforms.<p>.overrides` makes platform-internal fields sweepable
+  from a manifest; all three adapters report the swept parameters as applied.
+  Both are no-ops when unused: a corrected-programme cell re-run under the
+  changed code reproduces **bit-identically across all 90 rows**
+  (`scripts/check_sensitivity_baseline.py`).
+- **Programme.** 16 batches, **55,280 paired replications**, 1,844 cells,
+  **0 failures**, 956 infeasible runs retained rather than discarded. ~11.7 h of
+  compute at `-j 16`. Includes the Analysis-2 adaptive refinement, which
+  brackets every Static-UGV crossover to 0.025 or finer.
+- **Outputs.** 12 analysis tables, 13 figures (PDF/SVG/PNG plus plotted-value
+  CSVs), and the written synthesis: `results_summary.md`,
+  `manuscript_implications.md`, `manuscript_insertions.tex`,
+  `parameter_mapping.md`, `quality_control.md`, `run_manifest.csv`.
 
-**Headline result** (verified, tables in `results/corrected_v2/analysis/`). The
-corrected model changes the winner in **100 of 234** headline contrasts where
-both models report the metric (42.7%), concentrated in `occupancy_map_rmse`
-(86% of its 78 contrasts change, mostly static → uav). 180 of 780 corrected
-contrasts (23%) are practical ties. Static still wins most cells (470/780); the
-legacy conclusion that no platform dominates survives. **Read this together with
-the occupancy caveat in §6.**
+**Headline result.** The corrected model's "Static preferred nearly everywhere"
+splits into two claims of very different strength. Against the **UAV** it is
+robust — no boundary exists anywhere in the tested range. Against the **UGV** it
+is not — a near-tie whose direction is set by the payload sensor advantage, an
+uncalibrated parameter, with the nominal configuration sitting on the boundary.
+Two scenario properties outrank every platform parameter tested: survey
+duration, and vegetation-attenuation magnitude.
 
 ---
 
 ## 3. Files changed, and why
 
-New modules (the corrected model, under `src/forest_acoustics/`):
+New modules (`scripts/`):
 
 | path | why |
 |---|---|
-| `simulation/truth.py` | one platform-independent latent truth per replication; `truth_id` from a config-digest allowlist so separate processes rebuild it identically |
-| `simulation/receivers.py` | one `ReceiverIntervals` primitive per platform, so there is one matcher instead of three detection loops |
-| `simulation/matching.py` | reference + indexed pair matchers, required to agree by exact equality |
-| `simulation/pair_rng.py` | counter-based per-pair draws, which is what makes pruning and chunking bit-exact |
-| `simulation/history.py` | J-axis rule, support-scope and per-stratum metrics |
-| `simulation/survey_v2.py`, `simulation/adapters/` | corrected per-replication pipeline and platform adapters |
-| `disturbance/trajectory.py` | disturbance driven by the realized presence timeline, so approach accumulates |
-| `platforms/resources.py`, `platforms/budget_v2.py` | realized cost/labour/audio, with hard caps enforced by an effort scan |
-| `acoustics/range.py` | conservative prune radius as a declared model parameter |
-| `experiments/paired.py` | paired contrasts, bootstrap intervals, probability-best, equivalence |
+| `sensitivity/design.py` | one definition of factor grids and scenario contexts, imported by both the manifest generator and the analysis so they cannot drift |
+| `sensitivity/core.py` | family loaders, the reference join, paired/feasibility summaries; keeps infeasible runs, which `compare_corrected.py` drops |
+| `sensitivity/qc.py` | the pre-flight and post-hoc checks, as assertions rather than prose |
+| `gen_sensitivity_manifests.py` | writes every `sens_*.yaml` |
+| `validate_sensitivity_manifests.py` | 80 pre-flight checks; run after any manifest edit |
+| `run_sensitivity_program.sh` + `record_sensitivity_run.py` | staged execution and per-batch provenance |
+| `check_sensitivity_baseline.py` | the baseline-reproduction gate |
+| `probe_sensitivity_runtime.py` | runtime and memory measurement |
+| `analyze_sensitivity.py` | the 12 analysis tables and `quality_control.md` |
+| `make_sensitivity_figures.py` + `figures/sensitivity/` | the 13 figures |
 
-Modified (new behaviour gated on `experiment.science_model_version`; the legacy
-path is unchanged): `config/models.py` (new configuration),
-`simulation/engine.py` (dispatch), `simulation/records.py` (new records, chunked
-`site_index_at`), `simulation/seeds.py` (string-keyed RNG namespaces),
-`acoustics/{attenuation,detection}.py` (path-integrated vegetation),
-`routing/*` (graph-cost-aware policy interface), `metrics/localization.py`
-(renamed to a capability proxy),
-`experiments/{matrix,runner,aggregation}.py` (comparison groups, output schema).
-
-Manuscript figures (`225548b`):
-
-- `scripts/make_paper_figures.py` + `scripts/figures/` — four main-text and five
-  supporting figures rendered from `results/corrected_v2` to
-  `figures/generated/` (PDF, SVG, PNG), with the plotted values as CSV and a
-  provenance README. `scripts/figures/data.py::assert_headline` enforces the
-  metric allowlist in code, and it is stricter than the `headline_metric` column
-  in `analysis/*_comparison.parquet`, which marks the occupancy metrics as
-  headline.
-- Regenerate with
-  `python scripts/make_paper_figures.py --results results/corrected_v2 --output figures/generated`.
-
-Tooling and configuration:
-
-- `scripts/gen_corrected_manifests.py` — generates every `corrected_*` / `legacyref_*` manifest
-- `scripts/run_corrected_pilots.sh [ab|c|all]` — executes the program
-- `scripts/calibrate_budget_caps.py` — derives Stage-C caps from Stage B
-- `scripts/compare_corrected.py` — builds the corrected-vs-legacy tables
-- `configs/experiments/corrected_base.yaml`, `corrected_legacy_base.yaml`, and
-  the ten Stage-A/B/C manifests
+Modified (`src/`), all behaviour-preserving when unused: `config/models.py`
+(`PlatformCfg.overrides`), `config/loading.py` (`deep_merge` made public),
+`platforms/budget.py` (`apply_platform_overrides` + the sensor-regime guard),
+`simulation/adapters/{static,uav,ugv}.py` (realized-parameter columns),
+`simulation/engine.py` (those columns registered in the v2 row schema).
 
 ---
 
 ## 4. Key decisions and assumptions
 
-Decisions (rationale in `docs/corrected_model_report.md` §3 and §5):
+1. **Every cell runs at 30 replications** (50 feasibility, 20 for the 30-day
+   tier), not the specification's screen-at-10-then-refine. Measured cost was
+   ~3× lower than the estimate the programme was scoped against, so the whole
+   grid is affordable at the refinement count. This avoids missing a crossover
+   that a low-power screen failed to flag.
+2. **Scenario contexts are one factor, not five.** The full cross is 72 cells
+   before any platform parameter is swept. `CONTEXT_ATTRIBUTES` recovers the
+   attributes for faceting.
+3. **Comparators are simulated once and joined on `truth_id` plus every shared
+   scenario factor.** `truth_id` alone is *not* sufficient — the digest excludes
+   vegetation attenuation, so one truth is observed at both of its levels and a
+   truth-only join silently duplicates every comparator.
+4. **Vegetation attenuation is an outer factor** at 0.0 and 0.02 dB/m across
+   Analyses 1, 2 and 4, at the project owner's direction.
+5. **Payload interpolation holds payload mass fixed** so sensing is not
+   confounded with mobility cost, and `array_size` is treated as a gate on array
+   gain — which is all this model represents. Nothing here supports a
+   beamforming claim.
+6. **Static effort is run under grid and random placement.** Under grid
+   placement, count and array geometry are one factor and the response is not
+   monotone; the random arm shows this is a geometry artefact.
 
-1. **Legacy runs were re-executed** on the identical reduced grids rather than
-   compared against `results/program`, whose T1 held traversability fixed and
-   used different budget proxies. A winner change is therefore attributable to
-   the model, not the scenario.
-2. **`disturbance: none` means masking ON, amplitude 0** — not
-   `disturbance.enabled: false`, which is a master switch that also silences
-   platform self-noise (~8× UAV detections). Stage C holds this level.
-3. **Budget caps calibrated from Stage B** (`max_cost: 2200`, `max_labor_h: 19`)
-   because the schema defaults (12000 / 40) bind nothing at pilot scale. This
-   calibrates the caps, not the rate constants.
-4. **Headline metrics are the support-scope ones.** `richness_recall` and
-   `occupancy_rmse` are scoped to each platform's own sampled cells and are kept
-   as diagnostics; `vertical_guild_bias` is `-inf`-prone and likewise demoted;
-   `localization_capability_proxy_m` is excluded by construction (dividing by
-   the microphone count is an assumption, not a result).
-
-Assumptions that materially affect results — all **exploratory and
-uncalibrated**:
-
-- `veg_attenuation_db_per_m = 0.0` in every subset but the propagation one, at
-  the project owner's direction (2026-08-04). **Not platform-neutral**: measured
-  at 0.1 dB/m the UGV retains 15% of its detections and the UAV 37%, so 0.0 is
-  the most UGV-favourable setting the model offers. Any UGV-favourable result
-  must be reported with this assumption.
-- Resource rate constants (`PlatformResourceRatesCfg`), the disturbance
-  amplitude / radii / τ, and the mode-exposure weights are plausible orderings,
-  not measurements.
-- Practical-equivalence thresholds (0.02 recall-like, 0.01 RMSE-like) are
-  judgements set in `scripts/compare_corrected.py`.
+Assumptions inherited unchanged from the corrected model, all **exploratory and
+uncalibrated**: resource rate constants, disturbance amplitude/radii/τ, and the
+budget caps (calibrated to a 1-day pilot survey scale, not to real budgets).
 
 ---
 
 ## 5. Tests and checks run (results)
 
 ```
-python -m pytest -q                     ->  1159 passed
-ruff check src tests scripts            ->  All checks passed
-mypy src                                ->  no issues in 99 source files
+python -m pytest -q                          -> 1203 passed
+ruff check src tests scripts                 -> All checks passed
+mypy src                                     -> no issues in 99 source files
+python scripts/validate_sensitivity_manifests.py -> 80/80 checks passed
+python scripts/analyze_sensitivity.py        -> 37/37 quality-control checks passed
+python scripts/check_sensitivity_baseline.py -> bit-identical, 90/90 rows
 ```
 
-Program execution, measured on 20 cores / 31 GB:
+Measured cost on 20 cores / 31 GB: **~5.4–13 core-seconds per replication**,
+~1.1–1.3 GB resident per worker including the 30-day cells, so `-j 16` fits.
 
-```
-Stage A + B   46 min    (-j 16)          ->  3 + 288 cells, 0 failures
-Stage C       9 h 37 m  (-j 16, T2 -j 8) ->  254 corrected + 254 legacy cells, 0 failures
-```
-
-Gate coverage is tabulated in `docs/corrected_model_report.md` §10.
+**The per-replication figures quoted in the previous handoff (17 s at 1 day,
+110–180 s at 7 days) were wrong** — they were derived from file mtimes as
+`span × workers ÷ cells`, which assumes perfect packing across a span that
+contained idle gaps. They are inflated roughly 3×, and survey duration is *not*
+the dominant cost driver: 30× the window costs about 2× the time. Size new
+programmes from `scripts/probe_sensitivity_runtime.py` or a measured batch.
 
 ---
 
 ## 6. Known issues and blockers
 
-**Blocker (process).** WP9 — the full 100-replication corrected program — must
-**not** start before the human owner reviews the pilot (corrective plan Gate 7,
-§22). That review is the next milestone.
+**Two defects were found by the quality-control checks during this session, both
+fixed, both now pinned by tests.** They are recorded because each produced
+plausible-looking wrong numbers rather than an error:
 
-**Read alongside the figures.** Under the four permitted headline metrics, the
-corrected core comparison (T1) prefers **static in 169 of 192 cells, with the
-remaining 23 practical ties**; the UAV is never preferred and the UGV leads on
-the mean in 3 cells, all of them ties (`figures/generated/data/fig02_platform_preference.csv`).
-That is much starker than the 42.7% winner-change headline below, which is
-dominated by `occupancy_map_rmse` — a metric excluded from platform-selection
-claims for the reason in the next paragraph.
+1. Swept parameters were dropped before reaching the output — the v2 row schema
+   is a union of *named* keys and the new adapter keys were not registered in
+   it. A sweep that silently fails to take effect looks exactly like a sweep
+   whose parameter has no effect.
+2. The reference join duplicated every comparator row, because `truth_id` alone
+   does not disambiguate factors outside the truth digest (§4.3).
 
-**Highest-priority scientific issue (verified).** The occupancy metrics are
-worse than a trivial baseline. In a representative T1 cell the true occupancy
-rate is 0.478, so a constant predictor at the base rate scores RMSE **0.500**;
-the fitted models score 0.618 (static), 0.567 (uav), 0.605 (ugv). Every platform
-is worse than predicting the base rate, so `occupancy_map_rmse` — which drives
-86% of the corrected-vs-legacy winner changes — is not measuring mapping
-quality, and the UAV "wins" it by being least-bad. **Do not report the
-static → uav flips as better occupancy mapping** until the estimator or the
-metric is fixed.
+**Unchanged from before, and still open:**
 
-Other known issues:
+- **The occupancy metrics remain worse than a base-rate predictor.** They are
+  excluded from every sensitivity result for that reason. Fixing the estimator
+  or replacing the metric is still the highest-priority scientific issue.
+- Static stations receive **no deployment disturbance**, an asymmetry in a
+  mobile-vs-static comparison.
+- `support_richness_recall` saturates at 1.0 in easy configurations; the easy
+  contexts sit at exactly zero difference in several analyses for this reason.
+  Faceting handles it; pooling would not.
+- `ugv_array` reports engine `platform="ugv"`. Group on `factor_platform`.
+- `--prune-cells` and `--resume` do not compose for re-aggregation.
+- Unimplemented budget types remain in the enum.
+- Hybrid platform coordination is not built; real imported landscapes are not
+  exercised; continuous Sobol indices are not computed.
 
-- Static stations receive **no deployment disturbance** in the corrected
-  adapter, though CLAUDE.md specifies one — an asymmetry in a mobile-vs-static
-  comparison.
-- `support_richness_recall` saturates at 1.0 in easy configurations; the cryptic
-  community and rare temporal regime exist to break that, and do so in T5/T6.
-- `canopy_ground_detection_ratio` and `vertical_guild_bias` are `inf`/`-inf`
-  prone; use the per-stratum recalls instead.
-- `--prune-cells` and `--resume` do not compose for re-aggregation: aggregation
-  reads the per-cell directories that prune deletes.
-- `ugv_array` reports engine `platform="ugv"`; group analyses by
-  `factor_platform` (the manifest identity), never the engine column.
-- Runtime estimates have been wrong twice historically. Time 2–3 representative
-  heavy cells before committing to a long batch.
-- Unimplemented budget types remain in the enum (`equal_operating_cost`,
-  `equal_energy`, `equal_sensor_hours`); `equal_recorded_audio` now binds but is
-  unused in Stage C.
-- Hybrid platform coordination is not built; real (imported DEM/raster)
-  landscapes are not exercised; continuous Sobol indices are not computed.
-- *Reported in an earlier session, not verified here:* subagent delegation was
-  unreliable in this environment. All work in this session was done by the
-  primary agent directly.
+**New, specific to this programme:**
+
+- The deliberately tight resource caps (`max_cost` 800, `max_labor_h` 6)
+  **never made any platform infeasible** at these scenario scales. All observed
+  infeasibility was UGV base placement on the traversability graph, so Analysis
+  4 supports terrain-driven claims only.
+- `experiments/runner.py` drains futures in **submission order**, so
+  `checkpoint.json` lags actual completion; a stalled count usually means one
+  slow early cell, not a hang. Cell directories are created when a cell
+  *starts*, so counting them overstates progress.
+- The programme's scenario contexts are chosen to isolate main effects against a
+  common anchor. **Interactions among context factors are not identified.**
 
 ---
 
 ## 7. Prioritized next steps
 
-1. **Obtain the Gate-7 review.** The seven open questions are listed in
-   `docs/corrected_model_report.md` §9. Nothing below #2 should start first.
-2. **Fix the occupancy story** (§6): either improve the occupancy estimator so
-   it beats a base-rate predictor, or replace `occupancy_map_rmse` as a headline
-   metric. This currently qualifies the largest reported effect.
-3. **Decide the propagation assumption** — keep `veg = 0` for legacy
-   comparability, or enable attenuation and accept that the corrected and legacy
-   programs then differ in physics as well as in model.
-4. **WP9**, only after #1: corrected T1–T6 at 100 replications, rebuild the
-   analysis and report, preserve the legacy outputs.
-5. **WP10**: fold the per-topic documents the plan lists (§20) into or beside
-   `docs/corrected_model_report.md`, and correct stale statements in
-   `docs/assumptions.md` about mobile occasion count, budget enforcement,
-   approach disturbance, localization, and UGV routing.
+1. **Human review of `results_summary.md` and `manuscript_implications.md`.**
+   The implications document lists four decisions only the authors can take —
+   principally whether to report the UGV comparison as a located boundary or to
+   withdraw the directional claim. Nothing below should start first.
+2. **Decide the attenuation baseline.** Above 0.02 dB/m the platform *ordering*
+   changes, so the zero-attenuation core comparison is not a neutral baseline.
+   Either re-run the core comparison at a defensible attenuation, or state the
+   limitation explicitly.
+3. **Fix the occupancy story** — unchanged in priority from the previous
+   handoff, and still the largest qualification on the corrected results.
+4. **Consider duration.** At 30 days the UGV leads at zero attrition; the core
+   comparison is a 1-day survey. Either report more than one duration or make
+   the 1-day framing explicit in the claim.
+5. **WP9** (corrected T1–T6 at 100 replications) if still wanted. Note the
+   corrected cost model above: it is cheaper than previously believed.
 6. Lower priority: static deployment disturbance; continuous Sobol; real
-   landscapes; the remaining budget types; hybrid platform.
+   landscapes; remaining budget types; hybrid platform.
 
 ---
 
@@ -252,25 +231,35 @@ cd /home/gdlres/Desktop/CHIRP
 git checkout corrective-model-v2          # latest work; main is at 866f758
 
 pip install -e '.[dev]'                   # only if the environment is fresh
-python -m pytest -q                       # expect 1159 passed
+python -m pytest -q                       # expect 1203 passed
 ruff check src tests scripts && mypy src
 
 # Re-read the results without re-running any simulation:
-python scripts/compare_corrected.py
-python scripts/make_paper_figures.py --results results/corrected_v2 --output figures/generated
-less results/corrected_v2/README.md
-less docs/corrected_model_report.md
+less analysis/platform_sensitivity_v1/results_summary.md
+less analysis/platform_sensitivity_v1/manuscript_implications.md
+less analysis/platform_sensitivity_v1/quality_control.md
+open figures/platform_sensitivity_v1/          # 13 figures + README
 
-# Re-run the pilot from scratch (~10.5 h total on 20 cores):
-python scripts/gen_corrected_manifests.py
-bash   scripts/run_corrected_pilots.sh ab
-python scripts/calibrate_budget_caps.py
-bash   scripts/run_corrected_pilots.sh c
+# Rebuild tables and figures from the existing results (minutes, no simulation):
+python scripts/analyze_sensitivity.py
+python scripts/make_sensitivity_figures.py
 
-# One cell only, for debugging:
-forest-acoustics run-experiment configs/experiments/corrected_a_smoke.yaml -j 3
+# Re-run the sensitivity programme from scratch (~12 h on 20 cores):
+python scripts/gen_sensitivity_manifests.py
+python scripts/validate_sensitivity_manifests.py     # gate: 80/80 must pass
+python scripts/check_sensitivity_baseline.py         # gate: must be bit-identical
+bash   scripts/run_sensitivity_program.sh            # a1 a2 a3 a4 a2_long
+
+# One manifest only, for debugging:
+forest-acoustics run-experiment configs/experiments/sens_a1_reference.yaml -j 16
 ```
 
-Do **not** run `configs/experiments/t*.yaml` (the legacy tiers) expecting
-corrected behaviour: those are `legacy_v1` and are frozen so `results/program`
-stays reproducible.
+Do **not** run `configs/experiments/t*.yaml` (legacy tiers) expecting corrected
+behaviour: those are `legacy_v1` and are frozen so `results/program` stays
+reproducible. The `corrected_*` manifests remain valid and unchanged.
+
+**If you change a manifest, run `validate_sensitivity_manifests.py` before any
+batch.** The programme's compute saving rests on sweeps borrowing their
+comparators from a reference manifest by `truth_id`; a manifest edited with its
+own master seed or a different replication count produces a disjoint truth set,
+and the join then empties silently rather than failing.

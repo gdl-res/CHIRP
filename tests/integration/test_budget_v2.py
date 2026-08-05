@@ -32,13 +32,19 @@ PLATFORM_CONFIGS = {
 PLATFORMS = ("static", "uav", "ugv")
 
 
-def make_config(budget: str = "equal_calendar_time", **resources: object) -> RunConfig:
+def make_config(
+    budget: str = "equal_calendar_time",
+    *,
+    platform_overrides: dict[str, dict] | None = None,
+    **resources: object,
+) -> RunConfig:
+    overrides = platform_overrides or {}
     base = {
         "simulation": {"duration_s": 86400, "replications": 1, "master_seed": 20260803},
         "environment": {"width_m": 600, "height_m": 600, "resolution_m": 20},
         "community": {"species_config": "configs/species/balanced.yaml"},
         "platforms": {
-            name: {"enabled": True, "config": path}
+            name: {"enabled": True, "config": path, "overrides": overrides.get(name)}
             for name, path in PLATFORM_CONFIGS.items()
         },
         "experiment": {
@@ -129,6 +135,29 @@ def test_an_uncapped_budget_plans_the_native_survey(platform: str) -> None:
     result = budgeted(cfg, platform)
     assert result.realized_effort == result.requested_effort
     assert result.capped_quantity is None
+
+
+def test_a_station_count_override_sets_the_effort_the_budget_scans_from() -> None:
+    """Static-effort sweeps raise `n_stations`; the cap may then pull it back.
+
+    Under the uncapped budget the requested effort is exactly the overridden
+    count. Under a capped one the scan starts from the *overridden* native
+    rather than the on-disk default, and may realize less -- which is why such
+    a sweep has to be reported against `realized_effort`, not the requested
+    level.
+    """
+    overrides = {"static": {"n_stations": 24}}
+
+    free = budgeted(make_config(platform_overrides=overrides), "static")
+    assert free.requested_effort == 24
+    assert free.realized_effort == 24
+
+    capped = budgeted(
+        make_config("equal_human_labor", platform_overrides=overrides, max_labor_h=6.0),
+        "static",
+    )
+    assert capped.requested_effort == 24
+    assert capped.realized_effort <= capped.requested_effort
 
 
 @pytest.mark.parametrize("platform", PLATFORMS)

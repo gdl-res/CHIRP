@@ -298,6 +298,28 @@ _V2_OPERATIONAL_KEYS: tuple[str, ...] = (
     "realized_effort",
     "budget_cap_value",
     "budget_utilization",
+    # The swept platform parameters, as actually applied. A sensitivity sweep
+    # has to be able to *show* that its parameter reached the observation
+    # model; without these a sweep that silently failed to take effect is
+    # indistinguishable from one whose parameter has no effect.
+    "realized_dwell_s",
+    "realized_settling_time_s",
+    "realized_self_noise_hover_db",
+    "realized_self_noise_transit_db",
+    "realized_self_noise_landed_db",
+    "realized_self_noise_recording_db",
+    "realized_payload_mass_kg",
+    "realized_sensor_quality_gain_per_kg",
+    "realized_sensor_self_noise_db",
+    "realized_sensor_array_size",
+    "realized_sensor_array_gain_db",
+    "realized_sensor_gain_db_total",
+    "realized_mast_height_m",
+    "realized_n_stations",
+    "realized_occasions",
+    "realized_occasion_length_s",
+    "realized_duty_cycle",
+    "realized_attrition_rate_per_day",
 )
 
 #: Source-centred evaluation keys (`history.source_centred_recall`). Distinct

@@ -567,10 +567,22 @@ class DisturbanceCfg(StrictModel):
 
 
 class PlatformCfg(StrictModel):
-    """Per-platform enable flag and optional platform-specific config path."""
+    """Per-platform enable flag, config path, and optional field overrides."""
 
     enabled: bool
     config: str | None = None
+    #: Nested overrides deep-merged onto the platform config loaded from
+    #: :attr:`config`, applied by
+    #: :func:`forest_acoustics.platforms.budget.prepare_platform_cfg` with
+    #: "as if the YAML said this" semantics. Exists so that platform-internal
+    #: fields (``n_stations``, ``self_noise_hover_db``, ``dwell_s``,
+    #: ``sensor.array_gain_db``, ...) can be swept as experiment factors,
+    #: which the manifest machinery cannot otherwise reach: it merges into
+    #: `RunConfig`, and this model holds only a *path* to the platform file.
+    #: Values are validated against the platform model, so a typo still fails
+    #: loudly. Not part of the latent-truth digest, so sweeping an override
+    #: preserves the shared truth across factor levels.
+    overrides: dict[str, Any] | None = None
 
 
 class PlatformsCfg(StrictModel):

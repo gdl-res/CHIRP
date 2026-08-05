@@ -44,6 +44,31 @@ if TYPE_CHECKING:
 __all__ = ["UAVAdapter"]
 
 
+def _realized_params(cfg_uav: UAVCfg) -> dict[str, float]:
+    """The swept UAV parameters, as actually applied to this mission.
+
+    Sensitivity sweeps set these through ``platforms.uav.overrides``, and the
+    programme has to be able to show that the requested value reached the
+    observation model rather than trusting that it did. ``recording`` is the
+    mode-dependent self-noise that actually sets the recording noise floor;
+    the per-mode values are reported alongside it because the noise offset is
+    applied to all three.
+    """
+    recording_db = (
+        cfg_uav.self_noise_landed_db
+        if cfg_uav.recording_mode == "landed"
+        else cfg_uav.self_noise_hover_db
+    )
+    return {
+        "realized_dwell_s": float(cfg_uav.dwell_s),
+        "realized_self_noise_hover_db": float(cfg_uav.self_noise_hover_db),
+        "realized_self_noise_transit_db": float(cfg_uav.self_noise_transit_db),
+        "realized_self_noise_landed_db": float(cfg_uav.self_noise_landed_db),
+        "realized_self_noise_recording_db": float(recording_db),
+        "realized_sensor_self_noise_db": float(cfg_uav.sensor.self_noise_db),
+    }
+
+
 class UAVAdapter:
     """Fast, short-endurance flights repeating coverage passes over the window."""
 
@@ -102,7 +127,7 @@ class UAVAdapter:
                 intervals=uav_intervals(
                     cfg_uav, [], [], support, duration_s=cfg.simulation.duration_s, masking=True
                 ),
-                operational={"n_sorties": 0.0, "n_passes": 0.0},
+                operational={"n_sorties": 0.0, "n_passes": 0.0, **_realized_params(cfg_uav)},
                 infeasible_reason="no candidate waypoint is within endurance range of base",
             )
 
@@ -153,6 +178,7 @@ class UAVAdapter:
                 "flight_time_s": float(sum(m.log.flight_time_s for m in chunks) * n_passes),
                 "energy_wh": float(sum(m.log.energy_wh for m in chunks) * n_passes),
                 "returned_to_base": float(all(m.log.returned_to_base for m in chunks)),
+                **_realized_params(cfg_uav),
             },
         )
 

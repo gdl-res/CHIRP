@@ -80,6 +80,16 @@ class StaticAdapter:
                 "travel_time_s": 0.0,
                 "n_sorties": 0.0,
                 "n_passes": float(network.schedule.n_occasions),
+                # The swept station-network parameters, as actually applied.
+                # `n_stations` above is the realized count after any budget
+                # cap; these record what the network was configured with, so a
+                # sweep can be shown to have reached the observation model.
+                "realized_n_stations": float(static_cfg.n_stations),
+                "realized_occasions": float(static_cfg.occasions),
+                "realized_occasion_length_s": float(static_cfg.occasion_length_s),
+                "realized_duty_cycle": float(static_cfg.duty_cycle),
+                "realized_attrition_rate_per_day": float(static_cfg.attrition_rate_per_day),
+                "realized_sensor_self_noise_db": float(static_cfg.sensor.self_noise_db),
             },
         )
 

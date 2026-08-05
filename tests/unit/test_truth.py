@@ -185,6 +185,9 @@ def test_digest_is_invariant_under_platform_selection() -> None:
         {"disturbance": {"masking": False}},
         {"platforms": {"static": {"config": "configs/platforms/static_attrition.yaml"}}},
         {"platforms": {"ugv": {"config": "configs/platforms/ugv_array.yaml"}}},
+        {"platforms": {"static": {"overrides": {"n_stations": 24}}}},
+        {"platforms": {"uav": {"overrides": {"self_noise_hover_db": 35.0, "dwell_s": 2400.0}}}},
+        {"platforms": {"ugv": {"overrides": {"sensor": {"array_gain_db": 13.5}}}}},
     ],
     ids=lambda o: str(o)[:60],
 )

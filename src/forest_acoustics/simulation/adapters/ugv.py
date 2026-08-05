@@ -49,6 +49,32 @@ if TYPE_CHECKING:
 __all__ = ["UGVAdapter"]
 
 
+def _realized_params(cfg_ugv: UGVCfg) -> dict[str, float]:
+    """The swept UGV parameters, as actually applied to this mission.
+
+    The payload sweep interpolates the sensor between the equal-sensor
+    reference and the payload-realistic array, so the realized sensor values
+    have to be reported per level rather than inferred from the requested
+    interpolation weight. ``sensor_gain_db_total`` is the whole SNR bonus the
+    detection model applies: the array gain (which
+    :func:`forest_acoustics.sensors.microphone.array_gain_db` gates off
+    entirely at ``array_size == 1``) plus the continuous payload-mass term.
+    """
+    array_gain_db = cfg_ugv.sensor.array_gain_db if cfg_ugv.sensor.array_size > 1 else 0.0
+    quality_db = cfg_ugv.sensor_quality_gain_per_kg * cfg_ugv.payload_mass_kg
+    return {
+        "realized_dwell_s": float(cfg_ugv.dwell_s),
+        "realized_settling_time_s": float(cfg_ugv.settling_time_s),
+        "realized_payload_mass_kg": float(cfg_ugv.payload_mass_kg),
+        "realized_sensor_quality_gain_per_kg": float(cfg_ugv.sensor_quality_gain_per_kg),
+        "realized_sensor_self_noise_db": float(cfg_ugv.sensor.self_noise_db),
+        "realized_sensor_array_size": float(cfg_ugv.sensor.array_size),
+        "realized_sensor_array_gain_db": float(array_gain_db),
+        "realized_sensor_gain_db_total": float(array_gain_db + quality_db),
+        "realized_mast_height_m": float(cfg_ugv.mast_height_m),
+    }
+
+
 class UGVAdapter:
     """Slow, long-endurance ground traverses constrained by a traversability graph."""
 
@@ -115,7 +141,12 @@ class UGVAdapter:
         except UGVBaseUnplaceableError as exc:
             return PlatformPlan(
                 intervals=empty_intervals("ugv", [cfg_ugv.sensor]),
-                operational={"n_sorties": 0.0, "n_passes": 0.0, "waypoints_visited": 0.0},
+                operational={
+                    "n_sorties": 0.0,
+                    "n_passes": 0.0,
+                    "waypoints_visited": 0.0,
+                    **_realized_params(cfg_ugv),
+                },
                 infeasible_reason=f"UGV base could not be placed: {exc}",
             )
 
@@ -123,7 +154,12 @@ class UGVAdapter:
         if sorties_per_pass == 0:
             return PlatformPlan(
                 intervals=empty_intervals("ugv", [cfg_ugv.sensor]),
-                operational={"n_sorties": 0.0, "n_passes": 0.0, "waypoints_visited": 0.0},
+                operational={
+                    "n_sorties": 0.0,
+                    "n_passes": 0.0,
+                    "waypoints_visited": 0.0,
+                    **_realized_params(cfg_ugv),
+                },
                 infeasible_reason="no candidate site is reachable on the traversability graph",
             )
 
@@ -178,6 +214,7 @@ class UGVAdapter:
                 "effective_speed_ms": float(chunks[0].log.effective_speed_ms),
                 "sensor_quality": float(chunks[0].sensor_quality_db),
                 "returned_to_base": float(all(m.log.returned_to_base for m in chunks)),
+                **_realized_params(cfg_ugv),
             },
         )
 

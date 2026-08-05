@@ -1,0 +1,89 @@
+factor_context,factor_ambient,factor_propagation,preferred_platform,veg_attenuation_db_per_m,path_formulation
+prop_large_high,default,veg0_shared,ugv_array,0.0,identical at zero
+prop_large_high,loud,veg0_shared,ugv_array,0.0,identical at zero
+prop_large_low,default,veg0_shared,ugv_array,0.0,identical at zero
+prop_large_low,loud,veg0_shared,ugv_array,0.0,identical at zero
+prop_small_high,default,veg0_shared,ugv_array,0.0,identical at zero
+prop_small_high,loud,veg0_shared,ugv_array,0.0,identical at zero
+prop_small_low,default,veg0_shared,ugv_array,0.0,identical at zero
+prop_small_low,loud,veg0_shared,ugv_array,0.0,identical at zero
+prop_large_high,default,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_large_high,loud,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_large_low,default,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_large_low,loud,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_small_high,default,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_small_high,loud,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_small_low,default,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_small_low,loud,midpoint_veg0p005,ugv_array,0.005,midpoint
+prop_large_high,default,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_large_high,loud,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_large_low,default,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_large_low,loud,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_small_high,default,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_small_high,loud,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_small_low,default,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_small_low,loud,midpoint_veg0p01,ugv_array,0.01,midpoint
+prop_large_high,default,midpoint_veg0p02,ugv_array,0.02,midpoint
+prop_large_high,loud,midpoint_veg0p02,ugv_array,0.02,midpoint
+prop_large_low,default,midpoint_veg0p02,equivalent,0.02,midpoint
+prop_large_low,loud,midpoint_veg0p02,equivalent,0.02,midpoint
+prop_small_high,default,midpoint_veg0p02,ugv_array,0.02,midpoint
+prop_small_high,loud,midpoint_veg0p02,ugv_array,0.02,midpoint
+prop_small_low,default,midpoint_veg0p02,ugv_array,0.02,midpoint
+prop_small_low,loud,midpoint_veg0p02,ugv_array,0.02,midpoint
+prop_large_high,default,midpoint_veg0p04,ugv_array,0.04,midpoint
+prop_large_high,loud,midpoint_veg0p04,ugv_array,0.04,midpoint
+prop_large_low,default,midpoint_veg0p04,equivalent,0.04,midpoint
+prop_large_low,loud,midpoint_veg0p04,equivalent,0.04,midpoint
+prop_small_high,default,midpoint_veg0p04,equivalent,0.04,midpoint
+prop_small_high,loud,midpoint_veg0p04,ugv_array,0.04,midpoint
+prop_small_low,default,midpoint_veg0p04,equivalent,0.04,midpoint
+prop_small_low,loud,midpoint_veg0p04,equivalent,0.04,midpoint
+prop_large_high,default,midpoint_veg0p08,ugv_array,0.08,midpoint
+prop_large_high,loud,midpoint_veg0p08,ugv_array,0.08,midpoint
+prop_large_low,default,midpoint_veg0p08,equivalent,0.08,midpoint
+prop_large_low,loud,midpoint_veg0p08,static,0.08,midpoint
+prop_small_high,default,midpoint_veg0p08,equivalent,0.08,midpoint
+prop_small_high,loud,midpoint_veg0p08,ugv_array,0.08,midpoint
+prop_small_low,default,midpoint_veg0p08,equivalent,0.08,midpoint
+prop_small_low,loud,midpoint_veg0p08,static,0.08,midpoint
+prop_large_high,default,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_large_high,loud,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_large_low,default,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_large_low,loud,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_small_high,default,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_small_high,loud,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_small_low,default,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_small_low,loud,path_integrated_veg0p005,ugv_array,0.005,path_integrated
+prop_large_high,default,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_large_high,loud,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_large_low,default,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_large_low,loud,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_small_high,default,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_small_high,loud,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_small_low,default,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_small_low,loud,path_integrated_veg0p01,ugv_array,0.01,path_integrated
+prop_large_high,default,path_integrated_veg0p02,ugv_array,0.02,path_integrated
+prop_large_high,loud,path_integrated_veg0p02,ugv_array,0.02,path_integrated
+prop_large_low,default,path_integrated_veg0p02,equivalent,0.02,path_integrated
+prop_large_low,loud,path_integrated_veg0p02,equivalent,0.02,path_integrated
+prop_small_high,default,path_integrated_veg0p02,ugv_array,0.02,path_integrated
+prop_small_high,loud,path_integrated_veg0p02,ugv_array,0.02,path_integrated
+prop_small_low,default,path_integrated_veg0p02,ugv_array,0.02,path_integrated
+prop_small_low,loud,path_integrated_veg0p02,ugv_array,0.02,path_integrated
+prop_large_high,default,path_integrated_veg0p04,ugv_array,0.04,path_integrated
+prop_large_high,loud,path_integrated_veg0p04,ugv_array,0.04,path_integrated
+prop_large_low,default,path_integrated_veg0p04,equivalent,0.04,path_integrated
+prop_large_low,loud,path_integrated_veg0p04,equivalent,0.04,path_integrated
+prop_small_high,default,path_integrated_veg0p04,equivalent,0.04,path_integrated
+prop_small_high,loud,path_integrated_veg0p04,ugv_array,0.04,path_integrated
+prop_small_low,default,path_integrated_veg0p04,equivalent,0.04,path_integrated
+prop_small_low,loud,path_integrated_veg0p04,equivalent,0.04,path_integrated
+prop_large_high,default,path_integrated_veg0p08,equivalent,0.08,path_integrated
+prop_large_high,loud,path_integrated_veg0p08,ugv_array,0.08,path_integrated
+prop_large_low,default,path_integrated_veg0p08,static,0.08,path_integrated
+prop_large_low,loud,path_integrated_veg0p08,static,0.08,path_integrated
+prop_small_high,default,path_integrated_veg0p08,equivalent,0.08,path_integrated
+prop_small_high,loud,path_integrated_veg0p08,ugv_array,0.08,path_integrated
+prop_small_low,default,path_integrated_veg0p08,equivalent,0.08,path_integrated
+prop_small_low,loud,path_integrated_veg0p08,static,0.08,path_integrated

@@ -1,0 +1,120 @@
+# Analysis 2 -- static attrition threshold, d30 survey.
+#
+# Static only: the attrition rate reaches no other platform. Its comparators
+# come from sens_a2_reference_d30, joined on `truth_id`, which holds
+# across attrition levels because the rate is an experiment-level setting and
+# not part of the latent-truth digest.
+
+name: sens_a2_attrition_d30
+base_config: configs/experiments/sensitivity_base.yaml
+output_dir: results/platform_sensitivity_v1/sens_a2_attrition_d30
+replications: 20
+master_seed: 20260901
+factors:
+  platform:
+  - static
+  attrition:
+  - a0
+  - a0p01
+  - a0p025
+  - a0p05
+  - a0p1
+  - a0p2
+  - a0p3
+  - a0p4
+  - a0p5
+  context:
+  - cryptic_rare_hard
+  - anchor
+  attenuation:
+  - none
+  - moderate
+  duration:
+  - d30
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+  attrition:
+    a0:
+      experiment:
+        static_attrition_rate_per_day: 0.0
+    a0p01:
+      experiment:
+        static_attrition_rate_per_day: 0.01
+    a0p025:
+      experiment:
+        static_attrition_rate_per_day: 0.025
+    a0p05:
+      experiment:
+        static_attrition_rate_per_day: 0.05
+    a0p1:
+      experiment:
+        static_attrition_rate_per_day: 0.1
+    a0p2:
+      experiment:
+        static_attrition_rate_per_day: 0.2
+    a0p3:
+      experiment:
+        static_attrition_rate_per_day: 0.3
+    a0p4:
+      experiment:
+        static_attrition_rate_per_day: 0.4
+    a0p5:
+      experiment:
+        static_attrition_rate_per_day: 0.5
+  context:
+    cryptic_rare_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    anchor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+  attenuation:
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  duration:
+    d30:
+      simulation:
+        duration_s: 2592000
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

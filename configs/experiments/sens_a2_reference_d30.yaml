@@ -1,0 +1,100 @@
+# Analysis 2 -- mobile comparators at d30.
+#
+# Attrition-invariant, so run once and joined to every attrition level of
+# sens_a2_attrition_d30.
+
+name: sens_a2_reference_d30
+base_config: configs/experiments/sensitivity_base.yaml
+output_dir: results/platform_sensitivity_v1/sens_a2_reference_d30
+replications: 20
+master_seed: 20260901
+factors:
+  platform:
+  - uav
+  - ugv
+  - ugv_array
+  context:
+  - cryptic_rare_hard
+  - anchor
+  attenuation:
+  - none
+  - moderate
+  duration:
+  - d30
+  disturbance:
+  - none
+levels:
+  platform:
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_array.yaml
+  context:
+    cryptic_rare_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    anchor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+  attenuation:
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  duration:
+    d30:
+      simulation:
+        duration_s: 2592000
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

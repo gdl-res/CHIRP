@@ -1,0 +1,218 @@
+% Optional, manuscript-ready text for the platform-sensitivity analyses.
+%
+% Provided for the human authors to use, adapt or discard. Nothing here is
+% inserted into the manuscript automatically, and no claim is made beyond what
+% analysis/platform_sensitivity_v1/results_summary.md documents.
+%
+% Numbers are quoted from data/*.csv; figure names match
+% figures/platform_sensitivity_v1/. Platform names follow the manuscript
+% convention: Static, UAV, UGV, UGV array.
+
+% =====================================================================
+% METHODS
+% =====================================================================
+
+\subsection{Sensitivity and decision-boundary analyses}
+
+We tested whether the reported platform preferences depend on the nominal
+settings of the mechanisms that produce them, and where those preferences
+change. Five analyses were run: multidimensional sensitivity of UAV self-noise
+and recording dwell, UGV recording dwell and payload sensor advantage, and
+static station effort; static-station attrition against survey duration;
+vegetation-attenuation magnitude crossed with propagation path formulation;
+mission feasibility reported alongside conditional ecological performance; and
+the sensitivity of the practical-equivalence classification to its threshold.
+
+All comparisons are paired. Within every scenario and replication each platform
+observes one shared latent realisation, identified by a truth digest over the
+survey window, master seed, environment, community and ecological support grid,
+so that between-replication ecological variance is differenced out. Because that
+digest excludes platform, budget, disturbance and acoustics settings, comparator
+platforms at nominal configuration were simulated once per latent truth and
+joined to each parameter sweep on the truth identifier together with every
+shared scenario factor; the joins were verified to be exact and duplicate-free
+before analysis.
+
+Uncertainty is a 95\,\% percentile bootstrap over matched truth blocks with 2000
+draws, resampling whole replications rather than individual platform rows.
+Practical equivalence classifies a contrast as a tie when the magnitude of its
+mean paired difference is at or below a stated threshold; the threshold is a
+decision tolerance rather than a biological constant, and Analysis~5 reports its
+sensitivity. Ecological responses are reported separately and never combined
+into a weighted score. Occupancy metrics are excluded because every platform's
+occupancy estimator scored worse than a constant predictor at the landscape base
+rate.
+
+The programme comprised 49\,560 paired replications across 1636 scenario cells,
+at 30 replications per cell (50 for the feasibility analysis, 20 for the 30-day
+tier). Scenario contexts are a named fraction of the full factor cross, chosen
+so that community composition, temporal regime, survey area, traversability and
+budget each vary against a common anchor; contexts are faceted throughout and
+never averaged, because support richness recall saturates in easy configurations
+and pooling would let a ceiling effect appear as robustness.
+
+% =====================================================================
+% RESULTS
+% =====================================================================
+
+\subsection{Sensitivity of platform preference}
+
+The preference for static stations over the UAV was robust across the entire
+range tested. Reducing UAV self-noise by 10\,dB and quadrupling recording dwell
+narrowed the gap in support richness recall from $-0.48$ to $-0.06$ in the
+reference context but did not close it: the paired difference remained negative
+in all 360 parameter cells, in every scenario context and at both vegetation
+attenuation levels (Fig.~\ref{fig:sensitivity_uav}).
+
+The comparison with the UGV behaved differently. Interpolating the UGV payload
+from an equal-quality single microphone to the nominal payload-realistic array
+moved the preference boundary across the nominal setting: at payload weight
+$0.5$ static stations led by $0.063$ in the cryptic context, at $0.75$ the two
+were indistinguishable, and at the nominal payload the UGV led by $0.073$
+(Fig.~\ref{fig:sensitivity_ugv}). Boundary contours were close to vertical in
+every context, indicating that sensor quality rather than recording dwell
+determines the preference; quadrupling dwell displaced the boundary by less than
+one payload step.
+
+Static station effort was not an effective lever within $\pm 50\,\%$ of nominal.
+Under grid placement the measured response was not monotone in station count,
+because count and array geometry covary: a 16-station grid detected 11 of 12
+guilds in some replications of the cryptic context whereas a 20-station grid
+never exceeded 9. A companion arm under random placement separates the two
+effects (Fig.~\ref{fig:sensitivity_static}).
+
+\subsection{Attrition, duration and the static--UGV crossover}
+
+The attrition probability at which the UGV matched or exceeded the static
+network depended strongly on survey duration. Over a one-day survey the static
+network retained its advantage throughout, with crossovers only in false-absence
+rate at attrition $\geq 0.20$. Over seven days crossovers occurred between
+$0.05$ and $0.20$ depending on the response, and as low as $0.01$--$0.025$ for
+false-absence rate. Over thirty days no crossover existed: the UGV led at zero
+attrition by $0.298$ in support richness recall, and attrition only widened the
+gap (Fig.~\ref{fig:attrition}). Because attrition is a daily rate, longer
+surveys compound station loss while a mobile platform continues to revisit
+sites.
+
+\subsection{Propagation}
+
+Platform ordering was stable from zero to $0.02$\,dB\,m$^{-1}$ of vegetation
+attenuation. Above that value the UGV array lost its advantage over static
+stations in the large-area and low-traversability contexts, with the ordering
+changing between $0.04$ and $0.08$\,dB\,m$^{-1}$ (Fig.~\ref{fig:propagation}).
+This is consistent with mechanism: the array's advantage is sensitivity, which
+extends detection range, and excess attenuation penalises long paths
+disproportionately. The midpoint-canopy and path-integrated formulations were
+nearly indistinguishable at every magnitude, indicating that attenuation
+magnitude, rather than the spatial path formulation, governs propagation
+sensitivity in this model.
+
+\subsection{Feasibility and conditional performance}
+
+Conditional on completing a mission, the UGV array was the best or equal-best
+platform in every stress context, with support richness recall between $0.973$
+and $1.000$. Its probability of completing a mission fell to $0.22$ in extreme
+terrain and $0.02$ in small extreme-terrain landscapes, whereas static stations
+and the UAV completed every mission. Treating an infeasible mission as yielding
+no ecological information reverses the comparison: static stations exceeded the
+UGV array by $0.768$ and $0.980$ respectively in those contexts, against a
+conditional difference near zero (Fig.~\ref{fig:feasibility}). All observed
+infeasibility arose from base placement on the traversability graph; the imposed
+resource caps did not render any platform infeasible.
+
+\subsection{Sensitivity of the practical-equivalence threshold}
+
+The proportion of contrasts classified as practically equivalent rose smoothly
+from $0.074$ at a threshold of zero to $0.219$ at $0.05$, with no discontinuity
+near the reported value of $0.02$, at which it was $0.147$. Per-platform winner
+proportions were essentially constant across the range, and $85.6\,\%$ of the
+16\,152 contrasts retained an identical classification at every threshold
+tested. The median absolute paired difference was $0.194$, approximately ten
+times the threshold (Fig.~\ref{fig:equivalence}).
+
+% =====================================================================
+% DISCUSSION
+% =====================================================================
+
+\subsection{Interpretation}
+
+These analyses distinguish two kinds of result in the platform comparison. The
+advantage of persistent, spatially replicated static sampling over a
+short-endurance aerial platform is robust: it survives a $\pm 10$\,dB change in
+platform self-noise and a fourfold change in recording dwell. The comparison
+with a ground vehicle is not robust in the same sense. It is a near-tie at the
+nominal configuration whose direction is set by the payload sensor advantage, a
+parameter that is presently an informed assumption rather than a measurement.
+Reported as a located boundary rather than as a ranking, this is the more useful
+result: it tells a survey designer which of their own conditions determines the
+answer.
+
+Two scenario properties outweighed every platform parameter tested. Survey
+duration changed the static--UGV ordering outright, and vegetation attenuation
+changed platform ordering above $0.02$\,dB\,m$^{-1}$. The zero-attenuation
+condition under which the core comparison was run is therefore not a neutral
+baseline but a limiting case that favours the more sensitive platform.
+
+Finally, ecological capability and operational suitability must be reported
+separately. A ground vehicle carrying a capable acoustic payload was the
+strongest sensing platform in difficult terrain whenever it could be deployed,
+and could usually not be deployed there. Either quantity alone gives a
+misleading account of the same system.
+
+% =====================================================================
+% FIGURE CAPTIONS
+% =====================================================================
+
+\newcommand{\CaptionSensitivityUAV}{%
+UAV platform self-noise and recording dwell against the static network. Cell
+fill is the mean paired difference in support richness recall (UAV minus
+Static) over matched latent truths; positive values would favour the UAV. Rows
+are vegetation-attenuation levels, columns scenario contexts. The colour scale
+is symmetric about zero: no cell in any panel is positive, so the preference
+boundary is not reached anywhere within the tested range.}
+
+\newcommand{\CaptionSensitivityUGV}{%
+UGV recording dwell and payload sensor advantage against the static network.
+Payload weight $0$ is an equal-quality single microphone on the UGV's own mast,
+$1$ reproduces the nominal payload-realistic array exactly, and $1.5$
+extrapolates the same advantage; payload mass is held fixed so that sensing is
+not confounded with mobility cost. Black contours mark the zero of the paired
+difference. Their near-vertical orientation indicates that sensor quality, not
+recording dwell, moves the preference.}
+
+\newcommand{\CaptionSensitivityStatic}{%
+Static station effort against the mobile alternatives, under grid and random
+placement. The abscissa is the realised station count, which under a capped
+budget may fall below the requested count. Placement is faceted because under
+grid placement station count and array geometry covary, making the response
+non-monotone in count; neither arm alone supports a claim about effort. Bands
+are 95\,\% percentile bootstrap intervals over matched truth blocks.}
+
+\newcommand{\CaptionAttrition}{%
+Daily static-station attrition against the static-minus-UGV paired difference,
+by survey duration. Shading marks the practical-equivalence region. Annotations
+bracket each sign change between adjacent attrition levels; the grid resolves an
+interval rather than a point estimate. Contexts and attenuation levels are
+faceted. Attrition reaches only the static network, so mobile comparators were
+simulated once per duration and joined on the shared latent truth.}
+
+\newcommand{\CaptionPropagation}{%
+Platform performance across vegetation-attenuation magnitude, for two
+propagation path formulations and two ambient-noise conditions. Zero attenuation
+is plotted once because the two formulations are identical by construction
+there. Dashed vertical rules mark magnitudes at which the preferred platform
+changes.}
+
+\newcommand{\CaptionFeasibility}{%
+Mission feasibility and conditional ecological performance. Upper panels give
+the probability of completing a mission, with every attempted replication in the
+denominator; lower panels give support richness recall conditional on
+completion, with each bar's denominator shown. The two are reported separately
+rather than combined.}
+
+\newcommand{\CaptionEquivalence}{%
+Sensitivity of the practical-equivalence classification to its threshold. Upper
+panels give the proportion of contrasts classified as ties; lower panels the
+proportion of contrasts won by each platform. The reported threshold of $0.02$
+is highlighted. Tie frequency varies smoothly and winner proportions are
+essentially constant across the range.}

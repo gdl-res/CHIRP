@@ -17,6 +17,13 @@ one cell at a time, writing the fixed experiment output-directory contract:
       failures.parquet              # one row per FAILED cell this run
       cells/<scenario_id>/          # run_simulation's per-cell output tree
 
+``resolved_manifest.yaml`` is written *before* the first cell executes; every
+other file above is written after the cell loop finishes. That ordering is what
+makes an interrupted batch resumable at all: :func:`run_experiment` rebuilds the
+scenario matrix from that file, so a batch killed mid-pass (crash, reboot,
+SIGKILL) can be resumed against the cells it already completed. Do not move the
+write back to the end of the function.
+
 Fresh vs. resume semantics
 ---------------------------
 - ``resume=False`` (the default): every cell in the matrix is (re-)executed
@@ -219,6 +226,15 @@ def run_experiment(
     cells_dir = resolved_output_dir / "cells"
     cells_dir.mkdir(parents=True, exist_ok=True)
 
+    # Written BEFORE any cell runs: `resume` reconstructs the manifest from this
+    # file, so a batch interrupted on its first pass (crash, reboot, SIGKILL)
+    # would otherwise be unresumable -- its completed cells stranded on disk
+    # with no manifest to expand the matrix from. Its content depends only on
+    # `manifest`, so it is identical whenever the batch happens to stop.
+    resolved_manifest_dict = manifest.model_dump(mode="json")
+    with (resolved_output_dir / "resolved_manifest.yaml").open("w", encoding="utf-8") as f:
+        yaml.safe_dump(resolved_manifest_dict, f, sort_keys=True, default_flow_style=False)
+
     scenarios = generate_scenarios(manifest)
 
     if resume:
@@ -283,10 +299,6 @@ def run_experiment(
 
     write_scenario_table(scenario_rows, resolved_output_dir)
     write_failures(failure_rows, resolved_output_dir)
-
-    resolved_manifest_dict = manifest.model_dump(mode="json")
-    with (resolved_output_dir / "resolved_manifest.yaml").open("w", encoding="utf-8") as f:
-        yaml.safe_dump(resolved_manifest_dict, f, sort_keys=True, default_flow_style=False)
 
     n_scenarios = len(scenarios)
     n_failed = len(failure_rows)

@@ -198,6 +198,56 @@ def test_resume_fully_completed_dir_is_a_noop(tmp_path: Path) -> None:
     assert "failed=0" in result.output
 
 
+def test_resume_parallel_jobs_matches_sequential(tmp_path: Path) -> None:
+    """`resume -j N` must forward the job count and stay result-identical.
+
+    The runner only takes its ProcessPoolExecutor branch when more than one
+    cell is pending, so both cells are cleared before resuming.
+    """
+    manifest_path = _write_small_manifest(tmp_path / "manifest.yaml")
+    runner = CliRunner()
+
+    import shutil
+
+    outputs: dict[str, Path] = {}
+    for label, resume_args in (("seq", []), ("par", ["-j", "2"])):
+        output_dir = tmp_path / f"exp_{label}"
+        first = runner.invoke(main, ["run-experiment", str(manifest_path), "-o", str(output_dir)])
+        assert first.exit_code == 0, first.output
+
+        scenario_ids = _scenario_ids(output_dir)
+        assert len(scenario_ids) == 2
+        for sid in scenario_ids:
+            shutil.rmtree(output_dir / "cells" / sid)
+        with (output_dir / "checkpoint.json").open("w", encoding="utf-8") as f:
+            json.dump({"completed": []}, f)
+
+        result = runner.invoke(main, ["resume", str(output_dir), *resume_args])
+        assert result.exit_code == 0, result.output
+        assert "completed=2" in result.output
+        assert "failed=0" in result.output
+        for sid in scenario_ids:
+            assert (output_dir / "cells" / sid / "replication_metrics.parquet").is_file()
+        outputs[label] = output_dir
+
+    # Parallel execution is documented as byte-for-byte identical to sequential.
+    for name in ("scenario_table.parquet", "aggregated_metrics.parquet"):
+        assert (outputs["seq"] / name).read_bytes() == (outputs["par"] / name).read_bytes()
+
+
+def test_resume_rejects_non_integer_jobs(tmp_path: Path) -> None:
+    manifest_path = _write_small_manifest(tmp_path / "manifest.yaml")
+    output_dir = tmp_path / "exp"
+
+    runner = CliRunner()
+    first = runner.invoke(main, ["run-experiment", str(manifest_path), "-o", str(output_dir)])
+    assert first.exit_code == 0, first.output
+
+    result = runner.invoke(main, ["resume", str(output_dir), "-j", "not-a-number"])
+
+    assert result.exit_code != 0
+
+
 def test_resume_missing_resolved_manifest_fails_cleanly(tmp_path: Path) -> None:
     empty_dir = tmp_path / "not_an_experiment"
     empty_dir.mkdir()

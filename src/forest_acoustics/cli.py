@@ -283,7 +283,16 @@ def run_experiment_cmd(
 
 @main.command("resume")
 @click.argument("output_dir", type=click.Path(exists=False, file_okay=False))
-def resume_cmd(output_dir: str) -> None:
+@click.option(
+    "-j",
+    "--jobs",
+    type=int,
+    default=1,
+    show_default=True,
+    help="Number of worker processes for the batch (clamped to the CPU count). Results are"
+    " deterministic and identical to sequential execution.",
+)
+def resume_cmd(output_dir: str, jobs: int) -> None:
     """Resume an interrupted experiment batch under OUTPUT_DIR."""
     dir_path = Path(output_dir)
     resolved_manifest_path = dir_path / "resolved_manifest.yaml"
@@ -292,7 +301,7 @@ def resume_cmd(output_dir: str) -> None:
 
     try:
         manifest = ExperimentManifest.from_yaml(resolved_manifest_path)
-        result_dir = run_experiment(manifest, output_dir=dir_path, resume=True)
+        result_dir = run_experiment(manifest, output_dir=dir_path, resume=True, jobs=jobs)
         aggregate_experiment(result_dir)
     except _EXPECTED_ERRORS as exc:
         _fail(str(exc))

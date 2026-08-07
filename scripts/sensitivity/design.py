@@ -186,6 +186,16 @@ CONTEXT_ATTRIBUTES: dict[str, dict[str, str]] = {
         community="cryptic", temporal="rare", area="large",
         traversability="low", budget="equal_human_labor",
     ),
+    # --- paper_v1 attrition. The existing three capped contexts leave the
+    # easy-landscape/labour cell empty, so an attrition sweep over them would
+    # confound the budget constraint with the landscape. This completes a
+    # 2 landscapes x 2 budget constraints design: `anchor_cost` and
+    # `anchor_labor` share the easy landscape, `hard_cost` and `hard_labor` the
+    # hard one, so the constraint is the only thing that differs within a pair.
+    "anchor_labor": dict(
+        community="balanced", temporal="common", area="small",
+        traversability="high", budget="equal_human_labor",
+    ),
     # --- CTX-PROP4: Analysis 3. Area x traversability at a fixed community,
     # so receiver geometry and path length vary while the source field does not.
     "prop_small_high": dict(

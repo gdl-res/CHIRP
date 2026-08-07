@@ -1,0 +1,100 @@
+# paper_v1 D -- static and UAV comparators on the same backdrops and
+# communities, so the UGV levers can be read against the alternatives rather
+# than only against each other.
+
+name: paper_d_reference
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/paper_v1/paper_d_reference
+replications: 30
+master_seed: 20260902
+factors:
+  platform:
+  - static
+  - uav
+  community_vertical:
+  - ground_dominated
+  - balanced
+  - canopy_dominated
+  backdrop:
+  - open_large
+  - open_small
+  duration:
+  - d7
+  - d30
+  attenuation:
+  - moderate
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+  community_vertical:
+    ground_dominated:
+      community:
+        species_config: configs/species/ground_dominated.yaml
+        temporal_regime: rare
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+    canopy_dominated:
+      community:
+        species_config: configs/species/canopy_dominated.yaml
+        temporal_regime: rare
+  backdrop:
+    open_large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      experiment:
+        budget_type: equal_calendar_time
+    open_small:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      experiment:
+        budget_type: equal_calendar_time
+  duration:
+    d7:
+      simulation:
+        duration_s: 604800
+    d30:
+      simulation:
+        duration_s: 2592000
+  attenuation:
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

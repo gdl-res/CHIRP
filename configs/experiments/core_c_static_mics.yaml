@@ -1,0 +1,184 @@
+# core_v3 C -- static stations with 1, 2 or 4 microphones.
+#
+# Two axes, because "give static the same hardware" has two components. The
+# array axis varies microphone COUNT and its gain under two models: `phys` is
+# 10*log10(N), the ideal against spatially uncorrelated noise; `opti` reproduces
+# the repository's existing assumption of 9 dB at four microphones, 3 dB above
+# that ideal and derived nowhere. The quality axis varies the self-noise of a
+# single microphone between the static network's 20 dB and the UGV array's
+# 14 dB.
+#
+# Together they separate "how many microphones" from "how good each microphone
+# is". Comparators come from core_c_reference, which re-runs the UGV array under
+# both gain models so the equal-hardware contrast is exact.
+#
+# NOTE: microphones are free in this model's cost accounting, which prices
+# stations and waypoints only. Sixteen four-microphone stations is 64
+# microphones at no charge, so this programme runs under the uncapped budget and
+# answers a capability question, not a cost-matched one.
+
+name: core_c_static_mics
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/core_v3/core_c_static_mics
+replications: 30
+master_seed: 20260902
+factors:
+  platform:
+  - static
+  static_array:
+  - n1
+  - n2_phys
+  - n4_phys
+  - n2_opti
+  - n4_opti
+  static_mic_quality:
+  - nominal
+  - matched
+  context:
+  - anchor
+  - rare_calls
+  - cryptic_hard
+  - cryptic_rare_hard
+  attenuation:
+  - none
+  - moderate
+  duration:
+  - d1
+  - d7
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+  static_array:
+    n1:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              array_size: 1
+              array_gain_db: 0.0
+    n2_phys:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              array_size: 2
+              array_gain_db: 3.01
+    n4_phys:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              array_size: 4
+              array_gain_db: 6.02
+    n2_opti:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              array_size: 2
+              array_gain_db: 4.5
+    n4_opti:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              array_size: 4
+              array_gain_db: 9.0
+  static_mic_quality:
+    nominal:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              self_noise_db: 20.0
+    matched:
+      platforms:
+        static:
+          overrides:
+            sensor:
+              self_noise_db: 14.0
+  context:
+    anchor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    rare_calls:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    cryptic_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    cryptic_rare_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+  attenuation:
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+    d7:
+      simulation:
+        duration_s: 604800
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

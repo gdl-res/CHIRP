@@ -1,0 +1,7 @@
+manifest,git_commit,master_seed,replications,cells,wall_clock_s,n_completed,n_infeasible,n_failed,finished_utc
+core_b_comparison,c4acef5,20260902,30,324,12257,9576,144,0,2026-08-05T17:49:36+00:00
+core_c_reference,c4acef5,20260902,30,32,559,912,48,0,2026-08-05T17:58:55+00:00
+core_c_mobile_reference,c4acef5,20260902,30,32,569,936,24,0,2026-08-05T18:08:24+00:00
+core_c_static_mics,c4acef5,20260902,30,160,2450,4800,0,0,2026-08-05T18:49:14+00:00
+core_d_reference,c4acef5,20260902,30,24,357,720,0,0,2026-08-05T18:55:11+00:00
+core_d_ugv_opportunity,0b08fe7,20260902,30,234,74249,7020,0,90,2026-08-07T09:27:15+00:00

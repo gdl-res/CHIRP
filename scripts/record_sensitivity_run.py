@@ -12,6 +12,7 @@ inferred later.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -20,7 +21,9 @@ from pathlib import Path
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
-RESULTS = REPO / "results" / "platform_sensitivity_v1"
+#: Which results root to read. Overridable so the same recorder serves more than
+#: one programme; defaults to the sensitivity programme's root.
+RESULTS = REPO / os.environ.get("RESULTS_ROOT", "results/platform_sensitivity_v1")
 
 
 def _git_commit() -> str:

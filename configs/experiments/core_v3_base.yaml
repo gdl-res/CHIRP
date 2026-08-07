@@ -1,0 +1,95 @@
+# Base RunConfig for the core_v3 program: the core platform comparison at a
+# defensible vegetation attenuation and across three survey windows, the static
+# microphone ladder, and the UGV-opportunity search
+# (`analysis/core_v3/analysis_plan.md`).
+#
+# A SEPARATE base again, for the same reason corrected_base.yaml is separate
+# from pilot_base.yaml: the corrected validation program in
+# `results/corrected_v2` must stay reproducible exactly as it ran, so nothing
+# here may change what it would produce. This file only ever adds scenarios.
+#
+# What differs from corrected_base.yaml, and why:
+#
+#   master_seed   20260902, shared by EVERY manifest in this program. It differs
+#                 from the sensitivity program's 20260901 deliberately: these are
+#                 separate latent truths, and nothing here is meant to be joined
+#                 across the two programs. The
+#                 latent-truth digest includes the master seed, so manifests
+#                 that must be joined on `truth_id` -- the nominal reference
+#                 platforms, and each parameter sweep run against them -- have
+#                 to agree on it exactly. A manifest that quietly picks its own
+#                 seed produces a disjoint truth set and every join silently
+#                 empties. `scripts/sensitivity/qc.py` asserts this before any
+#                 long batch runs.
+#
+#   output_dir    results/platform_sensitivity_v1, a new root. Existing results
+#                 are preserved untouched.
+#
+# Everything else is held at the corrected program's values so that the nominal
+# cell of this program reproduces the corrected baseline within Monte Carlo
+# tolerance -- the check that has to pass before any sensitivity result is
+# interpreted.
+#
+# All three platforms start disabled; each cell's `platform` factor level
+# re-enables exactly one, so a misconfigured override fails `validate_config`
+# loudly instead of silently running every platform at once.
+
+simulation:
+  duration_s: 86400       # one day; the attrition subset overrides to 7 and 30
+  timestep_s: 1
+  master_seed: 20260902
+  replications: 10
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+
+community:
+  composition: balanced
+  species_config: configs/species/balanced.yaml
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+  vegetation_path_model: midpoint_canopy_attenuation
+  # The core comparison now runs at three attenuations -- 0.0, 0.02 and 0.05
+  # dB/m -- with 0.02 as the headline. The sensitivity program found that
+  # platform ORDERING, not merely detection level, changes between 0.02 and
+  # 0.04, so zero attenuation is not a neutral baseline. 0.0 remains the base
+  # value here only so that an un-overridden cell stays comparable with the
+  # corrected program.
+  veg_attenuation_db_per_m: 0.0
+
+platforms:
+  static:
+    enabled: false
+  uav:
+    enabled: false
+  ugv:
+    enabled: false
+
+experiment:
+  priority: 1
+  budget_type: equal_calendar_time
+  output_dir: results/core_v3
+  science_model_version: v2
+  support:
+    spacing_m: 100.0
+  area_ref_width_m: 400
+  # Carried over unchanged from corrected_base.yaml (calibrated there from the
+  # corrected program's own Stage-B realized-resource distributions). Holding
+  # them fixed is what lets the nominal cell of this program be compared with
+  # the corrected baseline. The feasibility subset overrides them with a
+  # deliberately tight preset (a `resources` factor level in
+  # scripts/gen_sensitivity_manifests.py) to manufacture the infeasibility
+  # variation that the corrected pilot produced too little of to analyse.
+  #
+  # EXPLORATORY AND SCENARIO-SPECIFIC: these calibrate the caps for a 1-day
+  # pilot survey. They are not evidence about real budgets, and the underlying
+  # rate constants remain placeholders.
+  resources:
+    max_cost: 2200.0
+    max_labor_h: 19.0
+    max_recorded_audio_h: 15.0

@@ -3,9 +3,11 @@
 State of the static-vs-UAV-vs-UGV simulation study for the next agent. Read
 alongside:
 
-- `analysis/platform_sensitivity_v1/results_summary.md` — **read this first**:
-  what the sensitivity programme found, and which of the corrected model's
-  claims it supports, weakens or contradicts.
+- `analysis/core_v3/results_summary.md` — **read this first**: the current
+  programme's results, quality control and limitations.
+- `analysis/platform_sensitivity_v1/results_summary.md` — the preceding
+  sensitivity programme, and which of the corrected model's claims it supports,
+  weakens or contradicts.
 - `docs/corrected_model_report.md` — the corrected (v2) model, its design
   rationale, the validation program, results and limitations. Read before
   changing scientific behaviour.
@@ -20,26 +22,59 @@ alongside:
 
 ---
 
-## 1. Repository state (verified)
+## 0. Where this stands right now
+
+The `core_v3` programme has been executed. **Two of its three analyses are
+complete; the third lost 90 of 324 cells to a live defect.**
+
+| | |
+|---|---|
+| Analysis B — core comparison | complete, 324/324 cells |
+| Analysis C — static microphone ladder | complete, 160/160 cells, but see the QC caveat below |
+| Analysis D — UGV opportunity | **incomplete, 234/324 cells** |
+
+**The single most important open item** is the stratified route-policy defect
+(§6.0 below; §6.1 of the results summary). It is diagnosed but **not fixed**.
+Fixing it and resuming recovers exactly the 90 failed cells.
+
+Second: Analysis C's microphone sweep is **not independently verified** —
+the static adapter gained `realized_sensor_array_size` reporting *after* that
+batch had already run, so the check that the sweep reached the observation model
+could not execute. A ~41 min re-run settles it.
+
+---
+
+## 1. Repository state (verified this session)
 
 | | |
 |---|---|
 | branch | `corrective-model-v2` (branched from `main`) |
-| latest commit | `8d3dbee` "Add the platform-sensitivity and decision-boundary programme" |
-| previous | `55e1ffe` "Add platform-parameter overrides and realized-parameter reporting" |
-| before this session | `8176838` "Rewrite the handoff for the corrected-model state" |
+| latest commit | `0b08fe7` "Make interrupted experiment batches resumable in parallel" |
+| previous | `c4acef5` "Close the remaining specification gaps in the sensitivity programme" |
 | `main` | `866f758`, unchanged |
-| uncommitted | none |
-| tests | **1203 passed** (`python -m pytest -q`), ~4m45s |
+| tests | **1213 passed** (`python -m pytest -q`), ~5m05s |
 | lint / types | `ruff check src tests scripts` clean; `mypy src` clean (99 files) |
-| pre-flight | `python scripts/validate_sensitivity_manifests.py` → 80/80 |
-| analysis QC | `python scripts/analyze_sensitivity.py` → 37/37 |
+| analysis QC | `python scripts/analyze_core_v3.py` → **11/13**, 2 documented failures |
 
-`results/` is gitignored. Locally: `results/platform_sensitivity_v1/` (324 MB),
-`results/corrected_v2/` (123 MB), `results/program/` (4.8 MB). Everything needed
-to evaluate the work is committed — the analysis tables under
-`analysis/platform_sensitivity_v1/data/` and the figures under
-`figures/platform_sensitivity_v1/`.
+**Uncommitted work is present** and is not mine to commit for you:
+
+- modified: `simulation/adapters/{base,static,uav,ugv}.py`,
+  `scripts/{record_sensitivity_run,sensitivity/design}.py`,
+  `scripts/figures/sensitivity/common.py`,
+  `tests/unit/test_adapter_realized_columns.py`
+- untracked: `analysis/core_v3/`, `configs/experiments/core_*.yaml`,
+  `scripts/{analyze_core_v3,gen_core_v3_manifests,make_core_v3_figures,make_core_v3_results_doc}.py`,
+  `scripts/figures/core_v3/`, `scripts/run_core_v3.sh`,
+  `tests/unit/test_route_policy_strata.py`
+
+The adapter changes are what supply habitat strata to the route policy and the
+realized array columns — i.e. the same work the stratified defect lives in.
+
+`results/` is gitignored. Locally: `results/core_v3/` (~200 MB),
+`results/platform_sensitivity_v1/` (365 MB), `results/corrected_v2/` (123 MB),
+`results/priority1/` (57 MB), `results/program/` (4.8 MB). Everything needed to
+evaluate the work is committed — the analysis tables under
+`analysis/core_v3/data/` and `analysis/platform_sensitivity_v1/data/`.
 
 To put the branch on `main`:
 
@@ -49,7 +84,72 @@ git checkout main && git merge --ff-only corrective-model-v2
 
 ---
 
-## 2. Session goal and what was completed
+## 2. The core_v3 programme (current)
+
+**Goal.** Three follow-on questions the sensitivity programme left open:
+
+- **B** — does the core comparison hold at a defensible attenuation, and across
+  survey windows longer than a day? (This is next-step 2 and 4 of the previous
+  handoff, now executed.)
+- **C** — does the UGV array's advantage survive giving static stations the
+  same microphones, and how much is count versus per-microphone quality?
+- **D** — what can the UGV do where terrain is not the binding constraint, and
+  is more spatial coverage worth the temporal replication it costs?
+
+**Execution.** Six batches, master seed `20260902`, 30 replications per cell,
+`-j 16` on 20 cores.
+
+| batch | cells | completed | failed | wall |
+|---|---|---|---|---|
+| `core_b_comparison` | 324 | 324 | 0 | 3.4 h |
+| `core_c_reference` | 32 | 32 | 0 | 9 min |
+| `core_c_mobile_reference` | 32 | 32 | 0 | 9 min |
+| `core_c_static_mics` | 160 | 160 | 0 | 41 min |
+| `core_d_reference` | 24 | 24 | 0 | 6 min |
+| `core_d_ugv_opportunity` | 324 | **234** | **90** | 20.6 h (resumed pass only) |
+
+`core_d_ugv_opportunity` was interrupted by a host reboot partway through its
+first pass and resumed the next day; its recorded `wall_clock_s` covers only
+the resumed pass, so true elapsed compute is higher.
+
+**Findings** (full detail, with every table, in
+`analysis/core_v3/results_summary.md`):
+
+1. **The UAV is dominated.** It loses to the UGV in 80 of 81 cells and to
+   static in 69 of 81 on richness recall. No context, attenuation or duration
+   in the tested range rescues it.
+2. **Static and UGV are close** — 37 of 81 cells practically equivalent,
+   static preferred in 28, UGV in 16.
+3. **The UGV array's edge is microphone count, not mobility.** Walking static
+   stations up the same 1→2→4 microphone ladder migrates the preference from
+   the array to static, monotonically (0→27 static wins against
+   `ugv_array_opti`; 2→32 against `ugv_array_phys`). Per-microphone quality
+   (14 vs 20 dB self-noise) moves almost nothing. **Subject to the §0 caveat
+   that this sweep is not independently verified.**
+4. **More UGV waypoints do not buy more sampling.** On the large landscape the
+   sites × passes product is conserved at ~1070–1080 (45 sites × 23.8 passes,
+   90 × 12.0, 180 × 6.0): the lever re-allocates a fixed budget from revisits
+   to spatial spread. On the 400 m landscape it **saturates completely** —
+   `wx2` and `wx4` are numerically identical because no more sites fit.
+5. **Richness recall saturates** (1.000 in 24% of Analysis B rows, and entirely
+   by 7 d in the anchor context). Duration-dependent conclusions must be read
+   off `source_recall` or `false_absence_rate`, which span their full ranges.
+
+**Two engine defects were found and fixed** (commit `0b08fe7`), both about
+recovering an interrupted batch rather than about scientific behaviour:
+
+1. `resolved_manifest.yaml` was written *after* the cell loop, but it is the
+   only record `resume` can rebuild the scenario matrix from — so a batch
+   killed on its first pass stranded every completed cell with no way to resume
+   against them. Now written before the loop. Pinned by a test that injects a
+   `KeyboardInterrupt` mid-loop; verified to fail against the old ordering.
+2. `forest-acoustics resume` passed no job count, forcing sequential recovery
+   of batches originally run in parallel. Now takes `-j`, matching
+   `run-experiment`.
+
+---
+
+## 2a. Previous session — the sensitivity programme
 
 **Goal.** Plan and execute the platform-selection sensitivity and
 decision-boundary analyses specified in `CLAUDE_CHIRP_NEW_EXP.md`.
@@ -81,6 +181,25 @@ duration, and vegetation-attenuation magnitude.
 ---
 
 ## 3. Files changed, and why
+
+### 3.0 core_v3 (current, mostly uncommitted)
+
+| path | why | state |
+|---|---|---|
+| `configs/experiments/core_v3_base.yaml` + `core_{b,c,d}_*.yaml` | the seven programme manifests | untracked |
+| `scripts/gen_core_v3_manifests.py` | writes them | untracked |
+| `scripts/run_core_v3.sh` | staged execution + provenance append | untracked |
+| `scripts/analyze_core_v3.py` | the four analysis tables and `quality_control.md` | untracked |
+| `scripts/make_core_v3_results_doc.py` | renders `results_summary.md`; every number computed, not transcribed | untracked |
+| `scripts/make_core_v3_figures.py` + `scripts/figures/core_v3/` | the 6 figure builders | untracked |
+| `figures/core_v3/` | 6 figures x PDF/PNG/SVG + plotted-value CSVs + `README.md` | untracked, **not** gitignored |
+| `analysis/core_v3/` | data tables, QC, run manifest, results summary | untracked |
+| `simulation/adapters/{base,ugv}.py` | supply habitat strata to the route policy (`route_policy_for`) — **the stratified defect lives here** | modified |
+| `simulation/adapters/static.py` | report `realized_sensor_array_size`/`_gain_db` | modified |
+| `src/forest_acoustics/cli.py` | `resume` takes `-j` | **committed** `0b08fe7` |
+| `src/forest_acoustics/experiments/runner.py` | `resolved_manifest.yaml` written before the cell loop | **committed** `0b08fe7` |
+
+### 3.1 Previous session
 
 New modules (`scripts/`):
 
@@ -137,14 +256,26 @@ budget caps (calibrated to a 1-day pilot survey scale, not to real budgets).
 
 ## 5. Tests and checks run (results)
 
+Verified this session:
+
 ```
-python -m pytest -q                          -> 1203 passed
+python -m pytest -q                          -> 1213 passed  (5m05s)
 ruff check src tests scripts                 -> All checks passed
 mypy src                                     -> no issues in 99 source files
+python scripts/analyze_core_v3.py            -> 11/13 QC checks passed (2 documented failures)
+```
+
+Carried over from the previous session, not re-run:
+
+```
 python scripts/validate_sensitivity_manifests.py -> 80/80 checks passed
 python scripts/analyze_sensitivity.py        -> 37/37 quality-control checks passed
 python scripts/check_sensitivity_baseline.py -> bit-identical, 90/90 rows
 ```
+
+The `core_v3` QC failures are **expected and documented**, not noise: one is the
+90 lost cells (§6.0), the other the unverified array sweep (§6.0b). Treat a
+return to 13/13 as the exit condition for both.
 
 Measured cost on 20 cores / 31 GB: **~5.4–13 core-seconds per replication**,
 ~1.1–1.3 GB resident per worker including the 30-day cells, so `-j 16` fits.
@@ -160,9 +291,58 @@ programmes from `scripts/probe_sensitivity_runtime.py` or a measured batch.
 
 ## 6. Known issues and blockers
 
-**Two defects were found by the quality-control checks during this session, both
-fixed, both now pinned by tests.** They are recorded because each produced
-plausible-looking wrong numbers rather than an error:
+### 6.0 OPEN — the stratified route-policy defect (blocks Analysis D)
+
+**Status: diagnosed, not fixed. 90 of 324 `core_d_ugv_opportunity` cells fail.**
+
+```
+ValueError: strata must have shape (len(x_m),)
+  src/forest_acoustics/routing/stratified_policy.py:112
+```
+
+`simulation/adapters/ugv.py` builds the route policy **once**, against the full
+site layout, so `StratifiedPolicy.strata` has length `layout.n_sites`. The
+sortie loop then calls `plan_mission` with a *sublayout* of the remaining sites,
+and `platforms/ugv.py::_policy_order` passes coordinates for only the reachable
+candidates of that sublayout. As soon as that subset is smaller than the full
+layout — a second sortie, or any unreachable site — the shapes disagree.
+
+`open_large × wx1` is the only surviving combination (18 of 108 stratified
+cells): there every site is reachable and one sortie covers them all, so the
+subset equals the full layout on the only call. The failure is deterministic and
+data-dependent — **not** a race, and **not** a code difference between the two
+execution passes.
+
+**Fix direction.** Align strata to the coordinates actually handed to
+`policy.order`, most robustly by having the stratified policy derive strata from
+the `x_m, y_m` it receives rather than caching an array built in a different
+index space. Note `tests/unit/test_route_policy_strata.py` is untracked and
+looks like in-flight work on exactly this — read it before choosing a direction.
+
+**Recovery is cheap.** Failed cells are never checkpointed, so after the fix:
+
+```bash
+forest-acoustics resume results/core_v3/core_d_ugv_opportunity -j 16
+```
+
+retries **precisely those 90** and leaves the 234 good cells untouched.
+Roughly 8–12 h. Then re-run `analyze_core_v3.py` and
+`make_core_v3_results_doc.py`.
+
+### 6.0b OPEN — Analysis C's sweep is unverified
+
+`realized_sensor_array_size` is null for all 160 `core_c_static_mics` cells, so
+the QC check that `factor_static_array` reaches the observation model cannot
+run. The static adapter gained that reporting at 21:30 on 5 Aug; the batch had
+finished at 20:49. `realized_cost` does vary across array levels, consistent
+with the sweep applying, but that is indirect. **Analysis C's headline result
+rests on it.** Re-running the batch (~41 min) under current code resolves it.
+
+### 6.1 Fixed in the previous session
+
+**Two defects were found by the quality-control checks, both fixed, both now
+pinned by tests.** They are recorded because each produced plausible-looking
+wrong numbers rather than an error:
 
 1. Swept parameters were dropped before reaching the output — the v2 row schema
    is a union of *named* keys and the new adapter keys were not registered in
@@ -183,6 +363,9 @@ plausible-looking wrong numbers rather than an error:
   Faceting handles it; pooling would not.
 - `ugv_array` reports engine `platform="ugv"`. Group on `factor_platform`.
 - `--prune-cells` and `--resume` do not compose for re-aggregation.
+- **`experiments/runner.py` writes `resolved_manifest.yaml` before the cell
+  loop and everything else after it.** That ordering is what makes an
+  interrupted batch resumable; there is a test pinning it. Do not move it back.
 - Unimplemented budget types remain in the enum.
 - Hybrid platform coordination is not built; real imported landscapes are not
   exercised; continuous Sobol indices are not computed.
@@ -204,22 +387,28 @@ plausible-looking wrong numbers rather than an error:
 
 ## 7. Prioritized next steps
 
-1. **Human review of `results_summary.md` and `manuscript_implications.md`.**
-   The implications document lists four decisions only the authors can take —
-   principally whether to report the UGV comparison as a located boundary or to
-   withdraw the directional claim. Nothing below should start first.
-2. **Decide the attenuation baseline.** Above 0.02 dB/m the platform *ordering*
-   changes, so the zero-attenuation core comparison is not a neutral baseline.
-   Either re-run the core comparison at a defensible attenuation, or state the
-   limitation explicitly.
-3. **Fix the occupancy story** — unchanged in priority from the previous
-   handoff, and still the largest qualification on the corrected results.
-4. **Consider duration.** At 30 days the UGV leads at zero attrition; the core
-   comparison is a 1-day survey. Either report more than one duration or make
-   the 1-day framing explicit in the claim.
-5. **WP9** (corrected T1–T6 at 100 replications) if still wanted. Note the
-   corrected cost model above: it is cheaper than previously believed.
-6. Lower priority: static deployment disturbance; continuous Sobol; real
+1. **Fix the stratified route policy (§6.0), then resume.** Analysis D's
+   route-policy axis is unanalysable until this lands, and it is one of the four
+   levers the analysis exists to test. Everything else in D (the coverage /
+   replication trade-off, which is the strongest quantitative result in the
+   programme) is already complete and unaffected.
+2. **Re-run `core_c_static_mics` (§6.0b), ~41 min.** Analysis C's headline
+   claim — that the UGV array's edge is microphone count, not mobility — should
+   not go into a manuscript resting on an unverified sweep when verifying it
+   costs under an hour.
+3. **Human review of `analysis/core_v3/results_summary.md`.** In particular
+   whether the ceiling on `support_richness_recall` (24% of Analysis B rows at
+   1.000) means the primary metric should change for the core comparison.
+4. **Fix the occupancy story** — unchanged in priority across three handoffs,
+   and still the largest qualification on the corrected results. The occupancy
+   metrics remain worse than a base-rate predictor and are excluded from every
+   reported result for that reason.
+5. **Commit the uncommitted core_v3 work** (§1). It is currently the only copy
+   of the programme's configs, analysis scripts and adapter changes.
+6. **Consider a second master seed.** All six batches share `20260902`.
+   Bootstrap quantifies Monte Carlo error within that seed; seed-to-seed
+   stability of the platform ordering has never been tested.
+7. Lower priority: static deployment disturbance; continuous Sobol; real
    landscapes; remaining budget types; hybrid platform.
 
 ---
@@ -231,9 +420,27 @@ cd /home/gdlres/Desktop/CHIRP
 git checkout corrective-model-v2          # latest work; main is at 866f758
 
 pip install -e '.[dev]'                   # only if the environment is fresh
-python -m pytest -q                       # expect 1203 passed
+python -m pytest -q                       # expect 1213 passed
 ruff check src tests scripts && mypy src
 
+# --- core_v3 (current programme) --------------------------------------------
+less analysis/core_v3/results_summary.md   # results, QC, limitations
+less analysis/core_v3/quality_control.md   # 11/13, both failures explained
+
+open  figures/core_v3/                     # 6 figures, PDF/PNG/SVG + README
+less  figures/core_v3/README.md             # per-figure notes + completeness warning
+
+python scripts/analyze_core_v3.py          # rebuild tables + QC (minutes)
+python scripts/make_core_v3_results_doc.py # re-render results_summary.md
+python scripts/make_core_v3_figures.py     # re-render the 6 figures
+
+bash scripts/run_core_v3.sh                # re-run everything (~25 h at -j 16)
+bash scripts/run_core_v3.sh b              # one stage: b | c | d
+
+# After fixing the stratified policy — recovers exactly the 90 failed cells:
+forest-acoustics resume results/core_v3/core_d_ugv_opportunity -j 16
+
+# --- platform_sensitivity_v1 (previous programme) ---------------------------
 # Re-read the results without re-running any simulation:
 less analysis/platform_sensitivity_v1/results_summary.md
 less analysis/platform_sensitivity_v1/manuscript_implications.md

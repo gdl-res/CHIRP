@@ -82,9 +82,13 @@ def diverging_cmap() -> Any:
     )
 
 
-def load_table(name: str) -> pd.DataFrame | None:
-    """Read one analysis CSV, or None when that analysis has not been run."""
-    path = DATA_DIR / f"{name}.csv"
+def load_table(name: str, data_dir: Path = DATA_DIR) -> pd.DataFrame | None:
+    """Read one analysis CSV, or None when that analysis has not been run.
+
+    `data_dir` is a parameter so the same helpers serve more than one
+    programme; it defaults to the sensitivity programme's tables.
+    """
+    path = data_dir / f"{name}.csv"
     if not path.exists():
         return None
     frame = pd.read_csv(path)

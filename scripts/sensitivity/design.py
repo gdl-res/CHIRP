@@ -28,6 +28,7 @@ must share :data:`MASTER_SEED`.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 #: Shared by every manifest in the program. The master seed is part of the
@@ -522,4 +523,227 @@ ALL_LEVELS: dict[str, dict[str, dict[str, Any]]] = {
     "ambient": AMBIENT_NOISE_LEVELS,
     "attrition": {**ATTRITION_LEVELS, **ATTRITION_REFINE_LEVELS},
     "duration": DURATION_LEVELS,
+}
+
+
+# ==========================================================================
+# core_v3: defensible attenuation x time window, static microphone ladder,
+# and the UGV-opportunity search.
+# ==========================================================================
+
+CORE_V3_BASE_CONFIG = "configs/experiments/core_v3_base.yaml"
+CORE_V3_OUTPUT_ROOT = "results/core_v3"
+
+#: Vegetation attenuation for the core comparison. 0.02 dB/m is the headline --
+#: the repo's existing "moderate forest" level, also used by
+#: `priority5_robustness.yaml`. It is a modelling convention, not a measurement:
+#: no coefficient in this repository carries a literature citation. 0.0 is kept
+#: so the corrected programme remains directly comparable, and 0.05 brackets a
+#: denser forest, above the 0.02-0.04 band where the sensitivity programme found
+#: platform ordering starts to change.
+CORE_ATTENUATION_LEVELS: dict[str, dict[str, Any]] = {
+    "none": {"acoustics": {"veg_attenuation_db_per_m": 0.0}},
+    "moderate": {"acoustics": {"veg_attenuation_db_per_m": 0.02}},
+    "dense": {"acoustics": {"veg_attenuation_db_per_m": 0.05}},
+}
+
+# --------------------------------------------------------------------------
+# Static microphone ladder
+# --------------------------------------------------------------------------
+
+#: Microphone counts per static station.
+STATIC_MIC_COUNTS = [1, 2, 4]
+
+#: Self-noise of a single microphone. `nominal` is what static stations carry
+#: today; `matched` is the UGV array's microphone, so that the count axis and
+#: the per-microphone quality axis can be separated.
+STATIC_MIC_QUALITY_DB = {"nominal": 20.0, "matched": 14.0}
+
+
+def array_gain_for(count: int, model: str) -> float:
+    """Array gain in dB for `count` microphones under a named model.
+
+    ``physical`` is ``10*log10(N)``, the ideal for combining microphones against
+    spatially uncorrelated noise. ``optimistic`` reproduces the repository's
+    existing assumption, which puts 9 dB at four microphones -- 3 dB above the
+    physical ideal -- and is carried here only so that changing it is visible
+    rather than silent. No source in the repository derives the 9 dB.
+
+    Both models return 0 dB at one microphone, where there is no array to gain
+    from, and where the model gates array gain off entirely in any case.
+    """
+    if count <= 1:
+        return 0.0
+    if model == "physical":
+        return round(10.0 * math.log10(count), 2)
+    if model == "optimistic":
+        return round(4.5 * math.log2(count), 2)
+    raise ValueError(f"unknown array-gain model: {model!r}")
+
+
+def _static_array_levels() -> dict[str, dict[str, Any]]:
+    """One level per (microphone count, gain model), skipping the duplicate.
+
+    A single microphone has no array gain under either model, so it appears
+    once rather than twice.
+    """
+    levels: dict[str, dict[str, Any]] = {
+        "n1": {
+            "platforms": {
+                "static": {"overrides": {"sensor": {"array_size": 1, "array_gain_db": 0.0}}}
+            }
+        }
+    }
+    for model in ("physical", "optimistic"):
+        for count in STATIC_MIC_COUNTS:
+            if count == 1:
+                continue
+            levels[f"n{count}_{model[:4]}"] = {
+                "platforms": {
+                    "static": {
+                        "overrides": {
+                            "sensor": {
+                                "array_size": count,
+                                "array_gain_db": array_gain_for(count, model),
+                            }
+                        }
+                    }
+                }
+            }
+    return levels
+
+
+STATIC_ARRAY_LEVELS = _static_array_levels()
+
+#: Per-microphone quality, written to a different sub-key than the count so the
+#: two merge independently.
+STATIC_MIC_QUALITY_LEVELS: dict[str, dict[str, Any]] = {
+    name: {"platforms": {"static": {"overrides": {"sensor": {"self_noise_db": value}}}}}
+    for name, value in STATIC_MIC_QUALITY_DB.items()
+}
+
+#: The UGV array under each gain model, so that "static with four microphones"
+#: and "UGV array" can be compared at genuinely equal hardware. Without this the
+#: static arm would carry 6.02 dB while the UGV kept its unexplained 9 dB.
+UGV_ARRAY_GAIN_LEVELS: dict[str, dict[str, Any]] = {
+    f"ugv_array_{model[:4]}": {
+        "platforms": {
+            "static": {"enabled": False},
+            "uav": {"enabled": False},
+            "ugv": {
+                "enabled": True,
+                "config": UGV_ARRAY_YAML,
+                "overrides": {"sensor": {"array_gain_db": array_gain_for(4, model)}},
+            },
+        }
+    }
+    for model in ("physical", "optimistic")
+}
+
+# --------------------------------------------------------------------------
+# UGV opportunity search
+# --------------------------------------------------------------------------
+
+#: Candidate sites the UGV plans across, as multiples of the nominal 9.
+#:
+#: The configured value is subsequently scaled by survey area
+#: (`apply_area_scaling`, relative to `experiment.area_ref_width_m`), so 9
+#: becomes 45 on a 2 km landscape. Measured in the sensitivity programme, a UGV
+#: on traversable 2 km terrain plans 45 sites and *visits all 45*, against a
+#: 16-station static network -- so the UGV is not spatially under-resourced
+#: there, and the naive "9 versus 16" reading is wrong.
+#:
+#: What it is short of is repeat visits: at that coverage `n_passes` falls to 1,
+#: so the platform sees every site once. Raising the count therefore trades
+#: spatial coverage against temporal replication rather than simply buying more
+#: sampling, which is the trade-off this axis is here to measure. Levels are
+#: named as multipliers because the realized count depends on landscape size.
+UGV_WAYPOINT_MULTIPLIERS = [1, 2, 4]
+UGV_NOMINAL_WAYPOINTS = 9
+
+#: Microphone height above local ground. Reaches the observation model directly
+#: (the UGV's receiver sits at ground + mast), so it is a real lever for canopy
+#: guilds and has never been swept.
+UGV_MAST_HEIGHTS_M = [2.0, 5.0, 10.0]
+
+#: Now that the adapters supply habitat strata, `stratified` differs from
+#: `random`; before that fix the two were the same policy under two names.
+UGV_ROUTE_POLICIES = ["coverage", "random", "stratified"]
+
+UGV_WAYPOINT_LEVELS: dict[str, dict[str, Any]] = {
+    f"wx{m}": {
+        "platforms": {"ugv": {"overrides": {"n_waypoints": UGV_NOMINAL_WAYPOINTS * m}}}
+    }
+    for m in UGV_WAYPOINT_MULTIPLIERS
+}
+
+UGV_MAST_LEVELS: dict[str, dict[str, Any]] = {
+    level_name("mast", h): {"platforms": {"ugv": {"overrides": {"mast_height_m": h}}}}
+    for h in UGV_MAST_HEIGHTS_M
+}
+
+UGV_POLICY_LEVELS: dict[str, dict[str, Any]] = {
+    policy: {"platforms": {"ugv": {"overrides": {"route_policy": policy}}}}
+    for policy in UGV_ROUTE_POLICIES
+}
+
+#: Vertical community composition. These three configs differ *only* in
+#: per-stratum occupancy, so they isolate the one thing a ground-based platform
+#: should be sensitive to. Never used by any previous programme.
+VERTICAL_COMMUNITY_LEVELS: dict[str, dict[str, Any]] = {
+    name: {
+        "community": {
+            "species_config": f"configs/species/{name}.yaml",
+            "temporal_regime": "rare",
+        }
+    }
+    for name in ("ground_dominated", "balanced", "canopy_dominated")
+}
+
+
+def backdrop_override(*, area: str, traversability: str, budget: str) -> dict[str, Any]:
+    """A scenario backdrop that leaves the community unspecified.
+
+    The UGV-opportunity search sweeps vertical community composition, so its
+    scenarios cannot use :data:`CONTEXT_ATTRIBUTES`, whose entries bundle a
+    community in with the landscape.
+    """
+    return {
+        "environment": {
+            **_AREA[area],
+            "traversability_params": dict(_TRAVERSABILITY[traversability]),
+        },
+        "experiment": {"budget_type": budget},
+    }
+
+
+#: Traversable backdrops: the UGV-opportunity search asks what the platform can
+#: do when terrain is not the binding constraint, since Analysis 4 already
+#: established that extreme terrain simply stops it.
+BACKDROP_ATTRIBUTES: dict[str, dict[str, str]] = {
+    "open_large": dict(area="large", traversability="high", budget="equal_calendar_time"),
+    "open_small": dict(area="small", traversability="high", budget="equal_calendar_time"),
+}
+
+BACKDROP_LEVELS: dict[str, dict[str, Any]] = {
+    name: backdrop_override(**attrs) for name, attrs in BACKDROP_ATTRIBUTES.items()
+}
+
+#: Analysis-1 contexts used by the microphone ladder: two easy, two hard, so a
+#: hardware effect can be seen against both a ceiling and a floor.
+CTX_MICS = ["anchor", "rare_calls", "cryptic_hard", "cryptic_rare_hard"]
+
+CORE_V3_LEVELS: dict[str, dict[str, dict[str, Any]]] = {
+    "platform": PLATFORM_LEVELS,
+    "context": CONTEXT_LEVELS,
+    "backdrop": BACKDROP_LEVELS,
+    "attenuation": CORE_ATTENUATION_LEVELS,
+    "duration": DURATION_LEVELS,
+    "static_array": STATIC_ARRAY_LEVELS,
+    "static_mic_quality": STATIC_MIC_QUALITY_LEVELS,
+    "ugv_array_gain": UGV_ARRAY_GAIN_LEVELS,
+    "ugv_waypoints": UGV_WAYPOINT_LEVELS,
+    "ugv_mast": UGV_MAST_LEVELS,
+    "ugv_policy": UGV_POLICY_LEVELS,
+    "community_vertical": VERTICAL_COMMUNITY_LEVELS,
 }

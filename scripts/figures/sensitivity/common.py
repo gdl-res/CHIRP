@@ -82,6 +82,17 @@ def diverging_cmap() -> Any:
     )
 
 
+def analysis_dir(ctx: object, default: Path = DATA_DIR) -> Path:
+    """The analysis-table directory a context points at.
+
+    Prefer this over the ``DATA_DIR`` constant: a figure module should be bound
+    to a programme by the context it is handed, not by an import. Falls back to
+    the sensitivity programme's tables so the existing builders, which predate
+    ``FigureContext.analysis_dir``, keep working untouched.
+    """
+    return getattr(ctx, "analysis_dir", None) or default
+
+
 def load_table(name: str, data_dir: Path = DATA_DIR) -> pd.DataFrame | None:
     """Read one analysis CSV, or None when that analysis has not been run.
 
@@ -137,9 +148,7 @@ def preference_handles(values: list[str]) -> list[Any]:
         if p in values
     ]
     if "equivalent" in values:
-        handles.append(
-            Patch(facecolor=TIE_COLOR, edgecolor="none", label="Practically equivalent")
-        )
+        handles.append(Patch(facecolor=TIE_COLOR, edgecolor="none", label="Practically equivalent"))
     return handles
 
 
@@ -167,9 +176,7 @@ def signed_for_display(frame: pd.DataFrame) -> pd.Series:
     return frame["mean_difference"] * sign
 
 
-def pivot_grid(
-    frame: pd.DataFrame, *, index: str, columns: str, values: str
-) -> pd.DataFrame:
+def pivot_grid(frame: pd.DataFrame, *, index: str, columns: str, values: str) -> pd.DataFrame:
     """One cell per (row level, column level); missing combinations stay NaN."""
     return frame.pivot_table(index=index, columns=columns, values=values, aggfunc="mean")
 
@@ -191,8 +198,12 @@ def annotate_grid(ax: Any, grid: pd.DataFrame, *, fmt: str = "{:+.2f}") -> None:
                 continue
             dark = scale > 0 and abs(value) / scale > 0.6
             ax.text(
-                j, i, fmt.format(value),
-                ha="center", va="center", fontsize=5.5,
+                j,
+                i,
+                fmt.format(value),
+                ha="center",
+                va="center",
+                fontsize=5.5,
                 color="#ffffff" if dark else "#1a1a1a",
             )
 

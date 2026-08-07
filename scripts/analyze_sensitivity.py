@@ -41,11 +41,11 @@ from sensitivity.core import (  # noqa: E402
     PLATFORM_COL,
     add_context_attributes,
     attach_reference,
+    classify_equivalent,
+    contrast_table,
     effective_metric,
     feasibility_table,
     load_manifest_results,
-    paired_rows,
-    probability_best_frame,
 )
 from sensitivity.qc import (  # noqa: E402
     CheckResult,
@@ -70,71 +70,6 @@ N_BOOT = 2000
 BOOTSTRAP_SEED = 20260901
 
 
-def _classify(differences: pd.Series, threshold: float) -> pd.Series:
-    """Practical-equivalence verdict on mean paired differences.
-
-    One rule, used identically everywhere: a contrast is practically equivalent
-    when the magnitude of its mean paired difference is at or below `threshold`.
-    Threshold 0 is winner-takes-all except for exact ties.
-    """
-    if threshold <= 0.0:
-        return differences.abs() == 0.0
-    return differences.abs() <= threshold
-
-
-def _attach_platform_summaries(
-    contrasts: pd.DataFrame,
-    frame: pd.DataFrame,
-    *,
-    cell_columns: Sequence[str],
-) -> pd.DataFrame:
-    """Add each platform's conditional mean, denominator, feasibility, P(best)."""
-    if contrasts.empty:
-        return contrasts
-
-    feasibility = feasibility_table(frame, cell_columns=cell_columns)
-    best = probability_best_frame(frame, cell_columns=cell_columns)
-
-    out = contrasts
-    for side in ("a", "b"):
-        platform_key = f"platform_{side}"
-
-        keep = [*cell_columns, PLATFORM_COL, "p_feasible", "n_replications"]
-        metric_cols = [c for c in feasibility.columns if c.endswith(("__conditional_mean", "__n"))]
-        side_feas = feasibility[[*keep, *metric_cols]].copy()
-        out = out.merge(
-            side_feas,
-            how="left",
-            left_on=[*cell_columns, platform_key],
-            right_on=[*cell_columns, PLATFORM_COL],
-            suffixes=("", f"__{side}drop"),
-        ).drop(columns=[PLATFORM_COL])
-        out = out.rename(
-            columns={
-                "p_feasible": f"p_feasible_{side}",
-                "n_replications": f"n_replications_{side}",
-            }
-        )
-        # Pick out the mean/denominator for this row's own metric only.
-        out[f"mean_{side}"] = [
-            row.get(f"{row['metric']}__conditional_mean", np.nan)
-            for _, row in out.iterrows()
-        ]
-        out[f"n_{side}"] = [
-            row.get(f"{row['metric']}__n", np.nan) for _, row in out.iterrows()
-        ]
-        spent = [c for c in out.columns if c.endswith(("__conditional_mean", "__n"))]
-        out = out.drop(columns=spent)
-
-        out = out.merge(
-            best.rename(columns={"probability_best": f"probability_best_{side}"}),
-            how="left",
-            left_on=[*cell_columns, "metric", platform_key],
-            right_on=[*cell_columns, "metric", PLATFORM_COL],
-        ).drop(columns=[PLATFORM_COL])
-    return out
-
-
 def summarize(
     frame: pd.DataFrame,
     *,
@@ -142,30 +77,22 @@ def summarize(
     contrasts: Sequence[tuple[str, str]] | None = None,
     metrics: Sequence[str] = ECOLOGICAL_METRICS,
 ) -> pd.DataFrame:
-    """The standard contrast table for one analysis."""
-    rows = paired_rows(
+    """The standard contrast table for one analysis.
+
+    This programme's binding of the shared builder: its own bootstrap seed and
+    the headline equivalence threshold, and it reports per-side replication
+    counts.
+    """
+    return contrast_table(
         frame,
         cell_columns=cell_columns,
-        metrics=metrics,
         contrasts=contrasts,
+        metrics=metrics,
+        equivalence_threshold=DEFAULT_EQUIVALENCE,
         n_boot=N_BOOT,
         seed=BOOTSTRAP_SEED,
+        include_n_replications=True,
     )
-    if rows.empty:
-        return rows
-    rows = _attach_platform_summaries(rows, frame, cell_columns=cell_columns)
-    rows["equivalence_threshold"] = DEFAULT_EQUIVALENCE
-    rows["practically_equivalent"] = _classify(rows["mean_difference"], DEFAULT_EQUIVALENCE)
-    rows["preferred_platform"] = np.where(
-        rows["practically_equivalent"],
-        "equivalent",
-        np.where(
-            (rows["mean_difference"] > 0) == rows["higher_is_better"],
-            rows["platform_a"],
-            rows["platform_b"],
-        ),
-    )
-    return add_context_attributes(rows)
 
 
 def _write(frame: pd.DataFrame, name: str) -> Path:
@@ -193,9 +120,7 @@ def _sweep_analysis(
     swept_platforms = set(sweep[PLATFORM_COL].unique())
     reference = reference[~reference[PLATFORM_COL].isin(swept_platforms)]
 
-    combined, checks = attach_reference(
-        sweep, reference, sweep_factors=list(sweep_factors)
-    )
+    combined, checks = attach_reference(sweep, reference, sweep_factors=list(sweep_factors))
     cell_columns = ["factor_context", "factor_attenuation", *sweep_factors]
     checks.append(check_paired_truth_within_groups(combined))
 
@@ -266,15 +191,15 @@ def _payload_anchor_check() -> CheckResult:
     # Hold dwell at its nominal level too, so the only difference is the sensor.
     nominal_dwell = design.level_name("dwell", 1.0)
     anchor = sweep[
-        (sweep["factor_ugv_payload"] == level)
-        & (sweep["factor_ugv_dwell"] == nominal_dwell)
+        (sweep["factor_ugv_payload"] == level) & (sweep["factor_ugv_dwell"] == nominal_dwell)
     ]
     array = reference[reference[PLATFORM_COL] == "ugv_array"]
     keys = ["truth_id", "factor_context", "factor_attenuation"]
     merged = anchor.merge(array, on=keys, suffixes=("__sweep", "__ref"))
     if merged.empty:
         return CheckResult(
-            "payload weight 1.0 reproduces the nominal array", False,
+            "payload weight 1.0 reproduces the nominal array",
+            False,
             "no matched rows; check the truth join",
         )
 
@@ -323,8 +248,7 @@ def analysis1_ugv() -> list[CheckResult]:
             factor_column="factor_ugv_payload",
             realized_column="realized_sensor_self_noise_db",
             expected={
-                design.level_name("payload", w): 20.0 - 6.0 * w
-                for w in design.PAYLOAD_WEIGHTS
+                design.level_name("payload", w): 20.0 - 6.0 * w for w in design.PAYLOAD_WEIGHTS
             },
         )
     )
@@ -450,7 +374,8 @@ def analysis2_attrition(durations: Sequence[str] = ("d1", "d7", "d30")) -> list[
         except FileNotFoundError:
             checks.append(
                 CheckResult(
-                    f"attrition {duration} refinement present", False,
+                    f"attrition {duration} refinement present",
+                    False,
                     f"sens_a2_refine_{duration} has not been run; crossover brackets "
                     "will be wider than the specification's 0.025",
                 )
@@ -468,20 +393,21 @@ def analysis2_attrition(durations: Sequence[str] = ("d1", "d7", "d30")) -> list[
         return checks
 
     combined = pd.concat(frames, ignore_index=True, sort=False)
-    cell_columns = [
-        "factor_duration", "factor_context", "factor_attenuation", "factor_attrition"
-    ]
+    cell_columns = ["factor_duration", "factor_context", "factor_attenuation", "factor_attrition"]
     table = summarize(combined, cell_columns=cell_columns)
 
     # The attrition probability as a number, so a crossover can be located on a
     # continuous axis rather than between two level names.
-    rates = {
-        design.level_name("a", p): p for p in design.ALL_ATTRITION_PROBABILITIES
-    }
+    rates = {design.level_name("a", p): p for p in design.ALL_ATTRITION_PROBABILITIES}
     table["attrition_rate_per_day"] = table["factor_attrition"].map(rates)
     table = table.sort_values(
-        [*[c for c in cell_columns if c != "factor_attrition"], "metric",
-         "platform_a", "platform_b", "attrition_rate_per_day"]
+        [
+            *[c for c in cell_columns if c != "factor_attrition"],
+            "metric",
+            "platform_a",
+            "platform_b",
+            "attrition_rate_per_day",
+        ]
     )
     table = _annotate_crossovers(table, cell_columns=cell_columns)
     _write(table, "attrition_threshold")
@@ -513,7 +439,9 @@ def _annotate_crossovers(table: pd.DataFrame, *, cell_columns: Sequence[str]) ->
     columns already on every row, and are not recomputed here.
     """
     group_columns = [c for c in cell_columns if c != "factor_attrition"] + [
-        "metric", "platform_a", "platform_b"
+        "metric",
+        "platform_a",
+        "platform_b",
     ]
     table = table.copy()
     table["sign_change_to_next"] = False
@@ -554,8 +482,10 @@ def _annotate_crossovers(table: pd.DataFrame, *, cell_columns: Sequence[str]) ->
         for i in range(len(ordered) - 1):
             if not equivalent[i] and equivalent[i + 1]:
                 table.loc[ordered.index[i], "enters_equivalence_to_next"] = True
-            for level, column in ((0.5, "p_best_b_crosses_50_to_next"),
-                                  (0.8, "p_best_b_crosses_80_to_next")):
+            for level, column in (
+                (0.5, "p_best_b_crosses_50_to_next"),
+                (0.8, "p_best_b_crosses_80_to_next"),
+            ):
                 if (
                     np.isfinite(probability[i])
                     and np.isfinite(probability[i + 1])
@@ -691,7 +621,7 @@ def analysis5_equivalence(table_names: Sequence[str]) -> list[CheckResult]:
 
     rows = []
     for threshold in EQUIVALENCE_GRID:
-        equivalent = _classify(contrasts["mean_difference"], threshold)
+        equivalent = classify_equivalent(contrasts["mean_difference"], threshold)
         winner = np.where(
             equivalent,
             "equivalent",
@@ -713,9 +643,7 @@ def analysis5_equivalence(table_names: Sequence[str]) -> list[CheckResult]:
                     "metric": metric,
                     "n_contrasts": int(len(group)),
                     "n_equivalent": int(counts.get("equivalent", 0)),
-                    "proportion_equivalent": float(
-                        counts.get("equivalent", 0) / len(group)
-                    ),
+                    "proportion_equivalent": float(counts.get("equivalent", 0) / len(group)),
                     **{
                         f"wins_{platform}": int(counts.get(platform, 0))
                         for platform in design.PLATFORM_LABELS
@@ -731,7 +659,7 @@ def analysis5_equivalence(table_names: Sequence[str]) -> list[CheckResult]:
     verdict_at = {
         threshold: pd.Series(
             np.where(
-                _classify(contrasts["mean_difference"], threshold),
+                classify_equivalent(contrasts["mean_difference"], threshold),
                 "equivalent",
                 np.where(
                     (contrasts["mean_difference"] > 0) == contrasts["higher_is_better"],
@@ -777,7 +705,7 @@ def analysis5_equivalence(table_names: Sequence[str]) -> list[CheckResult]:
     verdicts = pd.DataFrame(
         {
             f"threshold_{threshold:g}": np.where(
-                _classify(contrasts["mean_difference"], threshold),
+                classify_equivalent(contrasts["mean_difference"], threshold),
                 "equivalent",
                 np.where(
                     (contrasts["mean_difference"] > 0) == contrasts["higher_is_better"],

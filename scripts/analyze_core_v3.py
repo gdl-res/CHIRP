@@ -27,7 +27,6 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
@@ -37,12 +36,9 @@ from sensitivity import design  # noqa: E402
 from sensitivity.core import (  # noqa: E402
     ECOLOGICAL_METRICS,
     PLATFORM_COL,
-    add_context_attributes,
     attach_reference,
-    feasibility_table,
+    contrast_table,
     load_manifest_results,
-    paired_rows,
-    probability_best_frame,
 )
 from sensitivity.qc import (  # noqa: E402
     CheckResult,
@@ -65,55 +61,12 @@ ATTENUATION_VALUES = {"none": 0.0, "moderate": 0.02, "dense": 0.05}
 DURATION_DAYS = {"d1": 1, "d7": 7, "d30": 30}
 
 
-def _classify(differences: pd.Series, threshold: float) -> pd.Series:
-    if threshold <= 0.0:
-        return differences.abs() == 0.0
-    return differences.abs() <= threshold
-
-
 def _write(frame: pd.DataFrame, name: str) -> Path:
     DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / f"{name}.csv"
     frame.to_csv(path, index=False)
     print(f"  wrote {path.relative_to(REPO)}  ({len(frame)} rows)")
     return path
-
-
-def _attach_platform_means(
-    contrasts: pd.DataFrame, frame: pd.DataFrame, *, cell_columns: Sequence[str]
-) -> pd.DataFrame:
-    """Each platform's conditional mean and denominator, for both sides."""
-    if contrasts.empty:
-        return contrasts
-    feasibility = feasibility_table(frame, cell_columns=cell_columns)
-    best = probability_best_frame(frame, cell_columns=cell_columns)
-    out = contrasts
-    for side in ("a", "b"):
-        key = f"platform_{side}"
-        metric_cols = [
-            c for c in feasibility.columns if c.endswith(("__conditional_mean", "__n"))
-        ]
-        out = out.merge(
-            feasibility[[*cell_columns, PLATFORM_COL, "p_feasible", *metric_cols]],
-            how="left",
-            left_on=[*cell_columns, key],
-            right_on=[*cell_columns, PLATFORM_COL],
-        ).drop(columns=[PLATFORM_COL]).rename(columns={"p_feasible": f"p_feasible_{side}"})
-        out[f"mean_{side}"] = [
-            row.get(f"{row['metric']}__conditional_mean", np.nan) for _, row in out.iterrows()
-        ]
-        out[f"n_{side}"] = [
-            row.get(f"{row['metric']}__n", np.nan) for _, row in out.iterrows()
-        ]
-        out = out.drop(columns=[c for c in out.columns
-                                if c.endswith(("__conditional_mean", "__n"))])
-        out = out.merge(
-            best.rename(columns={"probability_best": f"probability_best_{side}"}),
-            how="left",
-            left_on=[*cell_columns, "metric", key],
-            right_on=[*cell_columns, "metric", PLATFORM_COL],
-        ).drop(columns=[PLATFORM_COL])
-    return out
 
 
 def summarize(
@@ -123,28 +76,28 @@ def summarize(
     contrasts: Sequence[tuple[str, str]] | None = None,
     metrics: Sequence[str] = ECOLOGICAL_METRICS,
 ) -> pd.DataFrame:
-    """The standard contrast table: effect, interval, and both platforms' means."""
-    rows = paired_rows(
-        frame, cell_columns=cell_columns, metrics=metrics, contrasts=contrasts,
-        n_boot=N_BOOT, seed=BOOTSTRAP_SEED,
+    """The standard contrast table, plus this programme's scenario axes."""
+    rows = contrast_table(
+        frame,
+        cell_columns=cell_columns,
+        contrasts=contrasts,
+        metrics=metrics,
+        equivalence_threshold=DEFAULT_EQUIVALENCE,
+        n_boot=N_BOOT,
+        seed=BOOTSTRAP_SEED,
     )
     if rows.empty:
         return rows
-    rows = _attach_platform_means(rows, frame, cell_columns=cell_columns)
-    rows["equivalence_threshold"] = DEFAULT_EQUIVALENCE
-    rows["practically_equivalent"] = _classify(rows["mean_difference"], DEFAULT_EQUIVALENCE)
-    rows["preferred_platform"] = np.where(
-        rows["practically_equivalent"], "equivalent",
-        np.where(
-            (rows["mean_difference"] > 0) == rows["higher_is_better"],
-            rows["platform_a"], rows["platform_b"],
-        ),
-    )
+    # Numeric axes for plotting, alongside the categorical factor levels.
     if "factor_attenuation" in rows.columns:
         rows["veg_attenuation_db_per_m"] = rows["factor_attenuation"].map(ATTENUATION_VALUES)
     if "factor_duration" in rows.columns:
         rows["survey_days"] = rows["factor_duration"].map(DURATION_DAYS)
-    return add_context_attributes(rows)
+    # `contrast_table` appends the context attributes, so adding the numeric
+    # axes after it would leave them trailing. Keep the context block last, as
+    # it was when this programme added the axes before attaching context.
+    context = [c for c in rows.columns if c.startswith("context_")]
+    return rows[[*(c for c in rows.columns if c not in context), *context]]
 
 
 # --------------------------------------------------------------------------
@@ -163,7 +116,8 @@ def analysis_b() -> list[CheckResult]:
     _write(table, "core_comparison")
     checks.append(
         check_no_accidental_pooling(
-            table, cell_columns=cell_columns,
+            table,
+            cell_columns=cell_columns,
             expected_cells=len(design.CTX_A9) * len(ATTENUATION_VALUES) * len(DURATION_DAYS),
         )
     )
@@ -193,18 +147,21 @@ def analysis_c() -> list[CheckResult]:
     combined, checks = attach_reference(sweep, reference, sweep_factors=sweep_factors)
     checks.append(check_paired_truth_within_groups(combined))
 
-    cell_columns = [
-        "factor_context", "factor_attenuation", "factor_duration", *sweep_factors
-    ]
+    cell_columns = ["factor_context", "factor_attenuation", "factor_duration", *sweep_factors]
     swept = sorted(sweep[PLATFORM_COL].unique())
     comparators = sorted(reference[PLATFORM_COL].unique())
     table = summarize(
-        combined, cell_columns=cell_columns,
+        combined,
+        cell_columns=cell_columns,
         contrasts=[(a, b) for a in swept for b in comparators],
     )
     # The realized hardware, so a reader never has to decode a level name.
     counts = {
-        "n1": 1, "n2_phys": 2, "n4_phys": 4, "n2_opti": 2, "n4_opti": 4,
+        "n1": 1,
+        "n2_phys": 2,
+        "n4_phys": 4,
+        "n2_opti": 2,
+        "n4_opti": 4,
     }
     gains = {
         name: design.array_gain_for(count, "optimistic" if name.endswith("opti") else "physical")
@@ -219,14 +176,16 @@ def analysis_c() -> list[CheckResult]:
 
     checks.append(
         check_swept_parameter_reached_model(
-            sweep, factor_column="factor_static_array",
+            sweep,
+            factor_column="factor_static_array",
             realized_column="realized_sensor_array_size",
             expected={name: float(count) for name, count in counts.items()},
         )
     )
     checks.append(
         check_swept_parameter_reached_model(
-            sweep, factor_column="factor_static_mic_quality",
+            sweep,
+            factor_column="factor_static_mic_quality",
             realized_column="realized_sensor_self_noise_db",
             expected=dict(design.STATIC_MIC_QUALITY_DB),
         )
@@ -248,10 +207,14 @@ def analysis_d() -> list[CheckResult]:
     checks.append(check_paired_truth_within_groups(combined))
 
     cell_columns = [
-        "factor_community_vertical", "factor_backdrop", "factor_duration", *sweep_factors
+        "factor_community_vertical",
+        "factor_backdrop",
+        "factor_duration",
+        *sweep_factors,
     ]
     table = summarize(
-        combined, cell_columns=cell_columns,
+        combined,
+        cell_columns=cell_columns,
         contrasts=[("ugv", other) for other in ("static", "uav")],
     )
     table["ugv_waypoint_multiplier"] = table["factor_ugv_waypoints"].str.removeprefix("wx")
@@ -265,8 +228,16 @@ def analysis_d() -> list[CheckResult]:
     # neither the level name nor the configured value is the quantity of
     # interest.
     coverage_columns = [
-        c for c in ("waypoints_planned", "waypoints_visited", "n_passes", "n_sorties",
-                    "realized_mast_height_m", "distance_m", "travel_time_s")
+        c
+        for c in (
+            "waypoints_planned",
+            "waypoints_visited",
+            "n_passes",
+            "n_sorties",
+            "realized_mast_height_m",
+            "distance_m",
+            "travel_time_s",
+        )
         if c in sweep.columns
     ]
     coverage = (
@@ -279,17 +250,22 @@ def analysis_d() -> list[CheckResult]:
 
     checks.append(
         check_swept_parameter_reached_model(
-            sweep, factor_column="factor_ugv_mast",
+            sweep,
+            factor_column="factor_ugv_mast",
             realized_column="realized_mast_height_m",
             expected={design.level_name("mast", h): h for h in design.UGV_MAST_HEIGHTS_M},
         )
     )
     checks.append(
         check_no_accidental_pooling(
-            table, cell_columns=cell_columns,
+            table,
+            cell_columns=cell_columns,
             expected_cells=(
-                len(design.VERTICAL_COMMUNITY_LEVELS) * len(design.BACKDROP_LEVELS) * 2
-                * len(design.UGV_WAYPOINT_LEVELS) * len(design.UGV_MAST_LEVELS)
+                len(design.VERTICAL_COMMUNITY_LEVELS)
+                * len(design.BACKDROP_LEVELS)
+                * 2
+                * len(design.UGV_WAYPOINT_LEVELS)
+                * len(design.UGV_MAST_LEVELS)
                 * len(design.UGV_POLICY_LEVELS)
             ),
         )

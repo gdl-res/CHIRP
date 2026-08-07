@@ -40,6 +40,9 @@ from .qc import PLATFORM_COL, CheckResult, check_no_duplicate_platform_rows
 
 __all__ = [
     "ECOLOGICAL_METRICS",
+    "attach_platform_summaries",
+    "classify_equivalent",
+    "contrast_table",
     "HIGHER_IS_BETTER",
     "PLATFORM_COL",
     "PairedRow",
@@ -50,6 +53,7 @@ __all__ = [
     "feasibility_table",
     "load_family",
     "load_manifest_results",
+    "paired_ranking_uncertainty",
     "paired_rows",
     "platform_label",
     "probability_best_frame",
@@ -183,8 +187,7 @@ def attach_reference(
             "reference covers the sweep's truths",
             not missing,
             (
-                f"{len(sweep_truths)} truths, all present in the reference; "
-                f"joined on {join_keys}"
+                f"{len(sweep_truths)} truths, all present in the reference; joined on {join_keys}"
                 if not missing
                 else f"{len(missing)} of {len(sweep_truths)} sweep truths absent "
                 "from the reference; check master_seed and replications"
@@ -199,11 +202,7 @@ def attach_reference(
     broadcast = reference.merge(targets, how="inner", on=join_keys)
     combined = pd.concat([sweep, broadcast], ignore_index=True, sort=False)
 
-    checks.append(
-        check_no_duplicate_platform_rows(
-            combined, extra_keys=[*shared, *sweep_factors]
-        )
-    )
+    checks.append(check_no_duplicate_platform_rows(combined, extra_keys=[*shared, *sweep_factors]))
     return combined, checks
 
 
@@ -279,9 +278,7 @@ def paired_rows(
     for cell_index, (cell_key, cell) in enumerate(completed.groupby(list(cell_columns))):
         keys = cell_key if isinstance(cell_key, tuple) else (cell_key,)
         present = sorted(cell[PLATFORM_COL].unique())
-        pairs = contrasts or [
-            (a, b) for i, a in enumerate(present) for b in present[i + 1 :]
-        ]
+        pairs = contrasts or [(a, b) for i, a in enumerate(present) for b in present[i + 1 :]]
         for metric in metrics:
             if metric not in cell.columns:
                 continue
@@ -311,9 +308,7 @@ def paired_rows(
                         "mean_difference": mean,
                         "ci_low": low,
                         "ci_high": high,
-                        "probability_a_better": float(
-                            np.count_nonzero(wins) / values.size
-                        ),
+                        "probability_a_better": float(np.count_nonzero(wins) / values.size),
                         "bootstrap_seed": seed + cell_index,
                         "n_boot": n_boot,
                     }
@@ -412,9 +407,7 @@ def feasibility_table(
     return pd.DataFrame(rows)
 
 
-def effective_metric(
-    frame: pd.DataFrame, metric: str, *, higher_is_better: bool
-) -> pd.Series:
+def effective_metric(frame: pd.DataFrame, metric: str, *, higher_is_better: bool) -> pd.Series:
     """Feasibility-adjusted metric: an infeasible mission yields no information.
 
     A decision convention, not an ecological observation, and labelled as such
@@ -427,3 +420,196 @@ def effective_metric(
     if higher_is_better:
         return feasible * values.fillna(0.0)
     return 1.0 - feasible * (1.0 - values.fillna(1.0))
+
+
+def classify_equivalent(differences: pd.Series, threshold: float) -> pd.Series:
+    """Whether each paired difference falls inside the practical-equivalence band.
+
+    An **effect-size tolerance**, not a test of statistical equivalence: it asks
+    whether a difference is small enough to be uninteresting, not whether the
+    data are consistent with no difference. A threshold of ``0`` degenerates to
+    exact equality, which is the honest reading of "no tolerance at all".
+
+    Kept here rather than in each programme's analysis script because the
+    equivalence-threshold sensitivity analysis re-runs the same rule across a
+    grid, and two copies of a classification rule is one copy too many.
+    """
+    if threshold <= 0.0:
+        return differences.abs() == 0.0
+    return differences.abs() <= threshold
+
+
+def attach_platform_summaries(
+    contrasts: pd.DataFrame,
+    frame: pd.DataFrame,
+    *,
+    cell_columns: Sequence[str],
+    include_n_replications: bool = False,
+) -> pd.DataFrame:
+    """Attach each side's conditional mean, denominator and feasibility.
+
+    ``include_n_replications`` adds ``n_replications_a``/``_b``; the sensitivity
+    programme reports them and the core comparison does not.
+
+    ``n_blocks`` (the cell's matched-truth count) is merged **once**. It is a
+    property of the cell, not of a platform, so merging it per side produced two
+    identical columns that pandas disambiguated as ``n_blocks_x``/``n_blocks_y``
+    -- unlabelled, and one more merge away from ``n_blocks_x_x``.
+    """
+    if contrasts.empty:
+        return contrasts
+
+    feasibility = feasibility_table(frame, cell_columns=cell_columns)
+    best = probability_best_frame(frame, cell_columns=cell_columns)
+    best_no_blocks = best.drop(columns=["n_blocks"], errors="ignore")
+
+    out = contrasts
+    for side in ("a", "b"):
+        platform_key = f"platform_{side}"
+        keep = [*cell_columns, PLATFORM_COL, "p_feasible"]
+        if include_n_replications:
+            keep.append("n_replications")
+        metric_cols = [c for c in feasibility.columns if c.endswith(("__conditional_mean", "__n"))]
+
+        out = (
+            out.merge(
+                feasibility[[*keep, *metric_cols]].copy(),
+                how="left",
+                left_on=[*cell_columns, platform_key],
+                right_on=[*cell_columns, PLATFORM_COL],
+                suffixes=("", f"__{side}drop"),
+            )
+            .drop(columns=[PLATFORM_COL])
+            .rename(
+                columns={
+                    "p_feasible": f"p_feasible_{side}",
+                    "n_replications": f"n_replications_{side}",
+                }
+            )
+        )
+        # Pick out the mean and denominator for this row's own metric only.
+        out[f"mean_{side}"] = [
+            row.get(f"{row['metric']}__conditional_mean", np.nan) for _, row in out.iterrows()
+        ]
+        out[f"n_{side}"] = [row.get(f"{row['metric']}__n", np.nan) for _, row in out.iterrows()]
+        out = out.drop(
+            columns=[c for c in out.columns if c.endswith(("__conditional_mean", "__n"))]
+        )
+
+        out = out.merge(
+            best_no_blocks.rename(columns={"probability_best": f"probability_best_{side}"}),
+            how="left",
+            left_on=[*cell_columns, "metric", platform_key],
+            right_on=[*cell_columns, "metric", PLATFORM_COL],
+        ).drop(columns=[PLATFORM_COL])
+
+    blocks = best[[*cell_columns, "metric", "n_blocks"]].drop_duplicates()
+    return out.merge(blocks, how="left", on=[*cell_columns, "metric"])
+
+
+def contrast_table(
+    frame: pd.DataFrame,
+    *,
+    cell_columns: Sequence[str],
+    equivalence_threshold: float,
+    n_boot: int,
+    seed: int,
+    contrasts: Sequence[tuple[str, str]] | None = None,
+    metrics: Sequence[str] = ECOLOGICAL_METRICS,
+    include_n_replications: bool = False,
+) -> pd.DataFrame:
+    """The standard contrast table: effect, interval, and both platforms' means.
+
+    ``equivalence_threshold``, ``n_boot`` and ``seed`` are required rather than
+    defaulted. The threshold especially: the equivalence-sensitivity analysis
+    exists to show that the reported preferences depend on it, so a function
+    that could silently supply one would be inviting exactly the mistake that
+    analysis is meant to detect.
+    """
+    rows = paired_rows(
+        frame,
+        cell_columns=cell_columns,
+        metrics=metrics,
+        contrasts=contrasts,
+        n_boot=n_boot,
+        seed=seed,
+    )
+    if rows.empty:
+        return rows
+
+    rows = attach_platform_summaries(
+        rows, frame, cell_columns=cell_columns, include_n_replications=include_n_replications
+    )
+    rows["equivalence_threshold"] = equivalence_threshold
+    rows["practically_equivalent"] = classify_equivalent(
+        rows["mean_difference"], equivalence_threshold
+    )
+    rows["preferred_platform"] = np.where(
+        rows["practically_equivalent"],
+        "equivalent",
+        np.where(
+            (rows["mean_difference"] > 0) == rows["higher_is_better"],
+            rows["platform_a"],
+            rows["platform_b"],
+        ),
+    )
+    return add_context_attributes(rows)
+
+
+def paired_ranking_uncertainty(
+    frame: pd.DataFrame,
+    *,
+    cell_columns: Sequence[str],
+    metric: str,
+    higher_is_better: bool,
+    n_boot: int = 2000,
+    seed: int = 0,
+) -> pd.DataFrame:
+    """Bootstrapped probability that each platform ranks first, block-resampled.
+
+    Resamples whole ``truth_id`` blocks, so every platform is re-evaluated on
+    the same drawn worlds and the pairing the design exists to exploit is kept.
+    ``forest_acoustics.metrics.pareto.ranking_uncertainty`` resamples each
+    platform's rows independently, which discards that pairing and inflates the
+    apparent uncertainty in the ordering -- it is the right tool for unpaired
+    data and the wrong one here.
+
+    Ties at the top share the mass evenly, matching ``probability_best``.
+    """
+    completed = _completed(frame)
+    rows: list[dict[str, object]] = []
+
+    for cell_index, (cell_key, cell) in enumerate(completed.groupby(list(cell_columns))):
+        wide = cell.pivot_table(
+            index="truth_id", columns=PLATFORM_COL, values=metric, aggfunc="mean"
+        ).dropna(how="any")
+        if wide.empty or wide.shape[1] < 2:
+            continue
+
+        platforms = list(wide.columns)
+        values = wide.to_numpy(dtype=float)
+        n_blocks = values.shape[0]
+        gen = np.random.default_rng(seed + cell_index)
+        wins = np.zeros(len(platforms), dtype=float)
+
+        for _ in range(n_boot):
+            draw = values[gen.integers(0, n_blocks, size=n_blocks)]
+            means = draw.mean(axis=0)
+            best = means.max() if higher_is_better else means.min()
+            tied = np.isclose(means, best, rtol=0.0, atol=0.0)
+            wins += tied / tied.sum()
+
+        key = cell_key if isinstance(cell_key, tuple) else (cell_key,)
+        for platform, share in zip(platforms, wins / n_boot, strict=True):
+            rows.append(
+                {
+                    **dict(zip(cell_columns, key, strict=True)),
+                    "metric": metric,
+                    PLATFORM_COL: platform,
+                    "probability_ranks_first": float(share),
+                    "n_blocks": int(n_blocks),
+                    "n_boot": int(n_boot),
+                    "bootstrap_seed": int(seed + cell_index),
+                }
+            )
+    return pd.DataFrame(rows)

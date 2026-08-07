@@ -392,9 +392,15 @@ class FigureContext:
     seed: int = 0
     n_boot: int = 2000
     repo_root: Path = field(default_factory=lambda: Path.cwd())
+    #: Where this programme's analysis CSVs live. Builders read their inputs
+    #: from here, so a figure module is bound to a programme by its context
+    #: rather than by a module-level constant. ``None`` keeps the historical
+    #: behaviour of falling back to the sensitivity programme's tables.
+    analysis_dir: Path | None = None
 
     @property
     def data_dir(self) -> Path:
+        """Where this figure's plotted-values CSV is written."""
         return self.output_dir / "data"
 
 

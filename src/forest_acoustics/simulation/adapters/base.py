@@ -9,11 +9,35 @@ import numpy as np
 
 if TYPE_CHECKING:
     from forest_acoustics.config.models import RunConfig
+    from forest_acoustics.environment import Environment
+    from forest_acoustics.routing.base import RoutePolicy
     from forest_acoustics.simulation.records import CallSet, ReceiverIntervals
     from forest_acoustics.simulation.seeds import SeedManager
     from forest_acoustics.simulation.truth import LatentTruth
 
-__all__ = ["PlatformAdapter", "PlatformPlan", "get_adapter"]
+__all__ = ["PlatformAdapter", "PlatformPlan", "get_adapter", "route_policy_for"]
+
+
+def route_policy_for(
+    name: str, env: Environment, x_m: np.ndarray, y_m: np.ndarray
+) -> RoutePolicy:
+    """Build a route policy, supplying the strata the stratified one needs.
+
+    ``StratifiedPolicy`` falls back to a uniformly random order when it is given
+    no strata, so constructing it by name alone makes ``route_policy:
+    stratified`` silently identical to ``route_policy: random`` -- a policy that
+    reports itself as habitat-stratified while stratifying nothing. Passing the
+    habitat class of each candidate waypoint is what makes the name true.
+
+    Only the stratified policy takes strata; the others are constructed as
+    before, so behavior is unchanged for every configuration that does not ask
+    for stratification.
+    """
+    from forest_acoustics.routing import make_policy
+
+    if name != "stratified":
+        return make_policy(name)
+    return make_policy(name, strata=np.asarray(env.habitat_class_at(x_m, y_m)))
 
 
 @dataclass

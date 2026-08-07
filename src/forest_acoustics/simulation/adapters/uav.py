@@ -9,12 +9,11 @@ import numpy as np
 from forest_acoustics.config.models import UAVCfg
 from forest_acoustics.platforms.budget import prepare_platform_cfg
 from forest_acoustics.platforms.uav import UAVMission, plan_mission
-from forest_acoustics.routing import make_policy
 from forest_acoustics.simulation.receivers import uav_intervals
 from forest_acoustics.simulation.records import Route, StationLayout
 from forest_acoustics.simulation.sortie import n_sorties_in_window
 
-from .base import PlatformPlan, undisturbed
+from .base import PlatformPlan, route_policy_for, undisturbed
 
 
 def _approach_radius_m(cfg: RunConfig) -> float | None:
@@ -102,7 +101,9 @@ class UAVAdapter:
         layout = _candidate_layout(cfg_uav, support, env)
         base_x_m, base_y_m = float(env.grid.width_m) / 2.0, float(env.grid.height_m) / 2.0
 
-        policy = make_policy(cfg_uav.route_policy)
+        policy = route_policy_for(
+            cfg_uav.route_policy, env, layout.x_m, layout.y_m
+        )
         order = policy.order(
             layout.x_m, layout.y_m, base_x_m, base_y_m, sm.stream("platform/uav/routing")
         )

@@ -140,6 +140,20 @@ def test_static_reports_the_network_it_was_configured_with() -> None:
     assert op["realized_attrition_rate_per_day"] == 0.05
 
 
+def test_static_reports_its_microphone_array() -> None:
+    """Microphone count is a swept parameter, so it has to be reportable."""
+    swept = {"static": {"sensor": {"array_size": 4, "array_gain_db": 6.02}}}
+    op = operational(make_config(swept), "static")
+    assert op["realized_sensor_array_size"] == 4.0
+    assert op["realized_sensor_array_gain_db"] == 6.02
+
+
+def test_static_array_gain_is_reported_as_gated_off_at_one_microphone() -> None:
+    swept = {"static": {"sensor": {"array_size": 1, "array_gain_db": 6.02}}}
+    op = operational(make_config(swept), "static")
+    assert op["realized_sensor_array_gain_db"] == 0.0
+
+
 def test_static_attrition_experiment_override_reaches_the_report() -> None:
     """The attrition factor is set at experiment level, not in the platform file."""
     cfg = make_config(experiment={"static_attrition_rate_per_day": 0.3})

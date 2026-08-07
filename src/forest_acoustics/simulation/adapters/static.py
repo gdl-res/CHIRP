@@ -90,6 +90,14 @@ class StaticAdapter:
                 "realized_duty_cycle": float(static_cfg.duty_cycle),
                 "realized_attrition_rate_per_day": float(static_cfg.attrition_rate_per_day),
                 "realized_sensor_self_noise_db": float(static_cfg.sensor.self_noise_db),
+                # The station's microphone array. Reported for the same reason
+                # the UGV's is: when microphone count is the swept parameter,
+                # a sweep that failed to reach the observation model is
+                # indistinguishable from one with no effect.
+                "realized_sensor_array_size": float(static_cfg.sensor.array_size),
+                "realized_sensor_array_gain_db": float(
+                    static_cfg.sensor.array_gain_db if static_cfg.sensor.array_size > 1 else 0.0
+                ),
             },
         )
 

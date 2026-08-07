@@ -14,12 +14,11 @@ from forest_acoustics.platforms.ugv import (
     UGVMission,
     plan_mission,
 )
-from forest_acoustics.routing import make_policy
 from forest_acoustics.simulation.receivers import empty_intervals, ugv_intervals
 from forest_acoustics.simulation.records import StationLayout
 from forest_acoustics.simulation.sortie import n_sorties_in_window
 
-from .base import PlatformPlan, undisturbed
+from .base import PlatformPlan, route_policy_for, undisturbed
 
 
 def _approach_radius_m(cfg: RunConfig) -> float | None:
@@ -116,7 +115,9 @@ class UGVAdapter:
         # Corrective plan section 4.8: the configured policy is now consulted,
         # over graph cost. The legacy pipeline carried `route_policy` only into
         # provenance and always drove a greedy nearest-neighbour tour.
-        policy = make_policy(cfg_ugv.route_policy)
+        policy = route_policy_for(
+            cfg_ugv.route_policy, env, layout.x_m, layout.y_m
+        )
         routing_gen = sm.stream("platform/ugv/routing")
 
         chunks: list[UGVMission] = []

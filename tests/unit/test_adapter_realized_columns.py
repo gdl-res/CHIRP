@@ -191,3 +191,71 @@ def test_realized_columns_survive_an_infeasible_plan(platform: str) -> None:
     if plan.infeasible_reason is None:
         pytest.skip(f"{platform} remained feasible under this stress configuration")
     assert plan.operational["realized_dwell_s"] == 3600.0
+
+
+# ---------------------------------------------------------------------------
+# Scenario-level parameters: the policy column and vegetation attenuation
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("platform", "field", "swept"),
+    [
+        ("ugv", "route_policy", "random"),
+        ("ugv", "route_policy", "stratified"),
+        ("uav", "route_policy", "random"),
+        ("static", "placement", "random"),
+    ],
+)
+def test_resolved_policy_reflects_platform_overrides(platform: str, field: str, swept: str) -> None:
+    """`resolved_policy` must report the policy the run used, not the file's.
+
+    It previously read the platform YAML and ignored
+    ``platforms.<p>.overrides``, so a manifest sweeping ``route_policy`` as a
+    factor recorded one constant value across every level -- the exact
+    distinction the column exists to make. Observed in
+    ``results/core_v3/core_d_ugv_opportunity``: all 3240 ``random`` and 540
+    ``stratified`` rows reported ``"coverage"``.
+    """
+    from forest_acoustics.platforms.base import resolved_policy
+
+    default = resolved_policy(make_config(), platform)
+    overridden = resolved_policy(make_config({platform: {field: swept}}), platform)
+
+    assert overridden == swept
+    assert overridden != default, "the sweep must be distinguishable from the default"
+
+
+def test_resolved_policy_is_unchanged_without_overrides() -> None:
+    """No override means no change -- the file's value still wins."""
+    from forest_acoustics.platforms.base import resolved_policy
+
+    cfg = make_config()
+    assert resolved_policy(cfg, "ugv") == "coverage"
+    assert resolved_policy(cfg, "uav") == "coverage"
+
+
+@pytest.mark.parametrize("attenuation", [0.0, 0.02, 0.05])
+def test_realized_attenuation_reaches_the_replication_row(attenuation: float, tmp_path) -> None:
+    """The attenuation sweep must be visible in the output rows.
+
+    Vegetation attenuation is a scenario-level parameter, so unlike the
+    platform sweeps it is read straight off the resolved config -- but it needs
+    the same audit trail, because a sweep that never reached the propagation
+    model looks exactly like one with no effect. Pinned end to end, for the
+    same reason the platform sweeps are: the row schema is a union of *named*
+    keys, so an unregistered one is silently dropped before the parquet table.
+    """
+    from forest_acoustics.io import read_parquet
+    from forest_acoustics.simulation.engine import run_simulation
+
+    cfg = make_config(acoustics={"veg_attenuation_db_per_m": attenuation})
+    cfg = cfg.model_copy(
+        update={"simulation": cfg.simulation.model_copy(update={"replications": 1})}
+    )
+    run_simulation(cfg, tmp_path)
+    rows = read_parquet(tmp_path / "replication_metrics.parquet")
+
+    column = "realized_veg_attenuation_db_per_m"
+    assert column in rows.columns, f"{column} never reached replication_metrics.parquet"
+    assert set(rows[column].astype(float)) == {attenuation}

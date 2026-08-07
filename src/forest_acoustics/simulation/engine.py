@@ -1004,6 +1004,12 @@ def _v2_replication_row(
         "science_model_version": "v2",
         "truth_id": result.truth_id,
         "disturbance_model": cfg.disturbance.model,
+        # The attenuation the run actually used. A scenario-level parameter
+        # rather than a platform-operational one, so it is recorded here and
+        # not through `_V2_OPERATIONAL_KEYS`. Reported for the same reason as
+        # the `realized_*` platform parameters: a sweep that never reached the
+        # propagation model is indistinguishable from one with no effect.
+        "realized_veg_attenuation_db_per_m": float(cfg.acoustics.veg_attenuation_db_per_m),
         "infeasible_reason": result.infeasible_reason or "",
         "n_calls": float(result.n_calls),
         "n_detections": float(result.n_detections),

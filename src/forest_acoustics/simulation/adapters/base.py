@@ -18,16 +18,26 @@ if TYPE_CHECKING:
 __all__ = ["PlatformAdapter", "PlatformPlan", "get_adapter", "route_policy_for"]
 
 
-def route_policy_for(
-    name: str, env: Environment, x_m: np.ndarray, y_m: np.ndarray
-) -> RoutePolicy:
+def route_policy_for(name: str, env: Environment, x_m: np.ndarray, y_m: np.ndarray) -> RoutePolicy:
     """Build a route policy, supplying the strata the stratified one needs.
 
     ``StratifiedPolicy`` falls back to a uniformly random order when it is given
     no strata, so constructing it by name alone makes ``route_policy:
     stratified`` silently identical to ``route_policy: random`` -- a policy that
-    reports itself as habitat-stratified while stratifying nothing. Passing the
-    habitat class of each candidate waypoint is what makes the name true.
+    reports itself as habitat-stratified while stratifying nothing. Supplying
+    the habitat class of each candidate waypoint is what makes the name true.
+
+    The strata are supplied as a *function of the coordinates*, not as an array
+    built from ``x_m``/``y_m`` here. A mission routes its remaining reachable
+    candidates, which is a smaller set than this layout on every sortie after
+    the first -- and smaller even on the first whenever the traversability
+    graph excludes a candidate. An array built against the full layout is
+    misaligned for all of those calls, which is what made ``route_policy:
+    stratified`` unusable outside the one case where a single sortie covered
+    every reachable site. Deferring the lookup makes the alignment structural.
+
+    ``habitat_class_at`` is a pure grid lookup and consumes no randomness, so
+    deferring it does not move any seed stream.
 
     Only the stratified policy takes strata; the others are constructed as
     before, so behavior is unchanged for every configuration that does not ask
@@ -37,7 +47,11 @@ def route_policy_for(
 
     if name != "stratified":
         return make_policy(name)
-    return make_policy(name, strata=np.asarray(env.habitat_class_at(x_m, y_m)))
+
+    def _strata_at(sample_x_m: np.ndarray, sample_y_m: np.ndarray) -> np.ndarray:
+        return np.asarray(env.habitat_class_at(sample_x_m, sample_y_m))
+
+    return make_policy(name, strata_fn=_strata_at)
 
 
 @dataclass

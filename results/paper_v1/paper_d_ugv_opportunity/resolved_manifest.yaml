@@ -1,0 +1,146 @@
+base_config: configs/experiments/core_v3_base.yaml
+factors:
+  attenuation:
+  - moderate
+  backdrop:
+  - open_large
+  - open_small
+  community_vertical:
+  - ground_dominated
+  - balanced
+  - canopy_dominated
+  disturbance:
+  - none
+  duration:
+  - d7
+  - d30
+  platform:
+  - ugv
+  ugv_mast:
+  - mast2
+  - mast5
+  - mast10
+  ugv_policy:
+  - coverage
+  - random
+  - stratified
+  ugv_waypoints:
+  - wx1
+  - wx2
+  - wx4
+levels:
+  attenuation:
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  backdrop:
+    open_large:
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 2000
+      experiment:
+        budget_type: equal_calendar_time
+    open_small:
+      environment:
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 400
+      experiment:
+        budget_type: equal_calendar_time
+  community_vertical:
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+    canopy_dominated:
+      community:
+        species_config: configs/species/canopy_dominated.yaml
+        temporal_regime: rare
+    ground_dominated:
+      community:
+        species_config: configs/species/ground_dominated.yaml
+        temporal_regime: rare
+  disturbance:
+    none:
+      disturbance:
+        behavioral_suppression: true
+        enabled: true
+        masking: true
+        model: legacy_impulse
+        suppression_amplitude: 0.0
+  duration:
+    d30:
+      simulation:
+        duration_s: 2592000
+    d7:
+      simulation:
+        duration_s: 604800
+  platform:
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          config: configs/platforms/ugv_default.yaml
+          enabled: true
+  ugv_mast:
+    mast10:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 10.0
+    mast2:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 2.0
+    mast5:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 5.0
+  ugv_policy:
+    coverage:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: coverage
+    random:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: random
+    stratified:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: stratified
+  ugv_waypoints:
+    wx1:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 9
+    wx2:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 18
+    wx4:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 36
+master_seed: 20260902
+name: paper_d_ugv_opportunity
+output_dir: results/paper_v1/paper_d_ugv_opportunity
+replications: 30

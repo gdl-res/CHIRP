@@ -1,0 +1,175 @@
+{
+  "config": {
+    "base_config": "configs/experiments/core_v3_base.yaml",
+    "factors": {
+      "context": [
+        "anchor_cost",
+        "anchor_labor",
+        "hard_cost",
+        "hard_labor"
+      ],
+      "disturbance": [
+        "none"
+      ],
+      "duration": [
+        "d1"
+      ],
+      "platform": [
+        "uav",
+        "ugv",
+        "ugv_array"
+      ]
+    },
+    "levels": {
+      "context": {
+        "anchor_cost": {
+          "community": {
+            "species_config": "configs/species/balanced.yaml",
+            "temporal_regime": "common"
+          },
+          "environment": {
+            "height_m": 400,
+            "traversability_params": {
+              "intercept": 3.0,
+              "obstacle_density": 0.05,
+              "passable_threshold": 0.4
+            },
+            "width_m": 400
+          },
+          "experiment": {
+            "budget_type": "equal_total_cost"
+          }
+        },
+        "anchor_labor": {
+          "community": {
+            "species_config": "configs/species/balanced.yaml",
+            "temporal_regime": "common"
+          },
+          "environment": {
+            "height_m": 400,
+            "traversability_params": {
+              "intercept": 3.0,
+              "obstacle_density": 0.05,
+              "passable_threshold": 0.4
+            },
+            "width_m": 400
+          },
+          "experiment": {
+            "budget_type": "equal_human_labor"
+          }
+        },
+        "hard_cost": {
+          "community": {
+            "species_config": "configs/species/cryptic.yaml",
+            "temporal_regime": "rare"
+          },
+          "environment": {
+            "height_m": 2000,
+            "traversability_params": {
+              "intercept": 1.8,
+              "obstacle_density": 0.12,
+              "passable_threshold": 0.55
+            },
+            "width_m": 2000
+          },
+          "experiment": {
+            "budget_type": "equal_total_cost"
+          }
+        },
+        "hard_labor": {
+          "community": {
+            "species_config": "configs/species/cryptic.yaml",
+            "temporal_regime": "rare"
+          },
+          "environment": {
+            "height_m": 2000,
+            "traversability_params": {
+              "intercept": 1.8,
+              "obstacle_density": 0.12,
+              "passable_threshold": 0.55
+            },
+            "width_m": 2000
+          },
+          "experiment": {
+            "budget_type": "equal_human_labor"
+          }
+        }
+      },
+      "disturbance": {
+        "none": {
+          "disturbance": {
+            "behavioral_suppression": true,
+            "enabled": true,
+            "masking": true,
+            "model": "legacy_impulse",
+            "suppression_amplitude": 0.0
+          }
+        }
+      },
+      "duration": {
+        "d1": {
+          "simulation": {
+            "duration_s": 86400
+          }
+        }
+      },
+      "platform": {
+        "uav": {
+          "platforms": {
+            "static": {
+              "enabled": false
+            },
+            "uav": {
+              "config": "configs/platforms/uav_default.yaml",
+              "enabled": true
+            },
+            "ugv": {
+              "enabled": false
+            }
+          }
+        },
+        "ugv": {
+          "platforms": {
+            "static": {
+              "enabled": false
+            },
+            "uav": {
+              "enabled": false
+            },
+            "ugv": {
+              "config": "configs/platforms/ugv_default.yaml",
+              "enabled": true
+            }
+          }
+        },
+        "ugv_array": {
+          "platforms": {
+            "static": {
+              "enabled": false
+            },
+            "uav": {
+              "enabled": false
+            },
+            "ugv": {
+              "config": "configs/platforms/ugv_array.yaml",
+              "enabled": true
+            }
+          }
+        }
+      }
+    },
+    "master_seed": 20260903,
+    "name": "paper_a_reference_d1",
+    "output_dir": "results/paper_v1/paper_a_reference_d1",
+    "replications": 30
+  },
+  "created_utc": "2026-08-10T08:59:57.081939+00:00",
+  "master_seed": 20260903,
+  "n_completed": 12,
+  "n_failed": 0,
+  "n_scenarios": 12,
+  "name": "paper_a_reference_d1",
+  "run_id": "dd4e6e902496",
+  "simulator_version": "0.1.0",
+  "status": "completed"
+}

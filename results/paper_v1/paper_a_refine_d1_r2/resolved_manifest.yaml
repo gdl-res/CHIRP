@@ -1,0 +1,103 @@
+base_config: configs/experiments/core_v3_base.yaml
+factors:
+  attrition:
+  - a0p125
+  - a0p225
+  context:
+  - anchor_cost
+  - anchor_labor
+  - hard_cost
+  - hard_labor
+  disturbance:
+  - none
+  duration:
+  - d1
+  platform:
+  - static
+levels:
+  attrition:
+    a0p125:
+      experiment:
+        static_attrition_rate_per_day: 0.125
+    a0p225:
+      experiment:
+        static_attrition_rate_per_day: 0.225
+  context:
+    anchor_cost:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 400
+      experiment:
+        budget_type: equal_total_cost
+    anchor_labor:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 400
+      experiment:
+        budget_type: equal_human_labor
+    hard_cost:
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          obstacle_density: 0.12
+          passable_threshold: 0.55
+        width_m: 2000
+      experiment:
+        budget_type: equal_total_cost
+    hard_labor:
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          obstacle_density: 0.12
+          passable_threshold: 0.55
+        width_m: 2000
+      experiment:
+        budget_type: equal_human_labor
+  disturbance:
+    none:
+      disturbance:
+        behavioral_suppression: true
+        enabled: true
+        masking: true
+        model: legacy_impulse
+        suppression_amplitude: 0.0
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+  platform:
+    static:
+      platforms:
+        static:
+          config: configs/platforms/static_default.yaml
+          enabled: true
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+master_seed: 20260903
+name: paper_a_refine_d1_r2
+output_dir: results/paper_v1/paper_a_refine_d1_r2
+replications: 30

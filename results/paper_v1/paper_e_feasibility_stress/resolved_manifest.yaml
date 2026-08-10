@@ -1,0 +1,164 @@
+base_config: configs/experiments/core_v3_base.yaml
+factors:
+  context:
+  - stress_low_calibrated
+  - stress_low_tight
+  - stress_extreme_calibrated
+  - stress_extreme_tight
+  - stress_small_extreme
+  - stress_large_high_tight
+  disturbance:
+  - none
+  duration:
+  - d1
+  - d7
+  platform:
+  - static
+  - uav
+  - ugv
+  - ugv_array
+levels:
+  context:
+    stress_extreme_calibrated:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.2
+          obstacle_density: 0.18
+          passable_threshold: 0.63
+        width_m: 2000
+      experiment:
+        budget_type: equal_human_labor
+    stress_extreme_tight:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.2
+          obstacle_density: 0.18
+          passable_threshold: 0.63
+        width_m: 2000
+      experiment:
+        budget_type: equal_human_labor
+        resources:
+          max_cost: 800.0
+          max_labor_h: 6.0
+    stress_large_high_tight:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 2000
+      experiment:
+        budget_type: equal_human_labor
+        resources:
+          max_cost: 800.0
+          max_labor_h: 6.0
+    stress_low_calibrated:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          obstacle_density: 0.12
+          passable_threshold: 0.55
+        width_m: 2000
+      experiment:
+        budget_type: equal_human_labor
+    stress_low_tight:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          obstacle_density: 0.12
+          passable_threshold: 0.55
+        width_m: 2000
+      experiment:
+        budget_type: equal_human_labor
+        resources:
+          max_cost: 800.0
+          max_labor_h: 6.0
+    stress_small_extreme:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 400
+        traversability_params:
+          intercept: 1.2
+          obstacle_density: 0.18
+          passable_threshold: 0.63
+        width_m: 400
+      experiment:
+        budget_type: equal_human_labor
+  disturbance:
+    none:
+      disturbance:
+        behavioral_suppression: true
+        enabled: true
+        masking: true
+        model: legacy_impulse
+        suppression_amplitude: 0.0
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+    d7:
+      simulation:
+        duration_s: 604800
+  platform:
+    static:
+      platforms:
+        static:
+          config: configs/platforms/static_default.yaml
+          enabled: true
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          config: configs/platforms/uav_default.yaml
+          enabled: true
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          config: configs/platforms/ugv_default.yaml
+          enabled: true
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          config: configs/platforms/ugv_array.yaml
+          enabled: true
+master_seed: 20260903
+name: paper_e_feasibility_stress
+output_dir: results/paper_v1/paper_e_feasibility_stress
+replications: 50

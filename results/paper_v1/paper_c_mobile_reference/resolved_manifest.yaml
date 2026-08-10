@@ -1,0 +1,117 @@
+base_config: configs/experiments/core_v3_base.yaml
+factors:
+  attenuation:
+  - none
+  - moderate
+  context:
+  - anchor
+  - rare_calls
+  - cryptic_hard
+  - cryptic_rare_hard
+  disturbance:
+  - none
+  duration:
+  - d1
+  - d7
+  platform:
+  - uav
+  - ugv
+levels:
+  attenuation:
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+  context:
+    anchor:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      environment:
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 400
+      experiment:
+        budget_type: equal_calendar_time
+    cryptic_hard:
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: common
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          obstacle_density: 0.12
+          passable_threshold: 0.55
+        width_m: 2000
+      experiment:
+        budget_type: equal_calendar_time
+    cryptic_rare_hard:
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      environment:
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          obstacle_density: 0.12
+          passable_threshold: 0.55
+        width_m: 2000
+      experiment:
+        budget_type: equal_calendar_time
+    rare_calls:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      environment:
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          obstacle_density: 0.05
+          passable_threshold: 0.4
+        width_m: 400
+      experiment:
+        budget_type: equal_calendar_time
+  disturbance:
+    none:
+      disturbance:
+        behavioral_suppression: true
+        enabled: true
+        masking: true
+        model: legacy_impulse
+        suppression_amplitude: 0.0
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+    d7:
+      simulation:
+        duration_s: 604800
+  platform:
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          config: configs/platforms/uav_default.yaml
+          enabled: true
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          config: configs/platforms/ugv_default.yaml
+          enabled: true
+master_seed: 20260902
+name: paper_c_mobile_reference
+output_dir: results/paper_v1/paper_c_mobile_reference
+replications: 30

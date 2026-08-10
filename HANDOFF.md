@@ -102,19 +102,14 @@ python scripts/make_paper_v1_results_doc.py
 
 ---
 
-## 1b. Open items
+## 1b. What to do next
 
-1. **Human review of `manuscript_implications.md`.** It recommends revising an
-   abstract claim; that is an authors' decision, not a computational one.
-2. **The occupancy metrics remain worse than a base-rate predictor** and are
-   excluded from every reported result. Unchanged in priority across four
-   handoffs and still the largest standing qualification on the model.
-3. **Static stations receive no deployment disturbance**, an asymmetry in a
-   mobile-versus-static comparison.
-4. **Rate constants are uncalibrated** and landscapes synthetic.
-5. `--prune-cells` and `--resume` do not compose for re-aggregation.
-6. Hybrid platform coordination is not built; real imported landscapes are not
-   exercised; continuous Sobol indices are not computed.
+The single blocking item is **human review of
+`analysis/paper_v1/manuscript_implications.md`**, which recommends revising an
+abstract claim. That is an authors' decision, not a computational one, and
+nothing else should start before it.
+
+Everything still open is in §6.2; the ordered plan is §7.
 
 ---
 
@@ -216,24 +211,39 @@ duration, and vegetation-attenuation magnitude.
 
 ## 3. Files changed, and why
 
-### 3.0 core_v3 (current, mostly uncommitted)
+### 3.0 paper_v1 (all committed)
 
-| path | why | state |
-|---|---|---|
-| `configs/experiments/core_v3_base.yaml` + `core_{b,c,d}_*.yaml` | the seven programme manifests | untracked |
-| `scripts/gen_core_v3_manifests.py` | writes them | untracked |
-| `scripts/run_core_v3.sh` | staged execution + provenance append | untracked |
-| `scripts/analyze_core_v3.py` | the four analysis tables and `quality_control.md` | untracked |
-| `scripts/make_core_v3_results_doc.py` | renders `results_summary.md`; every number computed, not transcribed | untracked |
-| `scripts/make_core_v3_figures.py` + `scripts/figures/core_v3/` | the 6 figure builders | untracked |
-| `figures/core_v3/` | 6 figures x PDF/PNG/SVG + plotted-value CSVs + `README.md` | untracked, **not** gitignored |
-| `analysis/core_v3/` | data tables, QC, run manifest, results summary | untracked |
-| `simulation/adapters/{base,ugv}.py` | supply habitat strata to the route policy (`route_policy_for`) — **the stratified defect lives here** | modified |
-| `simulation/adapters/static.py` | report `realized_sensor_array_size`/`_gain_db` | modified |
-| `src/forest_acoustics/cli.py` | `resume` takes `-j` | **committed** `0b08fe7` |
-| `src/forest_acoustics/experiments/runner.py` | `resolved_manifest.yaml` written before the cell loop | **committed** `0b08fe7` |
+| path | why |
+|---|---|
+| `scripts/paper/design.py` | one definition of the programme's factor grids, contexts and seeds, imported by the generator, the validator and the analysis so the three cannot drift |
+| `scripts/paper/attrition.py` | the attrition table both the refinement loop and the final analysis read, so they cannot disagree about where a crossover sits |
+| `scripts/paper/refine.py` | closed-loop adaptive refinement: bisects measured crossover brackets and writes its own manifests |
+| `scripts/paper/labels.py` | internal level -> manuscript label, plus the token-level guard against internal experiment identifiers |
+| `scripts/paper/tables.py` | dependency-free CSV + LaTeX emitters |
+| `scripts/gen_paper_v1_manifests.py` | writes the 14 base manifests |
+| `scripts/validate_paper_v1_manifests.py` | 71 pre-flight checks; run after any manifest edit |
+| `scripts/run_paper_v1.sh` | staged execution and per-batch provenance |
+| `scripts/check_paper_v1_reproduction.py` | the bit-identity gates against `core_v3` |
+| `scripts/analyze_paper_v1.py` | 21 analysis tables and `quality_control.md` |
+| `scripts/make_paper_v1_{figures,tables,results_doc}.py` | figures, Tables S1-S10, and the generated results document |
+| `scripts/figures/paper_v1/` | 14 figure builders |
+| `configs/experiments/paper_*.yaml` | 14 base manifests + 4 generated refinement manifests |
+| `analysis/paper_v1/` | 21 data tables, Tables S1-S10, quality control, `label_map.csv` (internal-to-published names), and the three manuscript documents |
+| `figures/paper_v1/` | 14 figures x PDF/SVG/PNG plus plotted-value CSVs |
 
-### 3.1 Previous session
+### 3.1 Source changes
+
+| path | change |
+|---|---|
+| `routing/stratified_policy.py` | `strata_fn`, resolved inside `order()` against the coordinates it receives |
+| `simulation/adapters/base.py` | `route_policy_for` supplies that closure instead of a precomputed array |
+| `platforms/base.py` | `resolved_policy` applies `platforms.<p>.overrides` |
+| `simulation/engine.py` | records `realized_veg_attenuation_db_per_m` |
+| `scripts/sensitivity/core.py` | hoisted `classify_equivalent` / `attach_platform_summaries` / `contrast_table`; added `paired_ranking_uncertainty`; fixed the `n_blocks` merge collision |
+| `scripts/sensitivity/qc.py` | six new checks (categorical sweeps, monotonic sweeps, UGV-array separation, pooled factors, denominators, failure-vs-infeasibility) |
+| `scripts/figures/data.py` | `FigureContext.analysis_dir` |
+
+### 3.2 Earlier sessions
 
 New modules (`scripts/`):
 
@@ -290,160 +300,78 @@ budget caps (calibrated to a 1-day pilot survey scale, not to real budgets).
 
 ## 5. Tests and checks run (results)
 
-Verified this session:
+Verified on the final tree:
 
 ```
-python -m pytest -q                          -> 1213 passed  (5m05s)
-ruff check src tests scripts                 -> All checks passed
-mypy src                                     -> no issues in 99 source files
-python scripts/analyze_core_v3.py            -> 11/13 QC checks passed (2 documented failures)
+python -m pytest -q                              -> 1234 passed  (~6 min)
+ruff check src tests scripts                     -> All checks passed
+mypy src                                         -> no issues in 99 source files
+python scripts/validate_paper_v1_manifests.py    -> 71/71
+python scripts/analyze_paper_v1.py               -> 38/38 quality-control checks
+python scripts/check_paper_v1_reproduction.py    -> 6/6 bit-identical vs core_v3
+python scripts/check_sensitivity_baseline.py     -> bit-identical, 90/90 rows
 ```
 
-Carried over from the previous session, not re-run:
-
-```
-python scripts/validate_sensitivity_manifests.py -> 80/80 checks passed
-python scripts/analyze_sensitivity.py        -> 37/37 quality-control checks passed
-python scripts/check_sensitivity_baseline.py -> bit-identical, 90/90 rows
-```
-
-The `core_v3` QC failures are **expected and documented**, not noise: one is the
-90 lost cells (§6.0), the other the unverified array sweep (§6.0b). Treat a
-return to 13/13 as the exit condition for both.
-
-Measured cost on 20 cores / 31 GB: **~5.4–13 core-seconds per replication**,
-~1.1–1.3 GB resident per worker including the 30-day cells, so `-j 16` fits.
-
-**The per-replication figures quoted in the previous handoff (17 s at 1 day,
-110–180 s at 7 days) were wrong** — they were derived from file mtimes as
-`span × workers ÷ cells`, which assumes perfect packing across a span that
-contained idle gaps. They are inflated roughly 3×, and survey duration is *not*
-the dominant cost driver: 30× the window costs about 2× the time. Size new
-programmes from `scripts/probe_sensitivity_runtime.py` or a measured batch.
+Measured cost on 20 cores / 31 GB: **~5.4-13 core-seconds per replication**,
+~1.1-1.3 GB resident per worker including the 30-day cells, so `-j 18` fits.
+Analysis D dominates the programme at 43 h for 324 cells; everything else
+together is under 12 h.
 
 ---
 
-## 6. Known issues and blockers
+## 6. Known issues
 
-### 6.0 OPEN — the stratified route-policy defect (blocks Analysis D)
+### 6.1 Resolved by paper_v1
 
-**Status: diagnosed, not fixed. 90 of 324 `core_d_ugv_opportunity` cells fail.**
+| was | now |
+|---|---|
+| Stratified route policy raised on any routed subset; cost `core_v3` 90 of 324 Analysis-D cells | fixed; 324/324 cells, all three policies complete, 21 tests |
+| Analysis C's microphone sweep could not be verified — `realized_sensor_array_size` was null | verified at all five rungs, gain 0.00/3.01/4.50/6.02/9.00 dB |
+| `resolved_policy` ignored platform overrides, so a route-policy sweep logged one constant value | fixed; quality control now checks it |
+| No realized-attenuation column, so the attenuation sweep was unauditable | added and checked |
+| `resolved_manifest.yaml` written after the cell loop, so a batch killed on its first pass was unresumable | written before the loop, pinned by a test |
+| `forest-acoustics resume` ran sequentially | takes `-j` |
 
-```
-ValueError: strata must have shape (len(x_m),)
-  src/forest_acoustics/routing/stratified_policy.py:112
-```
+### 6.2 Still open
 
-`simulation/adapters/ugv.py` builds the route policy **once**, against the full
-site layout, so `StratifiedPolicy.strata` has length `layout.n_sites`. The
-sortie loop then calls `plan_mission` with a *sublayout* of the remaining sites,
-and `platforms/ugv.py::_policy_order` passes coordinates for only the reachable
-candidates of that sublayout. As soon as that subset is smaller than the full
-layout — a second sortie, or any unreachable site — the shapes disagree.
-
-`open_large × wx1` is the only surviving combination (18 of 108 stratified
-cells): there every site is reachable and one sortie covers them all, so the
-subset equals the full layout on the only call. The failure is deterministic and
-data-dependent — **not** a race, and **not** a code difference between the two
-execution passes.
-
-**Fix direction.** Align strata to the coordinates actually handed to
-`policy.order`, most robustly by having the stratified policy derive strata from
-the `x_m, y_m` it receives rather than caching an array built in a different
-index space. Note `tests/unit/test_route_policy_strata.py` is untracked and
-looks like in-flight work on exactly this — read it before choosing a direction.
-
-**Recovery is cheap.** Failed cells are never checkpointed, so after the fix:
-
-```bash
-forest-acoustics resume results/core_v3/core_d_ugv_opportunity -j 16
-```
-
-retries **precisely those 90** and leaves the 234 good cells untouched.
-Roughly 8–12 h. Then re-run `analyze_core_v3.py` and
-`make_core_v3_results_doc.py`.
-
-### 6.0b OPEN — Analysis C's sweep is unverified
-
-`realized_sensor_array_size` is null for all 160 `core_c_static_mics` cells, so
-the QC check that `factor_static_array` reaches the observation model cannot
-run. The static adapter gained that reporting at 21:30 on 5 Aug; the batch had
-finished at 20:49. `realized_cost` does vary across array levels, consistent
-with the sweep applying, but that is indirect. **Analysis C's headline result
-rests on it.** Re-running the batch (~41 min) under current code resolves it.
-
-### 6.1 Fixed in the previous session
-
-**Two defects were found by the quality-control checks, both fixed, both now
-pinned by tests.** They are recorded because each produced plausible-looking
-wrong numbers rather than an error:
-
-1. Swept parameters were dropped before reaching the output — the v2 row schema
-   is a union of *named* keys and the new adapter keys were not registered in
-   it. A sweep that silently fails to take effect looks exactly like a sweep
-   whose parameter has no effect.
-2. The reference join duplicated every comparator row, because `truth_id` alone
-   does not disambiguate factors outside the truth digest (§4.3).
-
-**Unchanged from before, and still open:**
-
-- **The occupancy metrics remain worse than a base-rate predictor.** They are
-  excluded from every sensitivity result for that reason. Fixing the estimator
-  or replacing the metric is still the highest-priority scientific issue.
-- Static stations receive **no deployment disturbance**, an asymmetry in a
-  mobile-vs-static comparison.
-- `support_richness_recall` saturates at 1.0 in easy configurations; the easy
-  contexts sit at exactly zero difference in several analyses for this reason.
-  Faceting handles it; pooling would not.
-- `ugv_array` reports engine `platform="ugv"`. Group on `factor_platform`.
+- **The occupancy metrics remain worse than a base-rate predictor**, and are
+  excluded from every reported result. Unchanged in priority across four
+  handoffs and still the largest standing qualification on the model.
+- **Static stations receive no deployment disturbance**, an asymmetry in a
+  mobile-versus-static comparison.
+- **Species richness recall saturates** in 42% of replications. Handled here by
+  reporting source recall as co-primary and marking saturated cells, but the
+  underlying metric is unchanged.
+- **Rate constants are uncalibrated** and landscapes synthetic.
 - `--prune-cells` and `--resume` do not compose for re-aggregation.
-- **`experiments/runner.py` writes `resolved_manifest.yaml` before the cell
-  loop and everything else after it.** That ordering is what makes an
-  interrupted batch resumable; there is a test pinning it. Do not move it back.
-- Unimplemented budget types remain in the enum.
 - Hybrid platform coordination is not built; real imported landscapes are not
   exercised; continuous Sobol indices are not computed.
-
-**New, specific to this programme:**
-
-- The deliberately tight resource caps (`max_cost` 800, `max_labor_h` 6)
-  **never made any platform infeasible** at these scenario scales. All observed
-  infeasibility was UGV base placement on the traversability graph, so Analysis
-  4 supports terrain-driven claims only.
-- `experiments/runner.py` drains futures in **submission order**, so
-  `checkpoint.json` lags actual completion; a stalled count usually means one
-  slow early cell, not a hang. Cell directories are created when a cell
-  *starts*, so counting them overstates progress.
-- The programme's scenario contexts are chosen to isolate main effects against a
-  common anchor. **Interactions among context factors are not identified.**
+- **`experiments/runner.py` writes `resolved_manifest.yaml` before the cell loop
+  and everything else after it.** That ordering is what makes an interrupted
+  batch resumable; a test pins it. Do not move it back.
+- The runner drains futures in submission order, so `checkpoint.json` lags
+  actual completion. A stalled count usually means one slow early cell, not a
+  hang. Cell directories are created when a cell *starts*, so counting them
+  overstates progress.
 
 ---
 
 ## 7. Prioritized next steps
 
-1. **Fix the stratified route policy (§6.0), then resume.** Analysis D's
-   route-policy axis is unanalysable until this lands, and it is one of the four
-   levers the analysis exists to test. Everything else in D (the coverage /
-   replication trade-off, which is the strongest quantitative result in the
-   programme) is already complete and unaffected.
-2. **Re-run `core_c_static_mics` (§6.0b), ~41 min.** Analysis C's headline
-   claim — that the UGV array's edge is microphone count, not mobility — should
-   not go into a manuscript resting on an unverified sweep when verifying it
-   costs under an hour.
-3. **Human review of `analysis/core_v3/results_summary.md`.** In particular
-   whether the ceiling on `support_richness_recall` (24% of Analysis B rows at
-   1.000) means the primary metric should change for the core comparison.
-4. **Fix the occupancy story** — unchanged in priority across three handoffs,
-   and still the largest qualification on the corrected results. The occupancy
-   metrics remain worse than a base-rate predictor and are excluded from every
-   reported result for that reason.
-5. **Commit the uncommitted core_v3 work** (§1). It is currently the only copy
-   of the programme's configs, analysis scripts and adapter changes.
-6. **Consider a second master seed.** All six batches share `20260902`.
-   Bootstrap quantifies Monte Carlo error within that seed; seed-to-seed
-   stability of the platform ordering has never been tested.
-7. Lower priority: static deployment disturbance; continuous Sobol; real
-   landscapes; remaining budget types; hybrid platform.
+1. **Human review of `analysis/paper_v1/manuscript_implications.md`.** It
+   recommends revising an abstract claim — that static and standard UGV
+   performance overlap substantially — because the overlap is largely a
+   censoring artefact. That is an authors' decision. Nothing below should start
+   before it.
+2. **Decide the primary metric.** The programme reports species richness recall
+   and source recall as co-primary because they disagree. If the manuscript
+   wants a single headline metric, the choice needs to be made and justified
+   rather than inherited.
+3. **Fix the occupancy story** — unchanged in priority across four handoffs.
+4. **Consider static deployment disturbance**, the remaining asymmetry in the
+   mobile-versus-static comparison.
+5. Lower priority: continuous Sobol; real landscapes; remaining budget types;
+   hybrid platform.
 
 ---
 
@@ -451,56 +379,47 @@ wrong numbers rather than an error:
 
 ```bash
 cd /home/gdlres/Desktop/CHIRP
-git checkout corrective-model-v2          # latest work; main is at 866f758
+git checkout corrective-model-v2          # main is at 866f758
 
 pip install -e '.[dev]'                   # only if the environment is fresh
-python -m pytest -q                       # expect 1213 passed
+python -m pytest -q                       # expect 1234 passed
 ruff check src tests scripts && mypy src
 
-# --- core_v3 (current programme) --------------------------------------------
-less analysis/core_v3/results_summary.md   # results, QC, limitations
-less analysis/core_v3/quality_control.md   # 11/13, both failures explained
+# --- read the results, no simulation ----------------------------------------
+less analysis/paper_v1/results_summary.md          # everything, generated
+less analysis/paper_v1/manuscript_implications.md  # what it means per section
+less analysis/paper_v1/quality_control.md          # 38/38
+open figures/paper_v1/                             # 14 figures + README
+open analysis/paper_v1/tables/                     # Tables S1-S10, CSV + LaTeX
 
-open  figures/core_v3/                     # 6 figures, PDF/PNG/SVG + README
-less  figures/core_v3/README.md             # per-figure notes + completeness warning
+# --- rebuild the derived outputs (minutes, no simulation) -------------------
+python scripts/analyze_paper_v1.py
+python scripts/make_paper_v1_tables.py
+python scripts/make_paper_v1_figures.py
+python scripts/make_paper_v1_results_doc.py
 
-python scripts/analyze_core_v3.py          # rebuild tables + QC (minutes)
-python scripts/make_core_v3_results_doc.py # re-render results_summary.md
-python scripts/make_core_v3_figures.py     # re-render the 6 figures
+# --- re-run the programme from scratch (~55 h at -j 18) --------------------
+python scripts/gen_paper_v1_manifests.py
+python scripts/validate_paper_v1_manifests.py     # gate: 71/71 must pass
+bash   scripts/run_paper_v1.sh                    # b c d a e f
+python scripts/check_paper_v1_reproduction.py     # gate vs core_v3
+python scripts/paper/refine.py --round 1          # then --round 2, until exit 3
 
-bash scripts/run_core_v3.sh                # re-run everything (~25 h at -j 16)
-bash scripts/run_core_v3.sh b              # one stage: b | c | d
-
-# After fixing the stratified policy — recovers exactly the 90 failed cells:
-forest-acoustics resume results/core_v3/core_d_ugv_opportunity -j 16
-
-# --- platform_sensitivity_v1 (previous programme) ---------------------------
-# Re-read the results without re-running any simulation:
-less analysis/platform_sensitivity_v1/results_summary.md
-less analysis/platform_sensitivity_v1/manuscript_implications.md
-less analysis/platform_sensitivity_v1/quality_control.md
-open figures/platform_sensitivity_v1/          # 13 figures + README
-
-# Rebuild tables and figures from the existing results (minutes, no simulation):
-python scripts/analyze_sensitivity.py
-python scripts/make_sensitivity_figures.py
-
-# Re-run the sensitivity programme from scratch (~12 h on 20 cores):
-python scripts/gen_sensitivity_manifests.py
-python scripts/validate_sensitivity_manifests.py     # gate: 80/80 must pass
-python scripts/check_sensitivity_baseline.py         # gate: must be bit-identical
-bash   scripts/run_sensitivity_program.sh            # a1 a2 a3 a4 a2_long
-
-# One manifest only, for debugging:
-forest-acoustics run-experiment configs/experiments/sens_a1_reference.yaml -j 16
+# --- the raw batch outputs -------------------------------------------------
+# results/ is gitignored; 295 MB archived on a dedicated branch:
+git checkout results-paper-v1 -- results/paper_v1
 ```
+
+**Do not merge `results-paper-v1` into the working branch.** It exists to be
+checked out selectively; merging drags 295 MB of derived data into the history
+of a branch people read.
+
+**If you change a manifest, run `validate_paper_v1_manifests.py` before any
+batch.** The programme's compute saving rests on sweeps borrowing comparators
+from a reference manifest by `truth_id`; a manifest edited with its own master
+seed or a different replication count produces a disjoint truth set, and the
+join then empties silently rather than failing.
 
 Do **not** run `configs/experiments/t*.yaml` (legacy tiers) expecting corrected
 behaviour: those are `legacy_v1` and are frozen so `results/program` stays
-reproducible. The `corrected_*` manifests remain valid and unchanged.
-
-**If you change a manifest, run `validate_sensitivity_manifests.py` before any
-batch.** The programme's compute saving rests on sweeps borrowing their
-comparators from a reference manifest by `truth_id`; a manifest edited with its
-own master seed or a different replication count produces a disjoint truth set,
-and the join then empties silently rather than failing.
+reproducible.

@@ -1,2 +1,7 @@
 manifest,git_commit,master_seed,replications,cells,wall_clock_s,n_completed,n_infeasible,n_failed,finished_utc
 paper_b_comparison,3fed5ed,20260902,30,324,11711,9576,144,0,2026-08-07T17:22:24+00:00
+paper_c_reference,b245bc1,20260902,30,32,548,912,48,0,2026-08-07T22:16:59+00:00
+paper_c_mobile_reference,b245bc1,20260902,30,32,542,936,24,0,2026-08-07T22:26:02+00:00
+paper_c_static_mics,b245bc1,20260902,30,160,2448,4800,0,0,2026-08-07T23:06:51+00:00
+paper_d_reference,b245bc1,20260902,30,24,344,720,0,0,2026-08-08T12:56:00+00:00
+paper_d_ugv_opportunity,b245bc1,20260902,30,324,155220,9720,0,0,2026-08-10T08:03:00+00:00

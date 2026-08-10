@@ -1,0 +1,6 @@
+from_threshold,to_threshold,n_became_equivalent,lost_by_static,lost_by_uav,lost_by_ugv,lost_by_ugv_array
+0.0,0.005,305,138,31,43,47
+0.005,0.01,324,136,3,24,132
+0.01,0.02,511,215,57,69,125
+0.02,0.03,441,214,4,85,69
+0.03,0.05,606,189,30,222,112

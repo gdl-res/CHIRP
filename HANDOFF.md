@@ -20,7 +20,7 @@ Earlier programmes, superseded but not deleted: `analysis/core_v3/` and
 ## 0. Where this stands
 
 **The `paper_v1` programme is complete.** 18 batches, 1,472 scenario cells,
-~48,000 replications, **zero failed cells**, 38 of 38 quality-control checks
+45,120 replications, **zero failed cells**, 38 of 38 quality-control checks
 passing, ~55 h of simulation. Figures, Tables S1–S10 and the three manuscript
 documents are written and committed.
 

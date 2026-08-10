@@ -1,0 +1,124 @@
+source,Scenario context,Survey window,Metric,Platform A,Platform B,preferred_platform_conditional,mean_difference_conditional,preferred_platform_adjusted,mean_difference_adjusted,P(feasible) A,P(feasible) B
+core,"Cryptic, common calls, large area, low access",1 day,Species richness recall,Static,UGV array,ugv_array,-0.0709876543209876,equivalent,0.0166666666666667,1.0,0.9
+core,"Cryptic, common calls, large area, low access",1 day,Rare-species detection probability,Static,UGV array,equivalent,0.0,static,0.1,1.0,0.9
+core,"Cryptic, common calls, large area, low access",1 day,False-absence rate,Static,UGV,ugv,0.025980217378024,static,-0.0498109781810309,1.0,0.9
+core,"Cryptic, common calls, large area, low access",30 days,Species richness recall,Static,UGV,equivalent,8.223874256482639e-18,static,0.0712962962962963,1.0,0.9
+core,"Cryptic, common calls, large area, low access",30 days,Rare-species detection probability,Static,UGV array,equivalent,0.0,static,0.0962962962962963,1.0,0.9
+core,"Cryptic, common calls, large area, low access",30 days,Rare-species detection probability,UAV,UGV,ugv,-0.0534979423868312,uav,0.0296296296296296,1.0,0.9
+core,"Cryptic, common calls, large area, low access",30 days,Rare-species detection probability,UAV,UGV array,ugv_array,-0.0823045267489712,equivalent,0.0037037037037036,1.0,0.9
+core,"Cryptic, common calls, large area, low access",30 days,False-absence rate,Static,UGV,ugv,0.0601301908783428,equivalent,-0.0166317139706924,1.0,0.9
+core,"Cryptic, common calls, large area, low access",30 days,Source recall,Static,UGV array,ugv_array,-0.0503815346770521,equivalent,-0.0013175365884102,1.0,0.9
+core,"Cryptic, common calls, large area, low access",7 days,Rare-species detection probability,Static,UGV array,equivalent,0.0,static,0.1,1.0,0.9
+core,"Cryptic, common calls, large area, low access",7 days,Rare-species detection probability,UAV,UGV,ugv,-0.0493827160493827,uav,0.0481481481481481,1.0,0.9
+core,"Cryptic, common calls, large area, low access",7 days,Rare-species detection probability,UAV,UGV array,ugv_array,-0.0699588477366255,uav,0.0296296296296296,1.0,0.9
+core,"Cryptic, common calls, large area, low access",7 days,Rare-species detection probability,UGV,UGV array,ugv_array,-0.0205761316872428,equivalent,-0.0185185185185185,0.9,0.9
+core,"Cryptic, common calls, large area, low access",7 days,False-absence rate,Static,UGV,ugv,0.0608675341018482,equivalent,-0.0199066460031524,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",1 day,Species richness recall,Static,UGV array,equivalent,-0.0174897119341563,static,0.0481481481481481,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",1 day,Rare-species detection probability,Static,UGV array,ugv_array,-0.0288065843621399,static,0.0629629629629629,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",1 day,False-absence rate,Static,UGV,equivalent,-0.0108621356648006,static,-0.0774559596305748,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",1 day,False-absence rate,Static,UGV array,ugv_array,0.0656513676639423,equivalent,-0.0085938066347061,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",7 days,Species richness recall,Static,UGV,equivalent,-0.0123456790123456,static,0.0583333333333333,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",7 days,Rare-species detection probability,Static,UGV,ugv,-0.0329218106995884,static,0.0703703703703703,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",7 days,Rare-species detection probability,Static,UGV array,ugv_array,-0.0987654320987654,equivalent,0.0111111111111111,1.0,0.9
+core,"Cryptic, rare calls, large area, low access",7 days,False-absence rate,Static,UGV,ugv,0.0597453800118976,equivalent,-0.0148880640804641,1.0,0.9
+core,"Difficult landscape, equal total cost",1 day,False-absence rate,Static,UGV array,ugv_array,0.0250837782351143,equivalent,0.0020254300717215,1.0,0.9666666666666668
+core,"Difficult landscape, equal total cost",30 days,Species richness recall,UAV,UGV,ugv,-0.028735632183908,equivalent,-0.0083333333333333,1.0,0.9666666666666668
+core,"Difficult landscape, equal total cost",30 days,Rare-species detection probability,Static,UGV,equivalent,0.0191570881226053,static,0.0407407407407407,1.0,0.9666666666666668
+core,"Difficult landscape, equal total cost",7 days,Species richness recall,Static,UGV array,equivalent,0.014367816091954,static,0.0333333333333333,1.0,0.9666666666666668
+core,"Difficult landscape, equal total cost",7 days,False-absence rate,Static,UGV array,equivalent,0.0026655594909932,static,-0.0208029221216695,1.0,0.9666666666666668
+core,"Difficult landscape, equal human labour",30 days,Rare-species detection probability,Static,UGV,ugv,-0.0268199233716475,equivalent,-0.0037037037037037,1.0,0.9666666666666668
+core,"Difficult landscape, equal human labour",7 days,False-absence rate,Static,UGV,equivalent,-0.0019841641665139,static,-0.0219180253609634,1.0,0.9666666666666668
+stress,"Extreme traversability, calibrated resources",1 day,Species richness recall,Static,UGV array,equivalent,0.0,static,0.795,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Species richness recall,UAV,UGV,ugv,-0.15,uav,0.6,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Species richness recall,UAV,UGV array,ugv_array,-0.2083333333333333,uav,0.5883333333333334,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Species richness recall,UGV,UGV array,ugv_array,-0.0583333333333333,equivalent,-0.0116666666666666,0.2,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Rare-species detection probability,Static,UGV array,equivalent,0.0,static,0.7933333333333334,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Rare-species detection probability,UAV,UGV,ugv,-0.3,uav,0.5333333333333333,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Rare-species detection probability,UAV,UGV array,ugv_array,-0.3666666666666667,uav,0.5199999999999999,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Rare-species detection probability,UGV,UGV array,ugv_array,-0.0666666666666666,equivalent,-0.0133333333333333,0.2,0.2
+stress,"Extreme traversability, calibrated resources",1 day,False-absence rate,Static,UGV,ugv,0.0360992909877291,static,-0.7629798307950421,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,False-absence rate,Static,UGV array,ugv_array,0.0560992909877291,static,-0.758979830795042,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,False-absence rate,UAV,UGV,ugv,0.7502368488654136,uav,-0.0330375634449716,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,False-absence rate,UAV,UGV array,ugv_array,0.7702368488654135,uav,-0.0290375634449716,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Source recall,Static,UGV array,ugv_array,-0.0914160575369623,static,0.408653925069626,1.0,0.2
+stress,"Extreme traversability, calibrated resources",1 day,Source recall,UAV,UGV,ugv,-0.2730093130917211,equivalent,0.0148863910484603,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Species richness recall,Static,UGV array,equivalent,0.0083333333333333,static,0.7883333333333333,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Species richness recall,UAV,UGV,ugv,-0.0916666666666666,uav,0.61,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Species richness recall,UAV,UGV array,ugv_array,-0.1666666666666666,uav,0.5950000000000001,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Species richness recall,UGV,UGV array,ugv_array,-0.075,equivalent,-0.015,0.2,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Rare-species detection probability,UAV,UGV,ugv,-0.1666666666666666,uav,0.5666666666666668,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Rare-species detection probability,UAV,UGV array,ugv_array,-0.2,uav,0.56,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Rare-species detection probability,UGV,UGV array,ugv_array,-0.0333333333333333,equivalent,-0.0066666666666666,0.2,0.2
+stress,"Extreme traversability, calibrated resources",7 days,False-absence rate,Static,UGV,equivalent,0.0022414391088735,static,-0.7592983612983956,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,False-absence rate,Static,UGV array,ugv_array,0.0422414391088735,static,-0.7512983612983956,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,False-absence rate,UAV,UGV,ugv,0.7347665751255963,uav,-0.037150475654172,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,False-absence rate,UAV,UGV array,ugv_array,0.7747665751255963,uav,-0.029150475654172,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,False-absence rate,UGV,UGV array,ugv_array,0.04,equivalent,0.008,0.2,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Source recall,Static,UGV array,ugv_array,-0.0954546114489645,static,0.408406918027291,1.0,0.2
+stress,"Extreme traversability, calibrated resources",7 days,Source recall,UAV,UGV,ugv,-0.2730775212410699,equivalent,0.0146771685324563,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Species richness recall,Static,UGV array,ugv_array,-0.0916666666666666,static,0.7016666666666667,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Species richness recall,UAV,UGV,ugv,-0.2916666666666666,uav,0.3883333333333333,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Species richness recall,UAV,UGV array,ugv_array,-0.425,uav,0.3616666666666666,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Rare-species detection probability,Static,UGV array,ugv_array,-0.1333333333333333,static,0.6399999999999999,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Rare-species detection probability,UAV,UGV,ugv,-0.1333333333333333,uav,0.38,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Rare-species detection probability,UAV,UGV array,ugv_array,-0.4333333333333334,uav,0.3199999999999999,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,False-absence rate,Static,UGV,ugv,0.0291666666666666,static,-0.7372142857142857,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,False-absence rate,Static,UGV array,ugv_array,0.0491666666666666,static,-0.7332142857142858,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,False-absence rate,UAV,UGV,ugv,0.5245713426554406,uav,-0.2559540626124078,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,False-absence rate,UAV,UGV array,ugv_array,0.5445713426554407,uav,-0.2519540626124078,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Source recall,Static,UGV array,ugv_array,-0.0760413863162128,static,0.1891014780529205,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Source recall,UAV,UGV,ugv,-0.0420748914379549,uav,0.043032322780791,1.0,0.2
+stress,"Extreme traversability, tight resources",1 day,Source recall,UAV,UGV array,ugv_array,-0.2703069608317005,equivalent,-0.002614091097958,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Species richness recall,Static,UGV array,ugv_array,-0.0999999999999999,static,0.6983333333333335,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Species richness recall,UAV,UGV,ugv,-0.25,uav,0.3833333333333333,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Species richness recall,UAV,UGV array,ugv_array,-0.4416666666666667,uav,0.3449999999999999,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Rare-species detection probability,Static,UGV array,ugv_array,-0.1,static,0.6599999999999998,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Rare-species detection probability,UAV,UGV,ugv,-0.1,uav,0.3533333333333333,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Rare-species detection probability,UAV,UGV array,ugv_array,-0.4666666666666667,uav,0.28,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,False-absence rate,Static,UGV,ugv,0.0282142857142857,static,-0.7552619047619048,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,False-absence rate,Static,UGV array,ugv_array,0.0824999999999999,static,-0.7444047619047619,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,False-absence rate,UAV,UGV,ugv,0.5020622337134092,uav,-0.258784376876497,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,False-absence rate,UAV,UGV array,ugv_array,0.5563479479991233,uav,-0.2479272340193541,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,False-absence rate,UGV,UGV array,ugv_array,0.0542857142857142,equivalent,0.0108571428571428,0.2,0.2
+stress,"Extreme traversability, tight resources",7 days,Source recall,Static,UGV array,ugv_array,-0.0794648182179071,static,0.1890216763804207,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Source recall,UAV,UGV,ugv,-0.0437481330405216,uav,0.0415337820333228,1.0,0.2
+stress,"Extreme traversability, tight resources",7 days,Source recall,UAV,UGV array,ugv_array,-0.2718563995867618,equivalent,-0.0040878712759251,1.0,0.2
+stress,"Low traversability, calibrated resources",1 day,Rare-species detection probability,UGV,UGV array,ugv_array,-0.0204081632653061,equivalent,-0.02,0.98,0.98
+stress,"Low traversability, calibrated resources",1 day,False-absence rate,Static,UGV array,ugv_array,0.0344015405968024,equivalent,0.0137135097848663,1.0,0.98
+stress,"Low traversability, calibrated resources",7 days,Species richness recall,Static,UGV,equivalent,0.0153061224489795,static,0.035,1.0,0.98
+stress,"Low traversability, calibrated resources",7 days,Rare-species detection probability,Static,UGV array,equivalent,0.0068027210884353,static,0.0266666666666666,1.0,0.98
+stress,"Low traversability, calibrated resources",7 days,False-absence rate,Static,UGV,ugv,0.0252752572169064,equivalent,0.005484037786854,1.0,0.98
+stress,"Low traversability, tight resources",1 day,Species richness recall,Static,UGV,ugv,-0.0204081632653061,equivalent,-0.0016666666666666,1.0,0.98
+stress,"Low traversability, tight resources",1 day,Rare-species detection probability,Static,UGV,equivalent,0.0068027210884353,static,0.0266666666666666,1.0,0.98
+stress,"Low traversability, tight resources",1 day,False-absence rate,Static,UGV,equivalent,-0.0086971914943916,static,-0.0285232476645038,1.0,0.98
+stress,"Low traversability, tight resources",7 days,Species richness recall,Static,UGV,ugv,-0.032312925170068,equivalent,-0.015,1.0,0.98
+stress,"Extreme traversability, short distances",1 day,Species richness recall,Static,UGV array,equivalent,0.0,static,0.98,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Species richness recall,UAV,UGV,ugv,-0.2,uav,0.7448484848484846,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Species richness recall,UAV,UGV array,ugv_array,-0.3,uav,0.7428484848484846,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Species richness recall,UGV,UGV array,ugv_array,-0.0999999999999999,equivalent,-0.0019999999999999,0.02,0.02
+stress,"Extreme traversability, short distances",1 day,Rare-species detection probability,Static,UGV,equivalent,0.0,static,0.7133333333333333,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Rare-species detection probability,Static,UGV array,equivalent,0.0,static,0.7133333333333333,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Rare-species detection probability,UAV,UGV,ugv,-0.3333333333333333,uav,0.4533333333333333,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Rare-species detection probability,UAV,UGV array,ugv_array,-0.3333333333333333,uav,0.4533333333333333,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,False-absence rate,Static,UGV,equivalent,0.0,static,-0.974333024344706,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,False-absence rate,Static,UGV array,equivalent,0.0,static,-0.974333024344706,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,False-absence rate,UAV,UGV,ugv,0.3793103448275862,uav,-0.6020513693448925,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,False-absence rate,UAV,UGV array,ugv_array,0.3793103448275862,uav,-0.6020513693448925,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Source recall,UAV,UGV,ugv,-0.1923076923076924,uav,0.5682921508460766,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Source recall,UAV,UGV array,ugv_array,-0.3461538461538462,uav,0.5652152277691536,1.0,0.02
+stress,"Extreme traversability, short distances",1 day,Source recall,UGV,UGV array,ugv_array,-0.1538461538461538,equivalent,-0.003076923076923,0.02,0.02
+stress,"Extreme traversability, short distances",7 days,Species richness recall,Static,UGV array,equivalent,0.0,static,0.98,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Species richness recall,UAV,UGV,ugv,-0.2,uav,0.7589393939393939,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Species richness recall,UAV,UGV array,ugv_array,-0.4,uav,0.754939393939394,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Species richness recall,UGV,UGV array,ugv_array,-0.1999999999999999,equivalent,-0.0039999999999999,0.02,0.02
+stress,"Extreme traversability, short distances",7 days,Rare-species detection probability,Static,UGV array,equivalent,0.0,static,0.7133333333333333,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Rare-species detection probability,UAV,UGV,equivalent,0.0,uav,0.5199999999999999,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Rare-species detection probability,UAV,UGV array,ugv_array,-0.3333333333333333,uav,0.5133333333333333,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Rare-species detection probability,UGV,UGV array,ugv_array,-0.3333333333333333,equivalent,-0.0066666666666666,0.02,0.02
+stress,"Extreme traversability, short distances",7 days,False-absence rate,Static,UGV,equivalent,0.0,static,-0.974705763401059,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,False-absence rate,Static,UGV array,equivalent,0.0,static,-0.974705763401059,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,False-absence rate,UAV,UGV,ugv,0.4310344827586206,uav,-0.6030657797407141,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,False-absence rate,UAV,UGV array,ugv_array,0.4310344827586206,uav,-0.6030657797407141,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Source recall,UAV,UGV,ugv,-0.205128205128205,uav,0.5657327605091761,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Source recall,UAV,UGV array,ugv_array,-0.423076923076923,uav,0.5613737861502017,1.0,0.02
+stress,"Extreme traversability, short distances",7 days,Source recall,UGV,UGV array,ugv_array,-0.2179487179487179,equivalent,-0.0043589743589743,0.02,0.02

@@ -1,80 +1,67 @@
 # Handoff — forest acoustic-monitoring platform comparison
 
-State of the static-vs-UAV-vs-UGV simulation study for the next agent. Read
-alongside:
+State of the static-vs-UAV-vs-UGV simulation study for the next agent. Read:
 
-- `analysis/core_v3/results_summary.md` — **read this first**: the current
-  programme's results, quality control and limitations.
-- `analysis/platform_sensitivity_v1/results_summary.md` — the preceding
-  sensitivity programme, and which of the corrected model's claims it supports,
-  weakens or contradicts.
-- `docs/corrected_model_report.md` — the corrected (v2) model, its design
-  rationale, the validation program, results and limitations. Read before
+- `analysis/paper_v1/results_summary.md` — **read this first**: the final
+  manuscript programme's results, quality control and limitations.
+- `analysis/paper_v1/manuscript_implications.md` — what those results mean for
+  each manuscript section, including the one claim that must be revised.
+- `analysis/paper_v1/analysis_plan.md` — the programme's design, factor grids,
+  cell counts and pre-registered hypotheses.
+- `docs/corrected_model_report.md` — the corrected (v2) model. Read before
   changing scientific behaviour.
-- `analysis/platform_sensitivity_v1/analysis_plan.md` — the sensitivity
-  programme's design, factor grids, measured costs, and every deviation from
-  its specification.
-- `CLAUDE_CHIRP_NEW_EXP.md` — the specification the sensitivity programme
-  implements.
-- `CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md` — the corrective-pass
-  specification (work packages, phase gates).
 - `docs/assumptions.md` — first-order model assumptions.
 
----
-
-## 0. Where this stands right now
-
-The `core_v3` programme has been executed. **Two of its three analyses are
-complete; the third lost 90 of 324 cells to a live defect.**
-
-| | |
-|---|---|
-| Analysis B — core comparison | complete, 324/324 cells |
-| Analysis C — static microphone ladder | complete, 160/160 cells, but see the QC caveat below |
-| Analysis D — UGV opportunity | **incomplete, 234/324 cells** |
-
-**The single most important open item** is the stratified route-policy defect
-(§6.0 below; §6.1 of the results summary). It is diagnosed but **not fixed**.
-Fixing it and resuming recovers exactly the 90 failed cells.
-
-Second: Analysis C's microphone sweep is **not independently verified** —
-the static adapter gained `realized_sensor_array_size` reporting *after* that
-batch had already run, so the check that the sweep reached the observation model
-could not execute. A ~41 min re-run settles it.
+Earlier programmes, superseded but not deleted: `analysis/core_v3/` and
+`analysis/platform_sensitivity_v1/`.
 
 ---
 
-## 1. Repository state (verified this session)
+## 0. Where this stands
+
+**The `paper_v1` programme is complete.** 18 batches, 1,472 scenario cells,
+~48,000 replications, **zero failed cells**, 38 of 38 quality-control checks
+passing, ~55 h of simulation. Figures, Tables S1–S10 and the three manuscript
+documents are written and committed.
+
+Three defects that invalidated parts of the previous programme are fixed:
+
+1. the stratified route policy, which cost `core_v3` 90 of 324 Analysis-D cells;
+2. `resolved_policy` ignoring platform overrides, which made the `policy`
+   column constant across a route-policy sweep;
+3. the missing realized-attenuation column, without which the attenuation
+   sweep could not be audited.
+
+**The headline scientific result is that one of the draft's claims does not
+survive.** "Static and standard UGV performance overlap substantially" holds on
+species richness recall (42% of replications at ceiling) and largely dissolves
+on source recall (8% at ceiling): ties fall from 37 to 7 of 81 and the static
+network's wins rise from 28 to 49. See `manuscript_implications.md`.
+
+---
+
+## 1. Repository state (verified)
 
 | | |
 |---|---|
 | branch | `corrective-model-v2` (branched from `main`) |
-| latest commit | `0b08fe7` "Make interrupted experiment batches resumable in parallel" |
-| previous | `c4acef5` "Close the remaining specification gaps in the sensitivity programme" |
+| latest commit | `93e9a36` |
 | `main` | `866f758`, unchanged |
-| tests | **1213 passed** (`python -m pytest -q`), ~5m05s |
+| tests | **1234 passed** (`python -m pytest -q`), ~6 min |
 | lint / types | `ruff check src tests scripts` clean; `mypy src` clean (99 files) |
-| analysis QC | `python scripts/analyze_core_v3.py` → **11/13**, 2 documented failures |
+| pre-flight | `python scripts/validate_paper_v1_manifests.py` → **71/71** |
+| analysis QC | `python scripts/analyze_paper_v1.py` → **38/38** |
+| reproduction gates | `python scripts/check_paper_v1_reproduction.py` → 6/6 bit-identical vs `core_v3` |
 
-**Uncommitted work is present** and is not mine to commit for you:
+`results/` is gitignored. Locally: `results/paper_v1/` (295 MB),
+`results/core_v3/` (~200 MB), `results/platform_sensitivity_v1/` (365 MB),
+`results/corrected_v2/` (123 MB). Everything needed to evaluate the work is
+committed — the analysis tables under `analysis/paper_v1/data/`, the figures
+under `figures/paper_v1/`, and Tables S1–S10 under `analysis/paper_v1/tables/`.
 
-- modified: `simulation/adapters/{base,static,uav,ugv}.py`,
-  `scripts/{record_sensitivity_run,sensitivity/design}.py`,
-  `scripts/figures/sensitivity/common.py`,
-  `tests/unit/test_adapter_realized_columns.py`
-- untracked: `analysis/core_v3/`, `configs/experiments/core_*.yaml`,
-  `scripts/{analyze_core_v3,gen_core_v3_manifests,make_core_v3_figures,make_core_v3_results_doc}.py`,
-  `scripts/figures/core_v3/`, `scripts/run_core_v3.sh`,
-  `tests/unit/test_route_policy_strata.py`
-
-The adapter changes are what supply habitat strata to the route policy and the
-realized array columns — i.e. the same work the stratified defect lives in.
-
-`results/` is gitignored. Locally: `results/core_v3/` (~200 MB),
-`results/platform_sensitivity_v1/` (365 MB), `results/corrected_v2/` (123 MB),
-`results/priority1/` (57 MB), `results/program/` (4.8 MB). Everything needed to
-evaluate the work is committed — the analysis tables under
-`analysis/core_v3/data/` and `analysis/platform_sensitivity_v1/data/`.
+**The 295 MB of batch output is the only copy** and is not backed up. It is
+reproducible from the committed manifests and seeds, but reproducing it costs
+~55 h.
 
 To put the branch on `main`:
 
@@ -84,7 +71,54 @@ git checkout main && git merge --ff-only corrective-model-v2
 
 ---
 
-## 2. The core_v3 programme (current)
+## 1a. The paper_v1 programme
+
+| batch group | cells | result |
+|---|---|---|
+| B core comparison | 324 | bit-identical to `core_v3`; all six provisional preference counts reproduce exactly |
+| C microphone ladder (+2 references) | 224 | realized-array quality control now **passes**, which `core_v3` could not run at all |
+| D UGV opportunity (+reference) | 348 | **324/324 cells**, all three route policies complete (was 234 with 90 failures) |
+| A attrition (6 batches + 4 refinement) | 204 | 22 Static–UGV crossovers, every bracket ≤ 0.025 after two automated rounds |
+| E feasibility stress | 48 | 524 of 2,400 replications infeasible — enough variation to answer the question |
+| F seed stability | 324 | platform ordering agrees in **94.2%** of contrasts at a second seed |
+
+Deliverables: 21 analysis tables, 14 figures (PDF/SVG/PNG + plotted-value CSV),
+Tables S1–S10 (CSV + LaTeX), `results_summary.md`,
+`manuscript_implications.md`, `manuscript_insertions.tex`.
+
+Reproduce end to end:
+
+```bash
+python scripts/gen_paper_v1_manifests.py
+python scripts/validate_paper_v1_manifests.py     # gate: 71/71
+bash   scripts/run_paper_v1.sh                    # ~55 h at -j 18
+python scripts/check_paper_v1_reproduction.py     # gate vs core_v3
+python scripts/paper/refine.py --round 1          # adaptive attrition refinement
+python scripts/analyze_paper_v1.py                # tables + quality control
+python scripts/make_paper_v1_tables.py
+python scripts/make_paper_v1_figures.py
+python scripts/make_paper_v1_results_doc.py
+```
+
+---
+
+## 1b. Open items
+
+1. **Human review of `manuscript_implications.md`.** It recommends revising an
+   abstract claim; that is an authors' decision, not a computational one.
+2. **The occupancy metrics remain worse than a base-rate predictor** and are
+   excluded from every reported result. Unchanged in priority across four
+   handoffs and still the largest standing qualification on the model.
+3. **Static stations receive no deployment disturbance**, an asymmetry in a
+   mobile-versus-static comparison.
+4. **Rate constants are uncalibrated** and landscapes synthetic.
+5. `--prune-cells` and `--resume` do not compose for re-aggregation.
+6. Hybrid platform coordination is not built; real imported landscapes are not
+   exercised; continuous Sobol indices are not computed.
+
+---
+
+## 2. The core_v3 programme (superseded by paper_v1)
 
 **Goal.** Three follow-on questions the sensitivity programme left open:
 

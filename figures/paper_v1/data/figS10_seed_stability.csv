@@ -1,0 +1,13 @@
+metric,factor_duration,mean,size
+false_absence_rate,d1,0.9012345679012346,162
+false_absence_rate,d30,0.9567901234567902,162
+false_absence_rate,d7,0.9320987654320988,162
+rare_species_detection_probability,d1,0.9197530864197531,162
+rare_species_detection_probability,d30,0.8333333333333334,162
+rare_species_detection_probability,d7,0.9135802469135802,162
+source_recall,d1,0.9938271604938271,162
+source_recall,d30,0.9938271604938271,162
+source_recall,d7,0.9753086419753086,162
+support_richness_recall,d1,0.9691358024691358,162
+support_richness_recall,d30,0.9629629629629629,162
+support_richness_recall,d7,0.9567901234567902,162

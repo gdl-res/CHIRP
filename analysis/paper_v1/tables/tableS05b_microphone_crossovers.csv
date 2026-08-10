@@ -1,0 +1,257 @@
+Scenario context,Vegetation attenuation,Survey window,factor_static_mic_quality,Platform B,Metric,equivalent_from_microphones,static_preferred_from_microphones,reached_within_ladder,max_microphones_tested,difference_at_1,difference_at_max
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0071142729746168,-0.0010078230045226
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0049591949121968,0.0021682763113175
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.005727766399431,-0.0023943295797084
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,0.0061049313276267,0.0132324025511412
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0074509733113171,-0.0010078230045226
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0052958952488972,0.0021682763113175
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0060644667361313,-0.0023943295797084
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,0.0057682309909264,0.0132324025511412
+"Balanced, common calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0047467600411578,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0047388826139255,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0047467600411578,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,-0.004061627388403,0.0006772552255225
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0058581486525464,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0054714833465263,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0058581486525464,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,-0.0047942281210037,0.0006772552255225
+"Balanced, common calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0060164709505814,-0.0011728395061728
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0042493882860709,0.0014542633292633
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0046299643753956,-0.0025593460813586
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,0.0018454236351597,0.0075490752504939
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0064086278133265,-0.0011728395061728
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0042493882860709,0.0014542633292633
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0050221212381407,-0.0025593460813586
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,0.0018454236351597,0.0075490752504939
+"Balanced, common calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0043921501120798,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0043842726848475,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0043921501120798,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,-0.0040370504626253,0.0003472222222222
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,1.0,,True,4,0.0047467600411578,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,1.0,,True,4,-0.0047388826139255,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,1.0,,True,4,0.0047467600411578,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,1.0,,True,4,-0.0043916603917033,0.0003472222222222
+"Balanced, common calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1888675887972278,0.0668835129059791
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,,1.0,False,4,0.1070730609200529,0.1904279571849043
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,2.0,False,4,-0.0679012345679012,0.0895061728395061
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,,4.0,False,4,0.1203349099204539,-0.0016491659707947
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,0.0123456790123456,0.0123456790123456
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,,1.0,False,4,0.1833933558741688,0.2667482521390202
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,1.6447748512965278e-17,0.1574074074074073
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1896325398443038,0.0705492022978919
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,,1.0,False,4,0.1059380418828747,0.1892784336340804
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.0709876543209876,0.0879629629629629
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,,4.0,False,4,0.1210998609675299,0.0020165234211181
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,0.0123456790123456,0.0123456790123456
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,,1.0,False,4,0.1822583368369905,0.2655987285881964
+"Cryptic, common calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.0030864197530864,0.1558641975308641
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.2630946359605939,0.1408768797764965
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,,1.0,False,4,0.0292962064028616,0.1122276895738405
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1450617283950617,0.0524691358024691
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1844322789008139,0.0622145227167165
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,,1.0,False,4,0.0882945928103686,0.1712260759813475
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.0925925925925925,0.1049382716049382
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.2635155113814694,0.1440142483938625
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,,1.0,False,4,0.028161464298708,0.1109645501829218
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1481481481481481,0.0509259259259259
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1848531543216894,0.0653518913340825
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,,1.0,False,4,0.0871598507062151,0.1699629365904288
+"Cryptic, common calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.0956790123456789,0.103395061728395
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1954940603128797,0.0658280110399073
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,1.0,2.0,True,4,-0.0130442656934253,0.0778098019953489
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,2.0,False,4,-0.0802469135802468,0.0848765432098765
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,,4.0,False,4,0.1217155875502713,-0.007950461722701
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,,2.0,False,4,0.0191305318198256,0.1099845995085999
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.0030864197530864,0.162037037037037
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.19586076364988,0.0695668797291568
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,1.0,2.0,True,4,-0.0136274168975621,0.0762472778452708
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.0802469135802468,0.0802469135802469
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,,4.0,False,4,0.1220822908872717,-0.0042115930334514
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,,2.0,False,4,0.0185473806156888,0.1084220753585218
+"Cryptic, common calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.0030864197530864,0.1574074074074073
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.2699199520976845,0.1410976529746217
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,2.0,4.0,True,4,-0.0462918407482917,0.043274312227166
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1543209876543209,0.044753086419753
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1989519976623738,0.070129698539311
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,2.0,2.0,True,4,-0.0176379195296601,0.0719282334457976
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.1018518518518518,0.0972222222222222
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.2702940635829072,0.1435903612436872
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,2.0,4.0,True,4,-0.0471810263016585,0.041684670529542
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1543209876543209,0.0416666666666666
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1993261091475964,0.0726224068083765
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,1.0,,True,4,0.0,0.0
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,2.0,2.0,True,4,-0.0185271050830269,0.0703385917481736
+"Cryptic, common calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,-0.1018518518518518,0.0941358024691358
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.0658664472757899,0.0334151522793406
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.037037037037037,0.0123456790123456
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,,1.0,False,4,0.020212508928516,0.1599210156249247
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,2.0,False,4,-0.0185185185185185,0.095679012345679
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.0327591228167313,0.000307827820282
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,1.0,False,4,0.0246913580246913,0.074074074074074
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,,1.0,False,4,0.0804801880943317,0.2201886947907405
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,,1.0,False,4,0.0216049382716049,0.1358024691358025
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.0658664472757899,0.0339809794713788
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.037037037037037,0.0123456790123456
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,,2.0,False,4,0.0178964383949742,0.1585123072819606
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,2.0,False,4,-0.0185185185185185,0.0941358024691358
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.0327591228167313,0.0008736550123202
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,1.0,False,4,0.0246913580246913,0.074074074074074
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,,1.0,False,4,0.0781641175607899,0.2187799864477764
+"Cryptic, rare calls, large area, low access",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,,1.0,False,4,0.0216049382716049,0.1342592592592592
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1483234389555384,0.1153769141839072
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,4.0,,True,4,-0.1111111111111111,0.0
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,,4.0,False,4,-0.1395700838180996,0.0009955027455496
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1358024691358025,0.007716049382716
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.0890485420962952,0.056102017324664
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,4.0,False,4,-0.0864197530864197,0.0246913580246913
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,,2.0,False,4,-0.0634089732018046,0.0771566133618446
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,,4.0,False,4,-0.074074074074074,0.0694444444444444
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1483234389555384,0.1165831394608978
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,4.0,,True,4,-0.1111111111111111,0.0
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,,4.0,False,4,-0.1418540836986332,-0.0003417058060802
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1358024691358025,0.0030864197530864
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.0890485420962952,0.0573082426016546
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,4.0,False,4,-0.0864197530864197,0.0246913580246913
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,,2.0,False,4,-0.0656929730823382,0.0758194048102147
+"Cryptic, rare calls, large area, low access",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,,4.0,False,4,-0.074074074074074,0.0648148148148148
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.0759354528774054,0.0402520825453204
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,2.0,,True,4,-0.0493827160493827,0.0
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.1241423895963089,-0.0066951529136823
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,2.0,False,4,-0.0216049382716049,0.0972222222222222
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.038579615397904,0.0028962450658191
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,2.0,False,4,-0.0123456790123456,0.037037037037037
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,,2.0,False,4,-0.0408405363866092,0.0766067002960174
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,0.0154320987654321,0.1342592592592593
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.0767374018301034,0.0417753910649932
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,2.0,,True,4,-0.0493827160493827,0.0
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,4.0,,True,4,-0.1264075656572731,-0.0079424716837825
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,2.0,False,4,-0.0246913580246913,0.0941358024691358
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.0393815643506021,0.0044195535854919
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,2.0,False,4,-0.0123456790123456,0.037037037037037
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,,2.0,False,4,-0.0431057124475733,0.0753593815259171
+"Cryptic, rare calls, large area, low access",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,,2.0,False,4,0.0123456790123456,0.1311728395061728
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1508923186665567,0.1145703847058221
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,2.0,,True,4,-0.1111111111111111,0.0
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.2598241769312792,-0.1416628627577686
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1419753086419753,0.0138888888888889
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.0971006217349578,0.0607786877742233
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,2.0,,True,4,-0.1111111111111111,0.0
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.211641730403623,-0.0934804162301125
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,,4.0,False,4,-0.0864197530864197,0.0694444444444444
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1513084651501188,0.1157124794896646
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,2.0,,True,4,-0.1111111111111111,0.0
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.2618475593791375,-0.1427234617262789
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,4.0,False,4,-0.1419753086419753,0.0092592592592592
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.09751676821852,0.0619207825580658
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,2.0,,True,4,-0.1111111111111111,0.0
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.2136651128514813,-0.0945410151986227
+"Cryptic, rare calls, large area, low access",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,,4.0,False,4,-0.0864197530864197,0.0648148148148148
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,1.0,False,4,-0.0307623333268059,-0.135254462770316
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.0777777777777777,-0.0666666666666666
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.1945800182822815,-0.1374375327865233
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0295454545454545,-0.0088383838383838
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,,1.0,False,4,-0.0625095710295397,-0.1670017004730498
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.0222222222222222,-0.0111111111111111
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.1369549238861686,-0.0798124383904105
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0121212121212121,0.0085858585858585
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,1.0,False,4,-0.0289869769476951,-0.1347196352148288
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.0777777777777777,-0.0666666666666666
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.1952652386069705,-0.1376247987041263
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0295454545454545,-0.0088383838383838
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,,1.0,False,4,-0.0607342146504289,-0.1664668729175626
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.0222222222222222,-0.0111111111111111
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.1376401442108576,-0.0799997043080135
+"Balanced, rare calls, small area, accessible",0.02 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0121212121212121,0.0085858585858585
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1541496572406869,0.0526436476748738
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.3452665419393688,-0.2921836681026051
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1525984306894603,0.0510924211236472
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.3319020110241955,-0.2788191371874318
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1560039037285541,0.0526436476748738
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.345968374090669,-0.2921836681026051
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1544526771773276,0.0510924211236472
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.3326038431754958,-0.2788191371874318
+"Balanced, rare calls, small area, accessible",0.02 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,1.0,False,4,-0.0293152731251769,-0.1275710065846837
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.0888888888888888,-0.0777777777777777
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.2205755479161766,-0.1658822288597896
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0265656565656565,-0.0177272727272727
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),False-absence rate,,1.0,False,4,-0.0591426637607717,-0.1573983972202784
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.0666666666666666,-0.0555555555555555
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.1650810296918455,-0.1103877106354585
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,14 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0182323232323232,-0.0093939393939393
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,1.0,False,4,-0.0274866980596615,-0.1264689695401263
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.0888888888888888,-0.0777777777777777
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.221718902657003,-0.1660694947773926
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0295959595959596,-0.0177272727272727
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),False-absence rate,,1.0,False,4,-0.0573140886952563,-0.156296360175721
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.0666666666666666,-0.0555555555555555
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.1662243844326719,-0.1105749765530615
+"Balanced, rare calls, small area, accessible",0 dB/m,1 day,20 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0212626262626262,-0.0093939393939393
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1362841199913992,0.0424856571127899
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.3441376158146262,-0.2929769639446266
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.1339392426465218,0.0401407797679126
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.3326366564093982,-0.2814760045393987
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,14 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),False-absence rate,,,False,4,0.1387951931381444,0.043795600539625
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Source recall,,,False,4,-0.3452375566780207,-0.2936870905216449
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (optimistic gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),False-absence rate,,,False,4,0.136450315793267,0.0414507231947477
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Rare-species detection probability,,,False,4,-0.1,-0.1
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Source recall,,,False,4,-0.3337365972727928,-0.282186131116417
+"Balanced, rare calls, small area, accessible",0 dB/m,7 days,20 dB self-noise,UGV array (physical gain),Species richness recall,,,False,4,-0.0402020202020202,-0.0288383838383838

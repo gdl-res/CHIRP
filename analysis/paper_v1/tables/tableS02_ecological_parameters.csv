@@ -1,0 +1,8 @@
+parameter,levels,note
+Vegetation attenuation,"0, 0.02, 0.05 dB/m",Modelling convention; no coefficient here carries a citation
+Survey window,"1, 7, 30 days",
+Community vertical structure,"ground-, balanced-, canopy-dominated",Differ only in per-stratum occupancy
+Call temporal regime,"common, rare",
+Replications per cell,30 (50 for the stress arm),Paired within scenario on a shared latent truth
+Bootstrap,2000 resamples of truth blocks,"Percentile interval; resamples matched blocks, never platform rows"
+Practical-equivalence tolerance,0.02 (swept 0 to 0.05),"An effect-size tolerance, not a test of statistical equivalence"

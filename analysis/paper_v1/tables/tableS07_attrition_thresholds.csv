@@ -1,0 +1,49 @@
+Survey window,Scenario context,Metric,sign_change_low,sign_change_high,enters_equivalence_at,p_ugv_better_exceeds_50_at,p_ugv_better_exceeds_80_at,n_levels
+1 day,"Accessible landscape, equal total cost",False-absence rate,,,,,,13
+1 day,"Accessible landscape, equal total cost",Rare-species detection probability,,,,,,13
+1 day,"Accessible landscape, equal total cost",Source recall,,,,,,13
+1 day,"Accessible landscape, equal total cost",Species richness recall,,,,,,13
+1 day,"Accessible landscape, equal human labour",False-absence rate,,,,,,13
+1 day,"Accessible landscape, equal human labour",Rare-species detection probability,,,,,,13
+1 day,"Accessible landscape, equal human labour",Source recall,,,,,,13
+1 day,"Accessible landscape, equal human labour",Species richness recall,,,,,,13
+1 day,"Difficult landscape, equal total cost",False-absence rate,,,,,,13
+1 day,"Difficult landscape, equal total cost",Rare-species detection probability,,,,,,13
+1 day,"Difficult landscape, equal total cost",Source recall,,,,,,13
+1 day,"Difficult landscape, equal total cost",Species richness recall,,,,,,13
+1 day,"Difficult landscape, equal human labour",False-absence rate,0.125,0.15,,,,13
+1 day,"Difficult landscape, equal human labour",Rare-species detection probability,,,,,,13
+1 day,"Difficult landscape, equal human labour",Source recall,,,0.2,,,13
+1 day,"Difficult landscape, equal human labour",Species richness recall,,,,,,13
+30 days,"Accessible landscape, equal total cost",False-absence rate,0.01,0.025,0.01,,,9
+30 days,"Accessible landscape, equal total cost",Rare-species detection probability,0.0,0.01,,,,9
+30 days,"Accessible landscape, equal total cost",Source recall,0.01,0.025,0.0,,,9
+30 days,"Accessible landscape, equal total cost",Species richness recall,0.0,0.01,,,,9
+30 days,"Accessible landscape, equal human labour",False-absence rate,,,,,,9
+30 days,"Accessible landscape, equal human labour",Rare-species detection probability,,,,,,9
+30 days,"Accessible landscape, equal human labour",Source recall,,,,,,9
+30 days,"Accessible landscape, equal human labour",Species richness recall,,,,,,9
+30 days,"Difficult landscape, equal total cost",False-absence rate,,,,,,9
+30 days,"Difficult landscape, equal total cost",Rare-species detection probability,,,,,,9
+30 days,"Difficult landscape, equal total cost",Source recall,,,,,,9
+30 days,"Difficult landscape, equal total cost",Species richness recall,,,,,,9
+30 days,"Difficult landscape, equal human labour",False-absence rate,,,,,,9
+30 days,"Difficult landscape, equal human labour",Rare-species detection probability,,,,,,9
+30 days,"Difficult landscape, equal human labour",Source recall,,,,,,9
+30 days,"Difficult landscape, equal human labour",Species richness recall,,,,,,9
+7 days,"Accessible landscape, equal total cost",False-absence rate,0.1,0.125,0.05,,,20
+7 days,"Accessible landscape, equal total cost",Rare-species detection probability,0.3,0.325,,,,20
+7 days,"Accessible landscape, equal total cost",Source recall,0.25,0.275,0.175,,,20
+7 days,"Accessible landscape, equal total cost",Species richness recall,0.075,0.1,,,,20
+7 days,"Accessible landscape, equal human labour",False-absence rate,0.01,0.025,,,,20
+7 days,"Accessible landscape, equal human labour",Rare-species detection probability,,,,,,20
+7 days,"Accessible landscape, equal human labour",Source recall,,,0.4,,,20
+7 days,"Accessible landscape, equal human labour",Species richness recall,,,,,,20
+7 days,"Difficult landscape, equal total cost",False-absence rate,0.175,0.2,0.175,,,20
+7 days,"Difficult landscape, equal total cost",Rare-species detection probability,0.075,0.1,0.05,,,20
+7 days,"Difficult landscape, equal total cost",Source recall,0.15,0.175,0.1,,,20
+7 days,"Difficult landscape, equal total cost",Species richness recall,0.4,0.425,0.225,,,20
+7 days,"Difficult landscape, equal human labour",False-absence rate,0.01,0.025,,,,20
+7 days,"Difficult landscape, equal human labour",Rare-species detection probability,0.175,0.2,0.15,,,20
+7 days,"Difficult landscape, equal human labour",Source recall,0.025,0.05,,,,20
+7 days,"Difficult landscape, equal human labour",Species richness recall,0.25,0.275,0.15,,,20

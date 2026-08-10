@@ -1,0 +1,9 @@
+parameter,levels,note
+Static stations,"16 stations, 1-4 microphones",Microphone count swept; self-noise 20 or 14 dB
+Static attrition,0 to 0.5 per day,9 screening levels plus adaptive refinement
+UAV,"hover recording, endurance-limited",
+UGV waypoints,"1x, 2x, 4x nominal",Scaled by survey area before use
+UGV mast height,"2, 5, 10 m",
+UGV route policy,"coverage, random, habitat-stratified",
+UGV array gain,"physical 10log10(N), or optimistic",Optimistic reproduces the repository's 9 dB at four microphones
+Budget constraints,"equal calendar time, equal total cost, equal human labour",

@@ -1,0 +1,157 @@
+source,Scenario context,Survey window,Platform,n_replications,n_completed,n_infeasible,n_failed,p_feasible,infeasible_reasons
+core,"Balanced, common calls, small area, accessible",1 day,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",1 day,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",1 day,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",1 day,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",30 days,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",30 days,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",30 days,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",30 days,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",7 days,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",7 days,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",7 days,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, accessible",7 days,UGV array,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",1 day,Static,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",1 day,UAV,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",1 day,UGV,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",1 day,UGV array,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",30 days,Static,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",30 days,UAV,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",30 days,UGV,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",30 days,UGV array,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",7 days,Static,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",7 days,UAV,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",7 days,UGV,90,90,0,0,1.0,
+core,"Accessible landscape, equal total cost",7 days,UGV array,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",1 day,Static,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",1 day,UAV,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",1 day,UGV,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, common calls, large area, low access",1 day,UGV array,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, common calls, large area, low access",30 days,Static,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",30 days,UAV,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",30 days,UGV,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, common calls, large area, low access",30 days,UGV array,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, common calls, large area, low access",7 days,Static,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",7 days,UAV,90,90,0,0,1.0,
+core,"Cryptic, common calls, large area, low access",7 days,UGV,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, common calls, large area, low access",7 days,UGV array,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, rare calls, large area, low access",1 day,Static,90,90,0,0,1.0,
+core,"Cryptic, rare calls, large area, low access",1 day,UAV,90,90,0,0,1.0,
+core,"Cryptic, rare calls, large area, low access",1 day,UGV,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, rare calls, large area, low access",1 day,UGV array,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, rare calls, large area, low access",30 days,Static,90,90,0,0,1.0,
+core,"Cryptic, rare calls, large area, low access",30 days,UAV,90,90,0,0,1.0,
+core,"Cryptic, rare calls, large area, low access",30 days,UGV,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, rare calls, large area, low access",30 days,UGV array,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, rare calls, large area, low access",7 days,Static,90,90,0,0,1.0,
+core,"Cryptic, rare calls, large area, low access",7 days,UAV,90,90,0,0,1.0,
+core,"Cryptic, rare calls, large area, low access",7 days,UGV,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Cryptic, rare calls, large area, low access",7 days,UGV array,90,81,9,0,0.9,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph; no candidate site is reachable on the traversability graph"
+core,"Difficult landscape, equal total cost",1 day,Static,90,90,0,0,1.0,
+core,"Difficult landscape, equal total cost",1 day,UAV,90,90,0,0,1.0,
+core,"Difficult landscape, equal total cost",1 day,UGV,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal total cost",1 day,UGV array,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal total cost",30 days,Static,90,90,0,0,1.0,
+core,"Difficult landscape, equal total cost",30 days,UAV,90,90,0,0,1.0,
+core,"Difficult landscape, equal total cost",30 days,UGV,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal total cost",30 days,UGV array,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal total cost",7 days,Static,90,90,0,0,1.0,
+core,"Difficult landscape, equal total cost",7 days,UAV,90,90,0,0,1.0,
+core,"Difficult landscape, equal total cost",7 days,UGV,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal total cost",7 days,UGV array,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal human labour",1 day,Static,90,90,0,0,1.0,
+core,"Difficult landscape, equal human labour",1 day,UAV,90,90,0,0,1.0,
+core,"Difficult landscape, equal human labour",1 day,UGV,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal human labour",1 day,UGV array,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal human labour",30 days,Static,90,90,0,0,1.0,
+core,"Difficult landscape, equal human labour",30 days,UAV,90,90,0,0,1.0,
+core,"Difficult landscape, equal human labour",30 days,UGV,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal human labour",30 days,UGV array,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal human labour",7 days,Static,90,90,0,0,1.0,
+core,"Difficult landscape, equal human labour",7 days,UAV,90,90,0,0,1.0,
+core,"Difficult landscape, equal human labour",7 days,UGV,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Difficult landscape, equal human labour",7 days,UGV array,90,87,3,0,0.9666666666666668,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+core,"Balanced, common calls, large area, accessible",1 day,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",1 day,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",1 day,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",1 day,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",30 days,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",30 days,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",30 days,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",30 days,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",7 days,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",7 days,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",7 days,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, large area, accessible",7 days,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",1 day,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",1 day,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",1 day,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",1 day,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",30 days,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",30 days,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",30 days,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",30 days,UGV array,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",7 days,Static,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",7 days,UAV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",7 days,UGV,90,90,0,0,1.0,
+core,"Balanced, common calls, small area, low access",7 days,UGV array,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",1 day,Static,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",1 day,UAV,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",1 day,UGV,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",1 day,UGV array,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",30 days,Static,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",30 days,UAV,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",30 days,UGV,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",30 days,UGV array,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",7 days,Static,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",7 days,UAV,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",7 days,UGV,90,90,0,0,1.0,
+core,"Balanced, rare calls, small area, accessible",7 days,UGV array,90,90,0,0,1.0,
+stress,"Extreme traversability, calibrated resources",1 day,Static,50,50,0,0,1.0,
+stress,"Extreme traversability, calibrated resources",1 day,UAV,50,50,0,0,1.0,
+stress,"Extreme traversability, calibrated resources",1 day,UGV,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, calibrated resources",1 day,UGV array,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, calibrated resources",7 days,Static,50,50,0,0,1.0,
+stress,"Extreme traversability, calibrated resources",7 days,UAV,50,50,0,0,1.0,
+stress,"Extreme traversability, calibrated resources",7 days,UGV,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, calibrated resources",7 days,UGV array,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, tight resources",1 day,Static,50,50,0,0,1.0,
+stress,"Extreme traversability, tight resources",1 day,UAV,50,50,0,0,1.0,
+stress,"Extreme traversability, tight resources",1 day,UGV,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, tight resources",1 day,UGV array,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, tight resources",7 days,Static,50,50,0,0,1.0,
+stress,"Extreme traversability, tight resources",7 days,UAV,50,50,0,0,1.0,
+stress,"Extreme traversability, tight resources",7 days,UGV,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, tight resources",7 days,UGV array,50,10,40,0,0.2,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Accessible terrain, tight resources",1 day,Static,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",1 day,UAV,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",1 day,UGV,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",1 day,UGV array,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",7 days,Static,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",7 days,UAV,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",7 days,UGV,50,50,0,0,1.0,
+stress,"Accessible terrain, tight resources",7 days,UGV array,50,50,0,0,1.0,
+stress,"Low traversability, calibrated resources",1 day,Static,50,50,0,0,1.0,
+stress,"Low traversability, calibrated resources",1 day,UAV,50,50,0,0,1.0,
+stress,"Low traversability, calibrated resources",1 day,UGV,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, calibrated resources",1 day,UGV array,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, calibrated resources",7 days,Static,50,50,0,0,1.0,
+stress,"Low traversability, calibrated resources",7 days,UAV,50,50,0,0,1.0,
+stress,"Low traversability, calibrated resources",7 days,UGV,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, calibrated resources",7 days,UGV array,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, tight resources",1 day,Static,50,50,0,0,1.0,
+stress,"Low traversability, tight resources",1 day,UAV,50,50,0,0,1.0,
+stress,"Low traversability, tight resources",1 day,UGV,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, tight resources",1 day,UGV array,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, tight resources",7 days,Static,50,50,0,0,1.0,
+stress,"Low traversability, tight resources",7 days,UAV,50,50,0,0,1.0,
+stress,"Low traversability, tight resources",7 days,UGV,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Low traversability, tight resources",7 days,UGV array,50,49,1,0,0.98,"UGV base could not be placed: UGV base at (1000.0, 1000.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, short distances",1 day,Static,50,50,0,0,1.0,
+stress,"Extreme traversability, short distances",1 day,UAV,50,50,0,0,1.0,
+stress,"Extreme traversability, short distances",1 day,UGV,50,1,49,0,0.02,"UGV base could not be placed: UGV base at (200.0, 200.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, short distances",1 day,UGV array,50,1,49,0,0.02,"UGV base could not be placed: UGV base at (200.0, 200.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, short distances",7 days,Static,50,50,0,0,1.0,
+stress,"Extreme traversability, short distances",7 days,UAV,50,50,0,0,1.0,
+stress,"Extreme traversability, short distances",7 days,UGV,50,1,49,0,0.02,"UGV base could not be placed: UGV base at (200.0, 200.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"
+stress,"Extreme traversability, short distances",7 days,UGV array,50,1,49,0,0.02,"UGV base could not be placed: UGV base at (200.0, 200.0) has no passable graph node within the snap radius; the base must be placeable on the traversability graph"

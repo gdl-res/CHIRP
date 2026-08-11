@@ -11,7 +11,7 @@ document deliberately contains no manuscript prose.
 **Status: complete.** 20 batches, 2,040 scenario cells and
 62,160 replications (61,328 completed, 832 operationally
 infeasible), with **zero failed cells**. 52 of 52 checks passed. Repository commit
-`aa07578`.
+`9222f89`.
 
 ---
 
@@ -30,6 +30,13 @@ infeasible), with **zero failed cells**. 52 of 52 checks passed. Repository comm
    entirely on a small landscape.
 5. **Attrition reverses the Static-UGV ordering only over long surveys.** No
    crossover exists at one day at any attrition level tested.
+6. **The UAV's deficit is acoustic, not behavioural.** Platform self-noise costs
+   it far more than disturbance to the animals does. Only the second is an
+   effect on the ecology, so describing the UAV's disadvantage as wildlife
+   disturbance would be wrong in this model -- see §9a.
+7. **Platform ordering survives the propagation formulation.** Swapping midpoint
+   evaluation for path-integration at matched coefficients changes the preferred
+   platform in well under 1% of contrasts -- see §9b.
 
 ---
 
@@ -376,7 +383,10 @@ wins far more often on the uncensored metric (§3.2).
 
 **2. Does the UAV remain disadvantaged across duration, attenuation and
 metric?** Yes. It loses to the UGV in 80 of 81 cells on richness recall and 78
-of 81 on source recall, at every attenuation and every window.
+of 81 on source recall, at every attenuation and every window. Decomposing that
+disadvantage (§9a): it is predominantly **acoustic masking by the platform's own
+noise**, not behavioural disturbance to the animals. That distinction matters
+for how the result should be described and for what would remedy it.
 
 **3. Is the UGV-array advantage microphone number, quality, mobility or
 interaction?** Predominantly number. Per-microphone quality shifts the
@@ -413,7 +423,7 @@ policy, and the per-metric saturation diagnostics.
 ```bash
 python scripts/gen_paper_v1_manifests.py
 python scripts/validate_paper_v1_manifests.py     # gate: 71/71
-bash   scripts/run_paper_v1.sh                    # ~55 h at -j 18
+bash   scripts/run_paper_v1.sh                    # b c d a e f g h, ~60 h at -j 18
 python scripts/check_paper_v1_reproduction.py     # gate vs core_v3
 python scripts/paper/refine.py --round 1          # adaptive attrition refinement
 python scripts/analyze_paper_v1.py                # tables + quality control

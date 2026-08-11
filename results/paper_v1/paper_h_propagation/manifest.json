@@ -1,0 +1,277 @@
+{
+  "config": {
+    "base_config": "configs/experiments/core_v3_base.yaml",
+    "factors": {
+      "context": [
+        "veg_small_accessible",
+        "veg_small_difficult",
+        "veg_large_accessible",
+        "veg_large_difficult"
+      ],
+      "disturbance": [
+        "none"
+      ],
+      "duration": [
+        "d1",
+        "d7"
+      ],
+      "platform": [
+        "static",
+        "uav",
+        "ugv",
+        "ugv_array"
+      ],
+      "propagation": [
+        "veg0_shared",
+        "midpoint_veg0p005",
+        "midpoint_veg0p01",
+        "midpoint_veg0p02",
+        "midpoint_veg0p04",
+        "midpoint_veg0p08",
+        "path_integrated_veg0p005",
+        "path_integrated_veg0p01",
+        "path_integrated_veg0p02",
+        "path_integrated_veg0p04",
+        "path_integrated_veg0p08"
+      ]
+    },
+    "levels": {
+      "context": {
+        "veg_large_accessible": {
+          "community": {
+            "species_config": "configs/species/balanced.yaml",
+            "temporal_regime": "rare"
+          },
+          "environment": {
+            "height_m": 2000,
+            "traversability_params": {
+              "intercept": 3.0,
+              "obstacle_density": 0.05,
+              "passable_threshold": 0.4
+            },
+            "width_m": 2000
+          },
+          "experiment": {
+            "budget_type": "equal_calendar_time"
+          }
+        },
+        "veg_large_difficult": {
+          "community": {
+            "species_config": "configs/species/balanced.yaml",
+            "temporal_regime": "rare"
+          },
+          "environment": {
+            "height_m": 2000,
+            "traversability_params": {
+              "intercept": 1.8,
+              "obstacle_density": 0.12,
+              "passable_threshold": 0.55
+            },
+            "width_m": 2000
+          },
+          "experiment": {
+            "budget_type": "equal_calendar_time"
+          }
+        },
+        "veg_small_accessible": {
+          "community": {
+            "species_config": "configs/species/balanced.yaml",
+            "temporal_regime": "rare"
+          },
+          "environment": {
+            "height_m": 400,
+            "traversability_params": {
+              "intercept": 3.0,
+              "obstacle_density": 0.05,
+              "passable_threshold": 0.4
+            },
+            "width_m": 400
+          },
+          "experiment": {
+            "budget_type": "equal_calendar_time"
+          }
+        },
+        "veg_small_difficult": {
+          "community": {
+            "species_config": "configs/species/balanced.yaml",
+            "temporal_regime": "rare"
+          },
+          "environment": {
+            "height_m": 400,
+            "traversability_params": {
+              "intercept": 1.8,
+              "obstacle_density": 0.12,
+              "passable_threshold": 0.55
+            },
+            "width_m": 400
+          },
+          "experiment": {
+            "budget_type": "equal_calendar_time"
+          }
+        }
+      },
+      "disturbance": {
+        "none": {
+          "disturbance": {
+            "behavioral_suppression": true,
+            "enabled": true,
+            "masking": true,
+            "model": "legacy_impulse",
+            "suppression_amplitude": 0.0
+          }
+        }
+      },
+      "duration": {
+        "d1": {
+          "simulation": {
+            "duration_s": 86400
+          }
+        },
+        "d7": {
+          "simulation": {
+            "duration_s": 604800
+          }
+        }
+      },
+      "platform": {
+        "static": {
+          "platforms": {
+            "static": {
+              "config": "configs/platforms/static_default.yaml",
+              "enabled": true
+            },
+            "uav": {
+              "enabled": false
+            },
+            "ugv": {
+              "enabled": false
+            }
+          }
+        },
+        "uav": {
+          "platforms": {
+            "static": {
+              "enabled": false
+            },
+            "uav": {
+              "config": "configs/platforms/uav_default.yaml",
+              "enabled": true
+            },
+            "ugv": {
+              "enabled": false
+            }
+          }
+        },
+        "ugv": {
+          "platforms": {
+            "static": {
+              "enabled": false
+            },
+            "uav": {
+              "enabled": false
+            },
+            "ugv": {
+              "config": "configs/platforms/ugv_default.yaml",
+              "enabled": true
+            }
+          }
+        },
+        "ugv_array": {
+          "platforms": {
+            "static": {
+              "enabled": false
+            },
+            "uav": {
+              "enabled": false
+            },
+            "ugv": {
+              "config": "configs/platforms/ugv_array.yaml",
+              "enabled": true
+            }
+          }
+        }
+      },
+      "propagation": {
+        "midpoint_veg0p005": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.005,
+            "vegetation_path_model": "midpoint_canopy_attenuation"
+          }
+        },
+        "midpoint_veg0p01": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.01,
+            "vegetation_path_model": "midpoint_canopy_attenuation"
+          }
+        },
+        "midpoint_veg0p02": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.02,
+            "vegetation_path_model": "midpoint_canopy_attenuation"
+          }
+        },
+        "midpoint_veg0p04": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.04,
+            "vegetation_path_model": "midpoint_canopy_attenuation"
+          }
+        },
+        "midpoint_veg0p08": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.08,
+            "vegetation_path_model": "midpoint_canopy_attenuation"
+          }
+        },
+        "path_integrated_veg0p005": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.005,
+            "vegetation_path_model": "path_integrated_vegetation"
+          }
+        },
+        "path_integrated_veg0p01": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.01,
+            "vegetation_path_model": "path_integrated_vegetation"
+          }
+        },
+        "path_integrated_veg0p02": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.02,
+            "vegetation_path_model": "path_integrated_vegetation"
+          }
+        },
+        "path_integrated_veg0p04": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.04,
+            "vegetation_path_model": "path_integrated_vegetation"
+          }
+        },
+        "path_integrated_veg0p08": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.08,
+            "vegetation_path_model": "path_integrated_vegetation"
+          }
+        },
+        "veg0_shared": {
+          "acoustics": {
+            "veg_attenuation_db_per_m": 0.0,
+            "vegetation_path_model": "midpoint_canopy_attenuation"
+          }
+        }
+      }
+    },
+    "master_seed": 20260903,
+    "name": "paper_h_propagation",
+    "output_dir": "results/paper_v1/paper_h_propagation",
+    "replications": 30
+  },
+  "created_utc": "2026-08-11T01:46:37.585259+00:00",
+  "master_seed": 20260903,
+  "n_completed": 352,
+  "n_failed": 0,
+  "n_scenarios": 352,
+  "name": "paper_h_propagation",
+  "run_id": "934b0f36e0ff",
+  "simulator_version": "0.1.0",
+  "status": "completed"
+}

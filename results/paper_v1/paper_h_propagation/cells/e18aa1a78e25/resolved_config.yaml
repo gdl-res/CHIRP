@@ -1,0 +1,142 @@
+acoustics:
+  air_absorption_db_per_m: 0.0
+  ambient_noise: null
+  ambient_noise_model: diel_habitat
+  classifier: null
+  detection_beta0: -5.0
+  detection_beta1: 0.5
+  detection_prune_n_sigma: 6.0
+  detection_prune_p_epsilon: 0.0
+  max_detection_range_m: null
+  path_max_samples: 64
+  path_sample_spacing_m: 25.0
+  propagation_model: band_attenuation
+  spreading_exponent_db: 20.0
+  stochastic_sd_db: 2.0
+  veg_attenuation_db_per_m: 0.005
+  vegetation_path_model: midpoint_canopy_attenuation
+community:
+  composition: balanced
+  movement_speed_m_per_day: 0.0
+  species_config: configs/species/balanced.yaml
+  temporal_regime: rare
+disturbance:
+  approach_radius_m: null
+  behavioral_suppression: true
+  default_mode_exposure_weight: 1.0
+  enabled: true
+  habituation_rate: 0.0
+  masking: true
+  mode_exposure_weight:
+    hover: 1.0
+    landed: 0.3
+    recording: 0.2
+    settling: 0.5
+    static: 0.0
+    transit: 1.0
+  model: legacy_impulse
+  radius_m: 50.0
+  recovery_time_s: 300.0
+  suppression_amplitude: 0.0
+  vertical_scale_m: 20.0
+environment:
+  canopy:
+    mean_height_m: 25.0
+    std_height_m: 5.0
+  height_m: 400.0
+  map_type: synthetic
+  resolution_m: 20.0
+  traversability: medium
+  traversability_params:
+    edge_distance_weight: 1.0
+    edge_obstacle_weight: 1.0
+    edge_roughness_weight: 1.0
+    edge_slope_weight: 1.0
+    intercept: 3.0
+    obstacle_coef: 8.0
+    obstacle_density: 0.05
+    passable_threshold: 0.4
+    roughness_coef: 3.0
+    slope_coef: 5.0
+    vegetation_coef: 2.0
+  width_m: 400.0
+experiment:
+  area_ref_width_m: 400.0
+  budget_type: equal_calendar_time
+  output_dir: results/core_v3
+  priority: 1
+  resources:
+    access_fraction: 0.4
+    max_cost: 2200.0
+    max_labor_h: 19.0
+    max_recorded_audio_h: 15.0
+    static:
+      amortization_fraction: 1.0
+      attrition_cost_per_unit: 120.0
+      capital_cost: 120.0
+      data_handling_h_per_recorded_h: 0.01
+      deployment_h_per_unit: 0.25
+      maintenance_cost_per_active_h: 0.0
+      on_foot_access: true
+      operating_cost_per_active_h: 0.02
+      operator_cost_per_h: 35.0
+      retrieval_h_per_unit: 0.25
+      service_h_per_sortie: 0.0
+      setup_h: 1.0
+      supervision_fraction: 0.0
+      transport_cost: 150.0
+    uav:
+      amortization_fraction: 0.05
+      attrition_cost_per_unit: 0.0
+      capital_cost: 6000.0
+      data_handling_h_per_recorded_h: 0.01
+      deployment_h_per_unit: 0.15
+      maintenance_cost_per_active_h: 6.0
+      on_foot_access: false
+      operating_cost_per_active_h: 8.0
+      operator_cost_per_h: 35.0
+      retrieval_h_per_unit: 0.1
+      service_h_per_sortie: 0.25
+      setup_h: 1.0
+      supervision_fraction: 1.0
+      transport_cost: 150.0
+    ugv:
+      amortization_fraction: 0.05
+      attrition_cost_per_unit: 0.0
+      capital_cost: 25000.0
+      data_handling_h_per_recorded_h: 0.01
+      deployment_h_per_unit: 0.5
+      maintenance_cost_per_active_h: 5.0
+      on_foot_access: false
+      operating_cost_per_active_h: 4.0
+      operator_cost_per_h: 35.0
+      retrieval_h_per_unit: 0.5
+      service_h_per_sortie: 0.5
+      setup_h: 1.5
+      supervision_fraction: 0.15
+      transport_cost: 400.0
+    walk_speed_ms: 1.0
+  science_model_version: v2
+  sensor_regime: payload
+  static_attrition_rate_per_day: null
+  support:
+    layout: lattice
+    spacing_m: 100.0
+platforms:
+  static:
+    config: null
+    enabled: false
+    overrides: null
+  uav:
+    config: null
+    enabled: false
+    overrides: null
+  ugv:
+    config: configs/platforms/ugv_array.yaml
+    enabled: true
+    overrides: null
+simulation:
+  duration_s: 86400.0
+  master_seed: 20260903
+  replications: 30
+  timestep_s: 1.0

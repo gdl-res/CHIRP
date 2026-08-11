@@ -1,0 +1,9 @@
+click: 8.3.1
+forest_acoustics: 0.1.0
+numpy: 2.4.4
+pandas: 3.0.1
+platform: Linux-6.18.7-76061807-generic-x86_64-with-glibc2.39
+pyarrow: 22.0.0
+pydantic: 2.12.4
+python_version: 3.13.11
+pyyaml: 6.0.3

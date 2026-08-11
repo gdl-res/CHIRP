@@ -384,3 +384,75 @@ keep internal names so joins stay reliable.
    internally consistent; absolute values are not field-validated.
 6. **The `policy` column was wrong for every override-bearing run** before Stage 2. No
    published number changes because nothing groups on it, but it is recorded as an erratum.
+
+---
+
+## 12. Addendum — two arms added after the main programme
+
+Added to close the analysis brief's supplementary figures S4 and S7, which the
+original design did not cover: every manifest above holds disturbance at its
+baseline, and none varies the propagation formulation.
+
+### Disturbance mechanisms · `paper_g_disturbance`
+
+| Factor | Levels | n |
+|---|---|---|
+| platform | static, uav, ugv, ugv_array | 4 |
+| disturbance | `masking_only`, `behaviour_only`, `both_mechanisms` | 3 |
+| context | the nine core contexts | 9 |
+| duration | d1, d7 | 2 |
+
+**216 cells × 30 reps = 6,480 replications.** Master seed `20260903`.
+
+Three design constraints, each of which would have made a naive version wrong:
+
+- `disturbance.enabled: false` is a **master switch that also silences platform
+  self-noise**. In the corrected pilot that moved UAV detections ~8× while the
+  suppressed-call fraction moved 0.035, so almost all of it was rotor noise
+  being deleted rather than animals calling. The baseline is therefore
+  masking-on at zero suppression amplitude, **not** disturbance-off.
+- The behavioural arms use `trajectory_state`. The `legacy_impulse` kernel
+  inverts the approach direction — a wider approach radius gives the caller
+  more recovery and so *reduces* suppression — and pins the effective-recording
+  fraction to 1.0 regardless of amplitude.
+- The suppression amplitude (0.7, with radius 100 m, approach 200 m, recovery
+  600 s) is lifted verbatim from the corrected programme and is **exploratory,
+  not calibrated**. The ordering of the two mechanisms is far more robust than
+  their sizes.
+
+Static is retained as a **negative control**: an immobile platform has neither
+self-noise nor an approach, so movement there would be a defect, not a finding.
+
+### Propagation formulation · `paper_h_propagation`
+
+| Factor | Levels | n |
+|---|---|---|
+| platform | static, uav, ugv, ugv_array | 4 |
+| propagation | shared zero + {midpoint, path-integrated} × {0.005, 0.01, 0.02, 0.04, 0.08} | 11 |
+| context | four area × traversability contexts at fixed community | 4 |
+| duration | d1, d7 | 2 |
+
+**352 cells × 30 reps = 10,560 replications.** Master seed `20260903`.
+
+A **structural** swap, not a coefficient perturbation: both branches carry the
+same `veg_attenuation_db_per_m` and differ only in whether the canopy is
+evaluated at the source-receiver midpoint or integrated along the path. Zero
+attenuation appears **once**, because the two formulations are identical there
+by construction and running both would double a row that must count once.
+
+### Pre-registered expectations
+
+- **H-G1.** Masking dominates the UAV's deficit; behavioural suppression is the
+  smaller channel. Static shows no effect on either.
+- **H-H1.** Platform ordering is largely insensitive to the formulation swap,
+  with any changes concentrated at high attenuation where the paths diverge most.
+
+### Quality control added
+
+- The disturbance sweep reached the model: the realized model matches per level,
+  **and** `suppressed_call_fraction` is exactly zero in `masking_only` and
+  non-zero in both behavioural arms. The configured flag alone is insufficient —
+  it records the config, not whether any call was suppressed.
+- The formulation swap reached the model: at every matched non-zero coefficient
+  the two formulations give *different* detection counts. They coincide on
+  homogeneous canopy, so agreement would mean the swap was inert.

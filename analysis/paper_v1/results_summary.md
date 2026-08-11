@@ -11,7 +11,7 @@ document deliberately contains no manuscript prose.
 **Status: complete.** 20 batches, 2,040 scenario cells and
 62,160 replications (61,328 completed, 832 operationally
 infeasible), with **zero failed cells**. 52 of 52 checks passed. Repository commit
-`2fba80b`.
+`aa07578`.
 
 ---
 

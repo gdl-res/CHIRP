@@ -195,6 +195,73 @@ are not field-validated.
 
 ---
 
+## Two results added after the main programme
+
+These close the last two gaps against the analysis brief. Both needed data the
+main programme never generated: every earlier manifest held disturbance at its
+baseline, and none varied the propagation formulation.
+
+### Masking is not disturbance, and for the UAV it is the larger effect
+
+Mean detections, holding everything else fixed:
+
+| platform | masking only | behaviour only | both |
+|---|---|---|---|
+| Static | 5197 | 5197 | 5197 |
+| **UAV** | 273 | **1160** | 215 |
+| UGV | 4046 | 3967 | 3855 |
+| UGV array | 11949 | 11898 | 11631 |
+
+Source: `disturbance_mechanism_split.csv`, Figure S11, Table S11.
+
+With behavioural disturbance held on, adding acoustic masking costs the UAV
+**81%** of its detections (1160 → 215). With masking held on, adding behavioural
+disturbance costs it **21%** (273 → 215). For the UGV the behavioural channel is
+**4.7%** and masking is negligible. Static is flat to machine precision — the
+negative control.
+
+**Why this matters for the paper.** The two mechanisms act on different
+processes. Masking changes the *observation*: rotor noise raises the detector's
+noise floor. Behavioural disturbance changes the *latent* process: the animals
+call less. Only the second is an effect on the ecology.
+
+If the discussion attributes UAV underperformance to wildlife disturbance, that
+is **wrong in this model** — it is overwhelmingly a sensing limitation. The
+distinction also changes the remedy a reader would infer: a quieter airframe or
+a decoupled microphone addresses most of the UAV's deficit, whereas flying
+higher or slower to reduce disturbance addresses the smaller share.
+
+**Recommendation.** State the split explicitly wherever UAV performance is
+explained. If the manuscript currently uses "disturbance" as an umbrella term
+for the UAV's disadvantage, separate the two words.
+
+**Caveat that must travel with it.** The suppression amplitude (0.7) is the
+corrected programme's exploratory value and is not calibrated. The *ordering* of
+the two mechanisms is robust; the *sizes* are conditional on that constant. And
+the masking-only column is the programme's baseline, not an undisturbed
+control — switching disturbance off entirely would also silence the platform's
+own noise.
+
+### Platform ordering survives the propagation formulation
+
+Swapping the vegetation-path model between midpoint evaluation and
+path-integration, at matched attenuation coefficients, changes the preferred
+platform in **7 of 1200 matched contrasts (0.6%)**, concentrated at the highest
+attenuation tested. Source: `propagation_preference_changes.csv`, Figure S12,
+Table S12.
+
+**Why this matters.** This is a *structural* robustness check, not a parameter
+sweep: both branches carry the same attenuation coefficient and differ only in
+how the path through the canopy is evaluated. A reviewer asking "would a
+different propagation model change your conclusions?" can be answered with a
+number rather than an assurance.
+
+**Recommendation.** One sentence in Methods naming the two formulations, and one
+in Discussion giving the 0.6% figure. This is a claim the paper can make more
+strongly than it currently does.
+
+---
+
 ## Errata from earlier programmes
 
 - The `policy` column in the previous programme's outputs recorded the platform

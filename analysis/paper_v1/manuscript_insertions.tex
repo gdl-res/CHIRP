@@ -104,6 +104,24 @@ Incorporating deployability alters the preferred platform in 123 scenario
 cells, 94 of them under terrain and resource stress (Figures~S5, S6,
 Tables~S8, S8b).
 
+\paragraph{The aerial platform's deficit is acoustic, not behavioural.}
+Separating the two mechanisms shows that platform self-noise, not disturbance to
+the animals, accounts for most of the UAV's disadvantage. Holding behavioural
+disturbance on, enabling acoustic masking reduces mean UAV detections from 1160
+to 215 ($-81\%$); holding masking on, enabling behavioural disturbance reduces
+them from 273 to 215 ($-21\%$). For the ground robot the behavioural channel
+costs $4.7\%$ and masking is negligible, and for the static network both are
+identically zero. Only behavioural disturbance is an effect on the ecology;
+masking is a property of the sensing platform (Figure~S11, Table~S11).
+
+\paragraph{Platform ordering is robust to the propagation formulation.}
+Exchanging midpoint evaluation of the canopy for path-integration, at matched
+attenuation coefficients, changes the preferred platform in 7 of 1200 matched
+contrasts ($0.6\%$), concentrated at the highest attenuation tested. The two
+formulations coincide on homogeneous canopy and diverge as cover becomes
+spatially structured, so this is a structural robustness check rather than a
+coefficient perturbation (Figure~S12, Table~S12).
+
 
 % === DISCUSSION ============================================================
 
@@ -128,6 +146,17 @@ conserved total. Survey designs that add waypoints are choosing a point on that
 trade-off rather than buying additional sampling, and on small landscapes the
 choice is unavailable beyond a low ceiling.
 
+\paragraph{Masking and disturbance are different claims.}
+It is tempting to describe an aerial platform's poor acoustic performance as
+disturbance to wildlife. In this model it is overwhelmingly not: the animals'
+calling is only modestly affected, while the platform's own noise dominates what
+the sensor can hear. The distinction matters practically, because it changes the
+remedy -- a quieter airframe or a decoupled microphone addresses most of the
+deficit, whereas flying higher or slower to reduce disturbance addresses the
+smaller share. We note that the behavioural amplitude in this model is an
+exploratory value rather than a calibrated one, so the ordering of the two
+mechanisms should be read with more confidence than their relative magnitudes.
+
 
 % === FIGURE CAPTIONS =======================================================
 
@@ -149,6 +178,21 @@ Positive favours the static network; the shaded band is the $0.02$ tolerance.
 Columns separate per-microphone self-noise; line style separates the two
 array-gain models.
 
+\textbf{Figure S11.} Acoustic masking against behavioural disturbance, by
+platform. Panel (b) normalises within platform against the masking-only
+condition, so the self-noise and behavioural costs are separately readable. The
+leftmost condition is the baseline with platform self-noise live and behavioural
+suppression inert -- not an undisturbed control, since disabling disturbance
+entirely would also silence the platform's own noise. Static is a negative
+control and is flat by construction. The suppression amplitude is an exploratory
+value, not calibrated against field data.
+
+\textbf{Figure S12.} Paired static-minus-ground-robot difference in source
+recall against attenuation coefficient, with the vegetation-path formulation
+distinguished by line style. Both branches carry the same coefficient and differ
+only in whether the canopy is evaluated at the source-receiver midpoint or
+integrated along the path. The shaded band is the $0.02$ effect-size tolerance.
+
 \textbf{Figure 4.} Sites visited and repeated passes against waypoint
 multiplier (top, logarithmic), and their product (bottom). A flat product means
 the lever redistributes sampling between space and time without adding any.
@@ -167,6 +211,12 @@ Panels separate the two landscape sizes.
 % S8  Distribution of absolute paired effects
 % S9  Realised routing by policy and landscape
 % S10 Platform ordering under a second master seed
+% S11 Acoustic masking against behavioural disturbance
+% S12 Robustness to the vegetation-path formulation
+%
+% S11 and S12 answer the two questions the analysis brief listed as its S4 and
+% S7. They are numbered by order of addition rather than renumbered into those
+% slots, to avoid disturbing references already written against S1-S10.
 %
 % Tables S1--S10 accompany these; each is provided as both a typeset table and
 % a complete machine-readable CSV.

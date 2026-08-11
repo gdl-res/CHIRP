@@ -19,10 +19,10 @@ Earlier programmes, superseded but not deleted: `analysis/core_v3/` and
 
 ## 0. Where this stands
 
-**The `paper_v1` programme is complete.** 18 batches, 1,472 scenario cells,
-45,120 replications, **zero failed cells**, 38 of 38 quality-control checks
-passing, ~55 h of simulation. Figures, Tables S1–S10 and the three manuscript
-documents are written and committed.
+**The `paper_v1` programme is complete.** 20 batches, 2,040 scenario cells,
+62,160 replications, **zero failed cells**, 52 of 52 quality-control checks
+passing, ~60 h of simulation. Sixteen figures, Tables S1–S12 and the three
+manuscript documents are written and committed.
 
 Three defects that invalidated parts of the previous programme are fixed:
 
@@ -49,11 +49,11 @@ network's wins rise from 28 to 49. See `manuscript_implications.md`.
 | `main` | `866f758`, unchanged |
 | tests | **1234 passed** (`python -m pytest -q`), ~6 min |
 | lint / types | `ruff check src tests scripts` clean; `mypy src` clean (99 files) |
-| pre-flight | `python scripts/validate_paper_v1_manifests.py` → **71/71** |
-| analysis QC | `python scripts/analyze_paper_v1.py` → **38/38** |
+| pre-flight | `python scripts/validate_paper_v1_manifests.py` → **88/88** |
+| analysis QC | `python scripts/analyze_paper_v1.py` → **52/52** |
 | reproduction gates | `python scripts/check_paper_v1_reproduction.py` → 6/6 bit-identical vs `core_v3` |
 
-`results/` is gitignored. Locally: `results/paper_v1/` (295 MB),
+`results/` is gitignored. Locally: `results/paper_v1/` (~340 MB),
 `results/core_v3/` (~200 MB), `results/platform_sensitivity_v1/` (365 MB),
 `results/corrected_v2/` (123 MB). Everything needed to evaluate the work is
 committed — the analysis tables under `analysis/paper_v1/data/`, the figures
@@ -81,17 +81,24 @@ git checkout main && git merge --ff-only corrective-model-v2
 | A attrition (6 batches + 4 refinement) | 204 | 22 Static–UGV crossovers, every bracket ≤ 0.025 after two automated rounds |
 | E feasibility stress | 48 | 524 of 2,400 replications infeasible — enough variation to answer the question |
 | F seed stability | 324 | platform ordering agrees in **94.2%** of contrasts at a second seed |
+| G disturbance mechanisms | 216 | masking costs the UAV **81%** of detections, behaviour a further **21%**; static flat to machine precision |
+| H propagation formulation | 352 | the midpoint/path-integrated swap changes the preferred platform in **7 of 1200** matched contrasts |
 
-Deliverables: 21 analysis tables, 14 figures (PDF/SVG/PNG + plotted-value CSV),
-Tables S1–S10 (CSV + LaTeX), `results_summary.md`,
+Deliverables: 26 analysis tables, 16 figures (PDF/SVG/PNG + plotted-value CSV),
+Tables S1–S12 (CSV + LaTeX), `results_summary.md`,
 `manuscript_implications.md`, `manuscript_insertions.tex`.
+
+Arms G and H close the analysis brief's S4 and S7. They are numbered S11 and
+S12 by order of addition rather than renumbered into those slots, to avoid
+disturbing references already written against S1–S10; the mapping is stated in
+`manuscript_insertions.tex` and the figures README.
 
 Reproduce end to end:
 
 ```bash
 python scripts/gen_paper_v1_manifests.py
 python scripts/validate_paper_v1_manifests.py     # gate: 71/71
-bash   scripts/run_paper_v1.sh                    # ~55 h at -j 18
+bash   scripts/run_paper_v1.sh                    # ~60 h at -j 18
 python scripts/check_paper_v1_reproduction.py     # gate vs core_v3
 python scripts/paper/refine.py --round 1          # adaptive attrition refinement
 python scripts/analyze_paper_v1.py                # tables + quality control
@@ -306,8 +313,8 @@ Verified on the final tree:
 python -m pytest -q                              -> 1234 passed  (~6 min)
 ruff check src tests scripts                     -> All checks passed
 mypy src                                         -> no issues in 99 source files
-python scripts/validate_paper_v1_manifests.py    -> 71/71
-python scripts/analyze_paper_v1.py               -> 38/38 quality-control checks
+python scripts/validate_paper_v1_manifests.py    -> 88/88
+python scripts/analyze_paper_v1.py               -> 52/52 quality-control checks
 python scripts/check_paper_v1_reproduction.py    -> 6/6 bit-identical vs core_v3
 python scripts/check_sensitivity_baseline.py     -> bit-identical, 90/90 rows
 ```
@@ -400,7 +407,7 @@ python scripts/make_paper_v1_results_doc.py
 
 # --- re-run the programme from scratch (~55 h at -j 18) --------------------
 python scripts/gen_paper_v1_manifests.py
-python scripts/validate_paper_v1_manifests.py     # gate: 71/71 must pass
+python scripts/validate_paper_v1_manifests.py     # gate: 88/88 must pass
 bash   scripts/run_paper_v1.sh                    # b c d a e f
 python scripts/check_paper_v1_reproduction.py     # gate vs core_v3
 python scripts/paper/refine.py --round 1          # then --round 2, until exit 3

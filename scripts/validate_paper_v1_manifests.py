@@ -52,6 +52,8 @@ SELF_CONTAINED = [
     "paper_c_mobile_reference",
     "paper_e_feasibility_stress",
     "paper_f_seed_stability",
+    "paper_g_disturbance",
+    "paper_h_propagation",
 ]
 
 #: Expected cell count per manifest, from analysis/paper_v1/analysis_plan.md.
@@ -70,6 +72,8 @@ EXPECTED_CELLS: dict[str, int] = {
     "paper_a_reference_d30": 12,
     "paper_e_feasibility_stress": 48,
     "paper_f_seed_stability": 324,
+    "paper_g_disturbance": 216,
+    "paper_h_propagation": 352,
 }
 
 PLATFORM_MODELS = {
@@ -210,7 +214,81 @@ def _sweep_values_resolve() -> list[CheckResult]:
             )
         )
 
+    # --- G: the disturbance mechanisms -------------------------------------
+    for level, want in [
+        ("masking_only", (True, 0.0, "legacy_impulse")),
+        ("behaviour_only", (False, 0.7, "trajectory_state")),
+        ("both_mechanisms", (True, 0.7, "trajectory_state")),
+    ]:
+        cfg = _run_config("paper_g_disturbance", "disturbance", level)
+        got = (
+            bool(cfg.disturbance.masking),
+            float(cfg.disturbance.suppression_amplitude),
+            str(cfg.disturbance.model),
+        )
+        results.append(
+            CheckResult(
+                "disturbance mechanism resolves",
+                got == want,
+                f"{level}: masking={got[0]}, amplitude={got[1]}, model={got[2]!r}",
+            )
+        )
+        # The master switch must stay on in every level: turning it off would
+        # also silence platform self-noise, which is a different sensing model
+        # rather than a disturbance baseline.
+        results.append(
+            CheckResult(
+                "disturbance master switch stays on",
+                bool(cfg.disturbance.enabled),
+                f"{level}: enabled={cfg.disturbance.enabled}",
+            )
+        )
+
+    # --- H: the propagation formulation ------------------------------------
+    seen: dict[str, tuple[str, float]] = {}
+    for level in design.LEVEL_SOURCES["propagation"]:
+        cfg = _run_config("paper_h_propagation", "propagation", level)
+        seen[level] = (
+            str(cfg.acoustics.vegetation_path_model),
+            float(cfg.acoustics.veg_attenuation_db_per_m),
+        )
+    midpoint = {k: v for k, v in seen.items() if k.startswith("midpoint_")}
+    integrated = {k: v for k, v in seen.items() if k.startswith("path_integrated_")}
+    results.append(
+        CheckResult(
+            "propagation formulations are matched on coefficient",
+            sorted(v[1] for v in midpoint.values()) == sorted(v[1] for v in integrated.values()),
+            f"{len(midpoint)} midpoint vs {len(integrated)} path-integrated levels, "
+            f"coefficients {sorted({v[1] for v in seen.values()})}",
+        )
+    )
+    results.append(
+        CheckResult(
+            "each formulation level selects its own path model",
+            all(v[0] == "midpoint_canopy_attenuation" for v in midpoint.values())
+            and all(v[0] == "path_integrated_vegetation" for v in integrated.values()),
+            "every level resolves to the path model its name claims",
+        )
+    )
+    results.append(
+        CheckResult(
+            "zero attenuation appears exactly once",
+            sum(1 for v in seen.values() if v[1] == 0.0) == 1,
+            "the two formulations are identical at zero, so running both would "
+            "double a row that must count once",
+        )
+    )
+
     return results
+
+
+def _run_config(manifest_name: str, factor: str, level: str):
+    """The resolved RunConfig for the first cell selecting `factor=level`."""
+    manifest = load_manifest(CONFIGS / f"{manifest_name}.yaml")
+    for cell in generate_scenarios(manifest):
+        if cell.factor_levels.get(factor) == level:
+            return cell.config
+    raise LookupError(f"no cell with {factor}={level} in {manifest_name}")
 
 
 def _families() -> list[CheckResult]:

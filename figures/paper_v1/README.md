@@ -29,7 +29,7 @@ zero and a tolerance rule reports ties for a reason unrelated to the platforms.
 Cells at the ceiling in at least half of replications are dotted, and Figure 2b
 repeats the map on the uncensored co-primary metric.
 
-Generated 2026-08-10T17:17:07+00:00.
+Generated 2026-08-11T01:55:09+00:00.
 
 ## Figures
 
@@ -151,3 +151,23 @@ Generated 2026-08-10T17:17:07+00:00.
 - Disagreement concentrates where the paired difference is small, which is where a different draw of worlds should be able to change the verdict.
 - Files: `figS10_seed_stability.pdf`, `figS10_seed_stability.svg`, `figS10_seed_stability.png`
 - Plotted values: `data/figS10_seed_stability.csv` (12 rows)
+
+### `figS11_disturbance_mechanisms` — Acoustic masking against behavioural disturbance, by platform
+
+- Source: analysis/paper_v1/data/disturbance_mechanism_split.csv.
+- The leftmost condition is NOT 'no disturbance'. It is the programme's baseline with platform self-noise live and behavioural suppression inert at zero amplitude. Switching disturbance off entirely would also silence the platform's own noise, which is a different sensing model rather than an undisturbed control.
+- Panel (b) normalises within platform against that baseline, so the self-noise cost and the behavioural cost are separately readable.
+- Static is a negative control: an immobile platform has neither self-noise nor an approach, and is flat by construction. Movement here would be a defect.
+- The suppression amplitude (0.7) is an exploratory value, not calibrated against field data. The ORDERING of the two mechanisms is more robust than their sizes.
+- Files: `figS11_disturbance_mechanisms.pdf`, `figS11_disturbance_mechanisms.svg`, `figS11_disturbance_mechanisms.png`
+- Plotted values: `data/figS11_disturbance_mechanisms.csv` (12 rows)
+
+### `figS12_propagation_robustness` — Platform ordering under the midpoint and path-integrated formulations
+
+- Source: analysis/paper_v1/data/propagation_robustness.csv.
+- A structural swap, not a coefficient perturbation: both branches carry the SAME attenuation coefficient and differ only in whether the canopy is evaluated at the source-receiver midpoint or integrated along the path.
+- The two are identical by construction on homogeneous canopy and diverge as cover becomes spatially structured, so agreement here would mean the swap was inert; quality control asserts they differ at every matched non-zero coefficient.
+- Zero attenuation is omitted from the panels because the formulations coincide there and the programme runs it once rather than twice.
+- The grey band is the 0.02 effect-size tolerance.
+- Files: `figS12_propagation_robustness.pdf`, `figS12_propagation_robustness.svg`, `figS12_propagation_robustness.png`
+- Plotted values: `data/figS12_propagation_robustness.csv` (40 rows)

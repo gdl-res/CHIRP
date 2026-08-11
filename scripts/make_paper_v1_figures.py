@@ -24,8 +24,9 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
 from figures.data import FigureContext, FigureData  # noqa: E402
-from figures.paper_v1 import DATA_DIR, fig_main, fig_supplementary  # noqa: E402
 from figures.style import FORMATS, apply_style  # noqa: E402
+
+from figures.paper_v1 import DATA_DIR, fig_main, fig_supplementary  # noqa: E402
 
 BUILDERS = {
     "fig02_preference_map": fig_main.build_preference_map,
@@ -42,6 +43,8 @@ BUILDERS = {
     "figS08_effect_size_distribution": fig_supplementary.build_effect_sizes,
     "figS09_ugv_route_policy": fig_supplementary.build_route_policy,
     "figS10_seed_stability": fig_supplementary.build_seed_stability,
+    "figS11_disturbance_mechanisms": fig_supplementary.build_disturbance_mechanisms,
+    "figS12_propagation_robustness": fig_supplementary.build_propagation_robustness,
 }
 
 README_PREAMBLE = """\

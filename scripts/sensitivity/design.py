@@ -196,6 +196,31 @@ CONTEXT_ATTRIBUTES: dict[str, dict[str, str]] = {
         community="balanced", temporal="common", area="small",
         traversability="high", budget="equal_human_labor",
     ),
+    # --- paper_v1 propagation robustness. Area x traversability at a fixed
+    # community, so receiver geometry and path length vary while the source
+    # field does not -- the same intent as CTX-PROP4, under names a
+    # manuscript-facing table can carry. (`prop` is a banned token in
+    # `scripts/paper/labels.py`, which scans emitted tables for internal
+    # experiment identifiers.) The two vegetation-path formulations agree
+    # exactly on homogeneous canopy and diverge as cover becomes spatially
+    # structured, so holding the community fixed is what makes the swap
+    # attributable to path structure rather than to the source field.
+    "veg_small_accessible": dict(
+        community="balanced", temporal="rare", area="small",
+        traversability="high", budget="equal_calendar_time",
+    ),
+    "veg_small_difficult": dict(
+        community="balanced", temporal="rare", area="small",
+        traversability="low", budget="equal_calendar_time",
+    ),
+    "veg_large_accessible": dict(
+        community="balanced", temporal="rare", area="large",
+        traversability="high", budget="equal_calendar_time",
+    ),
+    "veg_large_difficult": dict(
+        community="balanced", temporal="rare", area="large",
+        traversability="low", budget="equal_calendar_time",
+    ),
     # --- CTX-PROP4: Analysis 3. Area x traversability at a fixed community,
     # so receiver geometry and path length vary while the source field does not.
     "prop_small_high": dict(

@@ -734,6 +734,186 @@ def analysis_stability() -> list[CheckResult]:
     ]
 
 
+# --------------------------------------------------------------------------
+# G: acoustic masking against behavioural disturbance
+# --------------------------------------------------------------------------
+
+DISTURBANCE_MODEL = {
+    "masking_only": "legacy_impulse",
+    "behaviour_only": "trajectory_state",
+    "both_mechanisms": "trajectory_state",
+}
+
+
+def analysis_disturbance() -> list[CheckResult]:
+    """Separate the observation-process cost from the latent-process one."""
+    frame = load_manifest_results(RESULTS, "paper_g_disturbance")
+    cell_columns = ["factor_context", "factor_duration", "factor_disturbance"]
+    done = frame[frame["status"] == COMPLETED]
+
+    checks = [
+        check_paired_truth_within_groups(frame),
+        check_platform_column_is_the_manifest_identity(frame),
+        check_ugv_array_distinct_from_ugv(frame),
+        check_swept_categorical_reached_model(
+            frame,
+            factor_column="factor_disturbance",
+            realized_column="disturbance_model",
+            expected=DISTURBANCE_MODEL,
+        ),
+        # `factor_disturbance` is a cell column here, so the programme-wide
+        # `ignore` must NOT apply: this is the one analysis where pooling
+        # across disturbance would erase the effect being measured.
+        check_every_varied_factor_is_a_cell_column(frame, cell_columns=cell_columns),
+    ]
+
+    # The configured flag is not evidence that any call was actually
+    # suppressed. Assert the mechanism fired, and that it did not fire where
+    # it was switched off.
+    suppressed = done.groupby("factor_disturbance")["suppressed_call_fraction"].mean()
+    checks.append(
+        CheckResult(
+            "behavioural suppression fired only where it was enabled",
+            bool(
+                suppressed.get("masking_only", 1.0) == 0.0
+                and suppressed.get("behaviour_only", 0.0) > 0.0
+                and suppressed.get("both_mechanisms", 0.0) > 0.0
+            ),
+            f"suppressed call fraction {suppressed.round(4).to_dict()}",
+        )
+    )
+
+    # An immobile platform has neither self-noise nor an approach, so it is the
+    # negative control: any movement here would be a defect, not a finding.
+    static = done[done[PLATFORM_COL] == "static"]
+    spread = static.groupby("factor_disturbance")["n_detections"].mean()
+    checks.append(
+        CheckResult(
+            "static is unaffected by either mechanism",
+            bool(spread.max() - spread.min() < 1e-9),
+            f"static detections across mechanisms {spread.round(1).to_dict()}",
+        )
+    )
+
+    table = summarize(
+        frame, cell_columns=cell_columns, metrics=[*ECOLOGICAL_METRICS, "n_detections"]
+    )
+    _write(table, "disturbance_mechanisms")
+
+    # The mechanism split per platform, which is what the figure draws: how much
+    # of each platform's loss is self-noise and how much is animal behaviour.
+    split = done.groupby([PLATFORM_COL, "factor_disturbance"])[
+        ["n_detections", "support_richness_recall", "source_recall", "suppressed_call_fraction"]
+    ].agg(["mean", "count"])
+    split.columns = [f"{a}_{b}" for a, b in split.columns]
+    split = split.reset_index()
+    baseline = split[split["factor_disturbance"] == "masking_only"].set_index(PLATFORM_COL)
+    for column in ("n_detections_mean", "support_richness_recall_mean", "source_recall_mean"):
+        split[f"{column}_rel_masking_only"] = split.apply(
+            lambda r, c=column: (
+                r[c] / baseline.loc[r[PLATFORM_COL], c]
+                if baseline.loc[r[PLATFORM_COL], c]
+                else float("nan")
+            ),
+            axis=1,
+        )
+    _write(split, "disturbance_mechanism_split")
+    checks.append(check_denominators_present(table, mean_columns=["mean_a", "mean_b"]))
+    return checks
+
+
+# --------------------------------------------------------------------------
+# H: propagation-formulation robustness
+# --------------------------------------------------------------------------
+
+PATH_FORMULATION = {"midpoint": "midpoint", "path_integrated": "path-integrated"}
+
+
+def _formulation(level: str) -> str:
+    if level == "veg0_shared":
+        return "identical at zero"
+    return "path-integrated" if level.startswith("path_integrated") else "midpoint"
+
+
+def analysis_propagation() -> list[CheckResult]:
+    """Does swapping the vegetation-path formulation reorder the platforms?"""
+    frame = load_manifest_results(RESULTS, "paper_h_propagation")
+    cell_columns = ["factor_context", "factor_duration", "factor_propagation"]
+    done = frame[frame["status"] == COMPLETED].copy()
+    done["path_formulation"] = done["factor_propagation"].map(_formulation)
+
+    checks = [
+        check_paired_truth_within_groups(frame),
+        check_platform_column_is_the_manifest_identity(frame),
+        check_every_varied_factor_is_a_cell_column(
+            frame, cell_columns=cell_columns, ignore=["factor_disturbance"]
+        ),
+    ]
+
+    # There is no realized column for the path model, so equality cannot be
+    # checked. What can be checked is that the swap had an effect: the two
+    # formulations are identical only on homogeneous canopy, so agreement at a
+    # matched non-zero coefficient would mean the swap never reached the model.
+    paired = (
+        done[done["realized_veg_attenuation_db_per_m"] > 0]
+        .groupby(["realized_veg_attenuation_db_per_m", "path_formulation"])["n_detections"]
+        .mean()
+        .unstack()
+    )
+    differs = (
+        (paired["midpoint"] - paired["path-integrated"]).abs() > 1e-9
+        if {"midpoint", "path-integrated"} <= set(paired.columns)
+        else pd.Series(dtype=bool)
+    )
+    checks.append(
+        CheckResult(
+            "the path-model swap reaches the observation model",
+            bool(len(differs) and differs.all()),
+            f"{int(differs.sum())} of {len(differs)} matched coefficients give different "
+            f"detection counts; agreement would mean the swap was inert",
+        )
+    )
+
+    table = summarize(
+        frame, cell_columns=cell_columns, metrics=[*ECOLOGICAL_METRICS, "n_detections"]
+    )
+    table["path_formulation"] = table["factor_propagation"].map(_formulation)
+    table["veg_attenuation_db_per_m"] = table["factor_propagation"].map(
+        done.groupby("factor_propagation")["realized_veg_attenuation_db_per_m"].first()
+    )
+    _write(table, "propagation_robustness")
+
+    # The question the figure must answer: at a matched coefficient, does the
+    # preferred platform ever change between formulations?
+    keyed = table[table["factor_propagation"] != "veg0_shared"]
+    pivot = keyed.pivot_table(
+        index=[
+            "factor_context",
+            "factor_duration",
+            "veg_attenuation_db_per_m",
+            "metric",
+            "platform_a",
+            "platform_b",
+        ],
+        columns="path_formulation",
+        values="preferred_platform",
+        aggfunc="first",
+    ).dropna()
+    if len(pivot):
+        pivot["formulation_changes_preference"] = pivot["midpoint"] != pivot["path-integrated"]
+        _write(pivot.reset_index(), "propagation_preference_changes")
+        checks.append(
+            CheckResult(
+                "formulation-induced preference changes are counted",
+                True,
+                f"{int(pivot['formulation_changes_preference'].sum())} of {len(pivot)} matched "
+                f"contrasts change preferred platform between formulations",
+            )
+        )
+    checks.append(check_denominators_present(table, mean_columns=["mean_a", "mean_b"]))
+    return checks
+
+
 BUILDERS = {
     "b": analysis_b,
     "c": analysis_c,
@@ -742,6 +922,8 @@ BUILDERS = {
     "feasibility": analysis_feasibility,
     "equivalence": analysis_equivalence,
     "stability": analysis_stability,
+    "disturbance": analysis_disturbance,
+    "propagation": analysis_propagation,
 }
 
 

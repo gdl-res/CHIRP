@@ -30,6 +30,8 @@ A=(paper_a_reference_d1 paper_a_attrition_d1
    paper_a_reference_d30 paper_a_attrition_d30)
 E=(paper_e_feasibility_stress)
 F=(paper_f_seed_stability)
+G=(paper_g_disturbance)
+H=(paper_h_propagation)
 
 mkdir -p "$(dirname "$MANIFEST_LOG")"
 if [[ ! -f "$MANIFEST_LOG" ]]; then
@@ -48,7 +50,7 @@ run_one() {
   echo "=== ${stem} done in ${elapsed}s ==="
 }
 
-stages=("$@"); [[ ${#stages[@]} -eq 0 ]] && stages=(b c d a e f)
+stages=("$@"); [[ ${#stages[@]} -eq 0 ]] && stages=(b c d a e f g h)
 for stage in "${stages[@]}"; do
   case "$stage" in
     b) for s in "${B[@]}"; do run_one "$s"; done ;;
@@ -57,6 +59,8 @@ for stage in "${stages[@]}"; do
     a) for s in "${A[@]}"; do run_one "$s"; done ;;
     e) for s in "${E[@]}"; do run_one "$s"; done ;;
     f) for s in "${F[@]}"; do run_one "$s"; done ;;
+    g) for s in "${G[@]}"; do run_one "$s"; done ;;
+    h) for s in "${H[@]}"; do run_one "$s"; done ;;
     paper_*) run_one "$stage" ;;
     *) echo "unknown stage: $stage" >&2; exit 2 ;;
   esac

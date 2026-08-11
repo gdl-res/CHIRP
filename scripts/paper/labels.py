@@ -51,6 +51,10 @@ LEVEL_LABELS: dict[str, dict[str, str]] = {
         "anchor_labor": "Accessible landscape, equal human labour",
         "hard_cost": "Difficult landscape, equal total cost",
         "hard_labor": "Difficult landscape, equal human labour",
+        "veg_small_accessible": "Small area, accessible",
+        "veg_small_difficult": "Small area, low access",
+        "veg_large_accessible": "Large area, accessible",
+        "veg_large_difficult": "Large area, low access",
         "stress_low_calibrated": "Low traversability, calibrated resources",
         "stress_low_tight": "Low traversability, tight resources",
         "stress_extreme_calibrated": "Extreme traversability, calibrated resources",
@@ -81,6 +85,28 @@ LEVEL_LABELS: dict[str, dict[str, str]] = {
         "n4_opti": "4 microphones (optimistic gain)",
     },
     "factor_static_mic_quality": {"nominal": "20 dB self-noise", "matched": "14 dB self-noise"},
+    "factor_disturbance": {
+        # "none" is the programme-wide baseline: self-noise live, behavioural
+        # suppression inert. Deliberately NOT labelled "no disturbance", which
+        # would invite a reader to treat it as an undisturbed control.
+        "none": "Masking only (baseline)",
+        "masking_only": "Acoustic masking only",
+        "behaviour_only": "Behavioural disturbance only",
+        "both_mechanisms": "Both mechanisms",
+    },
+    "factor_propagation": {
+        "veg0_shared": "No vegetation attenuation",
+        "midpoint_veg0p005": "Midpoint, 0.005 dB/m",
+        "midpoint_veg0p01": "Midpoint, 0.01 dB/m",
+        "midpoint_veg0p02": "Midpoint, 0.02 dB/m",
+        "midpoint_veg0p04": "Midpoint, 0.04 dB/m",
+        "midpoint_veg0p08": "Midpoint, 0.08 dB/m",
+        "path_integrated_veg0p005": "Path-integrated, 0.005 dB/m",
+        "path_integrated_veg0p01": "Path-integrated, 0.01 dB/m",
+        "path_integrated_veg0p02": "Path-integrated, 0.02 dB/m",
+        "path_integrated_veg0p04": "Path-integrated, 0.04 dB/m",
+        "path_integrated_veg0p08": "Path-integrated, 0.08 dB/m",
+    },
     "factor_ugv_array_gain": {
         "ugv_array_phys": "Physical array gain",
         "ugv_array_opti": "Optimistic array gain",

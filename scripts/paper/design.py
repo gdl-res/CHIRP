@@ -85,10 +85,61 @@ ATTRITION_DURATIONS = ["d1", "d7", "d30"]
 #: that programme's record and is deliberately not reused.
 ATTRITION_SCREEN = list(ATTRITION_PROBABILITIES)
 
+#: Non-zero disturbance, lifted verbatim from the corrected programme
+#: (`scripts/gen_corrected_manifests.py`) rather than invented, so the two
+#: programmes' numbers stay comparable. **Exploratory values**: an amplitude of
+#: 0.7 is justified as "sustained full exposure retains exp(-0.7) ~ 0.5" and is
+#: not calibrated against field data. Any claim about the *size* of the
+#: behavioural effect is conditional on it; the ordering of the two mechanisms
+#: is the more robust reading.
+_ACTIVE_DISTURBANCE: dict[str, Any] = {
+    "enabled": True,
+    "behavioral_suppression": True,
+    "masking": True,
+    # `trajectory_state`, never `legacy_impulse`: the legacy kernel's approach
+    # handling is inverted -- a wider approach radius gives the caller more
+    # recovery and so *reduces* suppression -- and it pins
+    # `effective_recording_fraction` to 1.0 regardless of amplitude. A
+    # mechanism-separation figure built on it would show a distorted
+    # behavioural channel.
+    "model": "trajectory_state",
+    "suppression_amplitude": 0.7,
+    "radius_m": 100.0,
+    "approach_radius_m": 200.0,
+    "recovery_time_s": 600.0,
+    "vertical_scale_m": 20.0,
+}
+
+#: The two mechanisms, separately and together.
+#:
+#: `masking_only` is `DISTURBANCE_NONE` -- the whole programme's baseline, with
+#: platform self-noise live and behavioural suppression inert at zero
+#: amplitude. It is emphatically **not** "no disturbance": setting
+#: `disturbance.enabled: false` would also silence the platform's own noise,
+#: which in the corrected pilot changed UAV detections by ~8x while the
+#: suppressed-call fraction moved by 0.035. Reporting that as an undisturbed
+#: control would attribute a sensing change to animal behaviour.
+DISTURBANCE_LEVELS: dict[str, dict[str, Any]] = {
+    "masking_only": DISTURBANCE_NONE,
+    "behaviour_only": {"disturbance": {**_ACTIVE_DISTURBANCE, "masking": False}},
+    "both_mechanisms": {"disturbance": dict(_ACTIVE_DISTURBANCE)},
+}
+
+#: Analysis-D-style vegetation contexts: area x traversability at a fixed
+#: community, for the propagation-formulation robustness arm.
+CTX_VEGETATION = [
+    "veg_small_accessible",
+    "veg_small_difficult",
+    "veg_large_accessible",
+    "veg_large_difficult",
+]
+
 LEVEL_SOURCES: dict[str, dict[str, dict[str, Any]]] = {
     **CORE_V3_LEVELS,
     "attrition": ALL_LEVELS["attrition"],
-    "disturbance": {"none": DISTURBANCE_NONE},
+    "propagation": ALL_LEVELS["propagation"],
+    # `none` is retained so every existing manifest regenerates unchanged.
+    "disturbance": {"none": DISTURBANCE_NONE, **DISTURBANCE_LEVELS},
 }
 
 
@@ -109,6 +160,8 @@ def attrition_level(probability: float) -> dict[str, Any]:
 
 __all__ = [
     "ALL_PLATFORMS",
+    "CTX_VEGETATION",
+    "DISTURBANCE_LEVELS",
     "ATTRITION_DURATIONS",
     "ATTRITION_SCREEN",
     "BACKDROP_LEVELS",

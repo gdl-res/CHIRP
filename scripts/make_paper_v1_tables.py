@@ -357,6 +357,35 @@ def main() -> int:
         ),
     )
 
+    # --- S11 / S12: the two mechanism and robustness arms -------------------
+    split = _read("disturbance_mechanism_split")
+    if split is not None:
+        offences += emit(
+            split,
+            stem="tableS11_disturbance_mechanisms",
+            out_dir=OUT,
+            caption=(
+                "Acoustic masking against behavioural disturbance, by platform. The "
+                "masking-only column is the programme's baseline with platform self-noise "
+                "live and behavioural suppression inert, not an undisturbed control: "
+                "switching disturbance off entirely would also silence the platform's own "
+                "noise. The suppression amplitude is an exploratory value, not calibrated."
+            ),
+        )
+    changes = _read("propagation_preference_changes")
+    if changes is not None:
+        offences += emit(
+            changes,
+            stem="tableS12_propagation_robustness",
+            out_dir=OUT,
+            caption=(
+                "Preferred platform under the midpoint and path-integrated vegetation-path "
+                "formulations at matched attenuation coefficients. A structural swap rather "
+                "than a coefficient perturbation; the two formulations coincide on "
+                "homogeneous canopy and diverge as cover becomes spatially structured."
+            ),
+        )
+
     pd.DataFrame(label_map_rows()).to_csv(ANALYSIS / "label_map.csv", index=False)
     print(f"  wrote {(ANALYSIS / 'label_map.csv').relative_to(REPO)}")
 

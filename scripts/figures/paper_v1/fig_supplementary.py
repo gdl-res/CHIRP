@@ -19,6 +19,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from paper.labels import LEVEL_LABELS, METRIC_LABELS  # noqa: E402
+from sensitivity.core import PLATFORM_COL  # noqa: E402
 
 from figures.data import FigureContext, FigureData  # noqa: E402
 from figures.paper_v1 import DATA_DIR  # noqa: E402
@@ -514,5 +515,179 @@ def build_seed_stability(ctx: FigureContext):
             "question: every resample reuses the same worlds. Only a second seed can.",
             "Disagreement concentrates where the paired difference is small, which is where a "
             "different draw of worlds should be able to change the verdict.",
+        ],
+    )
+
+
+def build_disturbance_mechanisms(ctx: FigureContext):
+    """Acoustic masking against behavioural disturbance, per platform.
+
+    The two mechanisms act on different processes -- masking on the
+    observation, behavioural suppression on the latent calling -- and only the
+    second is an effect on the ecology. Conflating them attributes a sensing
+    cost to the wildlife.
+    """
+    split = load_table("disturbance_mechanism_split", data_dir=DATA_DIR)
+    if split is None:
+        return None
+    order = ["masking_only", "behaviour_only", "both_mechanisms"]
+    platforms = ["static", "uav", "ugv", "ugv_array"]
+
+    fig, axes = plt.subplots(1, 3, figsize=(11.0, 3.6))
+    for i, (column, title, logy) in enumerate(
+        [
+            ("n_detections_mean", "Detections", True),
+            ("n_detections_mean_rel_masking_only", "Detections, relative to masking only", False),
+            ("source_recall_mean", "Source recall", False),
+        ]
+    ):
+        ax = axes[i]
+        for platform in platforms:
+            series = split[split[PLATFORM_COL] == platform].set_index("factor_disturbance")
+            if series.empty:
+                continue
+            style = platform_style(platform)
+            values = [float(series[column].get(level, np.nan)) for level in order]
+            ax.plot(
+                range(len(order)),
+                values,
+                marker=style.marker,
+                color=style.color,
+                linestyle=style.linestyle,
+                label=style.label,
+            )
+        if logy:
+            ax.set_yscale("log")
+        if i == 1:
+            ax.axhline(1.0, color="0.4", linewidth=0.8, linestyle=":")
+        ax.set_xticks(range(len(order)))
+        ax.set_xticklabels(
+            [_label(level, "factor_disturbance").replace(" ", "\n") for level in order],
+            fontsize=6,
+        )
+        ax.set_title(title, fontsize=8)
+        panel_label(ax, panel_letter(i))
+
+    handles, _ = axes[0].get_legend_handles_labels()
+    shared_legend(fig, handles, ncol=4)
+    fig.suptitle("Acoustic masking against behavioural disturbance", fontsize=10, y=0.99)
+    fig.tight_layout(rect=(0, 0.10, 1, 0.93))
+    paths = save_figure(fig, ctx.output_dir, "figS11_disturbance_mechanisms", formats=ctx.formats)
+    plt.close(fig)
+    return FigureData(
+        stem="figS11_disturbance_mechanisms",
+        title="Acoustic masking against behavioural disturbance, by platform",
+        paths=paths,
+        table=split,
+        notes=[
+            "Source: analysis/paper_v1/data/disturbance_mechanism_split.csv.",
+            "The leftmost condition is NOT 'no disturbance'. It is the programme's baseline "
+            "with platform self-noise live and behavioural suppression inert at zero "
+            "amplitude. Switching disturbance off entirely would also silence the platform's "
+            "own noise, which is a different sensing model rather than an undisturbed control.",
+            "Panel (b) normalises within platform against that baseline, so the self-noise "
+            "cost and the behavioural cost are separately readable.",
+            "Static is a negative control: an immobile platform has neither self-noise nor an "
+            "approach, and is flat by construction. Movement here would be a defect.",
+            "The suppression amplitude (0.7) is an exploratory value, not calibrated against "
+            "field data. The ORDERING of the two mechanisms is more robust than their sizes.",
+        ],
+    )
+
+
+def build_propagation_robustness(ctx: FigureContext):
+    """Does swapping the vegetation-path formulation reorder the platforms?"""
+    table = load_table("propagation_robustness", data_dir=DATA_DIR)
+    changes = load_table("propagation_preference_changes", data_dir=DATA_DIR)
+    if table is None:
+        return None
+    metric = "source_recall"
+    cell = table[(table["metric"] == metric) & (table["factor_propagation"] != "veg0_shared")]
+    if cell.empty:
+        return None
+
+    contexts = sorted(cell["factor_context"].unique())
+    style_by_formulation = {"midpoint": "-", "path-integrated": (0, (4, 1.5))}
+
+    fig, axes = plt.subplots(1, len(contexts), figsize=(2.9 * len(contexts), 3.4), sharey=True)
+    axes = np.atleast_1d(axes)
+    plotted = []
+    for i, context in enumerate(contexts):
+        ax = axes[i]
+        panel = cell[cell["factor_context"] == context]
+        for (pa, pb), pair in panel.groupby(["platform_a", "platform_b"]):
+            if (pa, pb) != ("static", "ugv"):
+                continue
+            for formulation, linestyle in style_by_formulation.items():
+                series = (
+                    pair[pair["path_formulation"] == formulation]
+                    .groupby("veg_attenuation_db_per_m")["mean_difference"]
+                    .mean()
+                )
+                if series.empty:
+                    continue
+                ax.plot(
+                    series.index,
+                    series.to_numpy(),
+                    marker="o",
+                    markersize=3,
+                    linestyle=linestyle,
+                    color=platform_style("static").color,
+                    label=f"{formulation}",
+                )
+                for coefficient, value in series.items():
+                    plotted.append(
+                        {
+                            "factor_context": context,
+                            "metric": metric,
+                            "path_formulation": formulation,
+                            "veg_attenuation_db_per_m": float(coefficient),
+                            "static_minus_ugv": float(value),
+                        }
+                    )
+        ax.axhline(0.0, color="0.35", linewidth=0.8)
+        ax.axhspan(-0.02, 0.02, color="0.9", zorder=0)
+        ax.set_xscale("log")
+        ax.set_xlabel("Attenuation (dB/m)")
+        ax.set_title(_label(context, "factor_context"), fontsize=7)
+        panel_label(ax, panel_letter(i))
+    axes[0].set_ylabel("Static − UGV, source recall")
+
+    if changes is not None and len(changes):
+        n_changed = int(changes["formulation_changes_preference"].sum())
+        fig.text(
+            0.5,
+            0.045,
+            f"Formulation changes the preferred platform in {n_changed} of {len(changes)} "
+            f"matched contrasts ({n_changed / len(changes):.1%}), across all metrics.",
+            ha="center",
+            fontsize=7,
+        )
+
+    handles, labels = axes[0].get_legend_handles_labels()
+    seen: dict[str, object] = {}
+    for handle, label in zip(handles, labels, strict=True):
+        seen.setdefault(label, handle)
+    shared_legend(fig, list(seen.values()), ncol=2)
+    fig.suptitle("Robustness to the vegetation-path formulation", fontsize=10, y=0.99)
+    fig.tight_layout(rect=(0, 0.14, 1, 0.93))
+    paths = save_figure(fig, ctx.output_dir, "figS12_propagation_robustness", formats=ctx.formats)
+    plt.close(fig)
+    return FigureData(
+        stem="figS12_propagation_robustness",
+        title="Platform ordering under the midpoint and path-integrated formulations",
+        paths=paths,
+        table=pd.DataFrame(plotted),
+        notes=[
+            "Source: analysis/paper_v1/data/propagation_robustness.csv.",
+            "A structural swap, not a coefficient perturbation: both branches carry the SAME "
+            "attenuation coefficient and differ only in whether the canopy is evaluated at the "
+            "source-receiver midpoint or integrated along the path.",
+            "The two are identical by construction on homogeneous canopy and diverge as cover "
+            "becomes spatially structured, so agreement here would mean the swap was inert; "
+            "quality control asserts they differ at every matched non-zero coefficient.",
+            "Zero attenuation is omitted from the panels because the formulations coincide "
+            "there and the programme runs it once rather than twice.",
+            "The grey band is the 0.02 effect-size tolerance.",
         ],
     )

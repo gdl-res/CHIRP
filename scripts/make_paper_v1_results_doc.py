@@ -102,6 +102,8 @@ def main() -> int:
     flips = read("feasibility_flips")
     equivalence = read("equivalence_threshold")
     stability = read("seed_stability_agreement")
+    mechanisms = read("disturbance_mechanism_split")
+    formulation = read("propagation_preference_changes")
     manifest = pd.read_csv(ANALYSIS / "run_manifest.csv")
     qc = (ANALYSIS / "quality_control.md").read_text(encoding="utf-8")
     qc_counts = next(
@@ -163,6 +165,18 @@ def main() -> int:
         ladder.groupby("metric")[["difference_at_1", "difference_at_max"]].mean().round(3)
     )
     n_stress_flips = int((flips["source"] == "stress").sum())
+
+    mech_view = (
+        mechanisms.pivot_table(
+            index="factor_platform", columns="factor_disturbance", values="n_detections_mean"
+        ).round(0)
+        if mechanisms is not None
+        else pd.DataFrame()
+    )
+    n_formulation_changes = (
+        int(formulation["formulation_changes_preference"].sum()) if formulation is not None else 0
+    )
+    n_formulation_total = len(formulation) if formulation is not None else 0
 
     total_hours = manifest["wall_clock_s"].sum() / 3600.0
     n_cells = int(manifest["cells"].sum())
@@ -378,6 +392,55 @@ resample reuses the same latent truths.
 
 ---
 
+## 9a. Acoustic masking against behavioural disturbance
+
+Mean detections by platform and mechanism:
+
+{md_table(mech_view)}
+
+The two mechanisms act on different processes. Masking changes the
+**observation**: platform self-noise raises the detector's noise floor.
+Behavioural disturbance changes the **latent** process: the animals call less.
+Only the second is an effect on the ecology, and conflating them attributes a
+sensing cost to the wildlife.
+
+For the UAV the two are not comparable in size — removing masking multiplies
+its detections severalfold, while the behavioural channel costs it a much
+smaller fraction. For the UGV and its array variant both channels are small,
+and for the static network both are exactly zero, which is the negative control
+this arm exists to provide: an immobile platform has neither self-noise nor an
+approach, so any movement there would be a defect rather than a finding.
+
+Two caveats the figure and table both carry. The leftmost condition is **not
+"no disturbance"** — it is the programme's baseline with self-noise live and
+suppression inert at zero amplitude, because switching disturbance off entirely
+would also silence the platform's own noise and so change the sensing model
+rather than the disturbance. And the suppression amplitude (0.7) is an
+**exploratory value, not calibrated** against field data: the ordering of the
+two mechanisms is far more robust than their absolute sizes.
+
+---
+
+## 9b. Robustness to the propagation formulation
+
+Swapping the vegetation-path model between midpoint evaluation and
+path-integration, **at matched attenuation coefficients**, changes the
+preferred platform in **{n_formulation_changes} of {n_formulation_total}
+matched contrasts**.
+
+This is a structural swap, not a coefficient perturbation: both branches carry
+the same `veg_attenuation_db_per_m` and differ only in whether the canopy is
+sampled at the source-receiver midpoint or integrated along the path. The two
+coincide exactly on homogeneous canopy and diverge as cover becomes spatially
+structured, so quality control asserts that they *do* differ at every matched
+non-zero coefficient — agreement would have meant the swap never reached the
+observation model.
+
+Zero attenuation is run once rather than twice, because the formulations are
+identical there by construction.
+
+---
+
 ## 10. Limitations
 
 1. **Ceiling censoring** on species richness recall and rare-species detection.
@@ -391,7 +454,9 @@ resample reuses the same latent truths.
 5. **Rate constants remain uncalibrated** and landscapes are synthetic.
    Comparisons are internally consistent; absolute values are not
    field-validated.
-6. **Pairwise preferences are not transitive**, and no four-platform winner is
+6. **The disturbance amplitude is uncalibrated** (§9a). Statements about the
+   size of the behavioural channel are conditional on it.
+7. **Pairwise preferences are not transitive**, and no four-platform winner is
    inferred from them anywhere in this programme.
 
 ---

@@ -310,8 +310,73 @@ def main() -> None:
         seed=design.STABILITY_SEED,
     )
 
+    # ---- G: disturbance mechanisms ----------------------------------------
+    totals["G"] = manifest(
+        "paper_g_disturbance",
+        header="""\
+# paper_v1 G -- acoustic masking against behavioural disturbance.
+#
+# The two mechanisms are separable in the model and have never been separated
+# in a result. Masking changes the OBSERVATION process: platform self-noise
+# raises the detector's noise floor. Behavioural disturbance changes the LATENT
+# process: the animals call less. Only the second is an effect on the ecology;
+# conflating them attributes a sensing cost to the wildlife.
+#
+# `masking_only` is NOT "no disturbance". It is this programme's baseline, with
+# self-noise live and suppression inert at zero amplitude. Setting
+# `disturbance.enabled: false` would also silence the platform's own noise --
+# in the corrected pilot that changed UAV detections by ~8x while the
+# suppressed-call fraction moved by 0.035, so almost all of it was rotor noise
+# being deleted rather than animals calling.
+#
+# Static is kept as a negative control: an immobile platform should show no
+# effect on either channel, and a figure where it moves is evidence of a bug.
+#
+# The amplitude (0.7) is the corrected programme's exploratory value and is not
+# calibrated. Claims about the SIZE of the behavioural effect are conditional
+# on it; the ordering of the two mechanisms is the more robust reading.""",
+        factors={
+            "platform": design.ALL_PLATFORMS,
+            "disturbance": list(design.DISTURBANCE_LEVELS),
+            "context": design.CTX_A9,
+            "duration": ["d1", "d7"],
+            "attenuation": ["moderate"],
+        },
+        seed=design.STRESS_SEED,
+    )
+
+    # ---- H: propagation-formulation robustness ----------------------------
+    totals["H"] = manifest(
+        "paper_h_propagation",
+        header="""\
+# paper_v1 H -- does the vegetation-path formulation reorder the platforms?
+#
+# A structural robustness check, not a coefficient perturbation: both branches
+# carry the SAME attenuation coefficient and differ only in how the path
+# through the canopy is evaluated -- at the source-receiver midpoint, or
+# integrated along the path. The two agree exactly on homogeneous canopy and
+# diverge as cover becomes spatially structured, which is what makes swapping
+# them a test of the model's structure rather than of its parameters.
+#
+# Zero attenuation appears once, not twice: with the vegetation term at zero
+# the two formulations are identical by construction, so running both would
+# double a row that must count once. Quality control asserts that identity
+# rather than assuming it.
+#
+# Contexts vary area and traversability at a fixed community, so receiver
+# geometry and path length move while the source field does not.""",
+        factors={
+            "platform": design.ALL_PLATFORMS,
+            "propagation": list(design.LEVEL_SOURCES["propagation"]),
+            "context": design.CTX_VEGETATION,
+            "duration": ["d1", "d7"],
+            "disturbance": ["none"],
+        },
+        seed=design.STRESS_SEED,
+    )
+
     print()
-    for key in ("B", "C", "D", "A", "E", "F"):
+    for key in ("B", "C", "D", "A", "E", "F", "G", "H"):
         print(f"  {key}: {totals[key]:5d} cells")
     print(f"  total: {sum(totals.values()):5d} cells")
 

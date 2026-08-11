@@ -1,7 +1,7 @@
 \begin{table}[htbp]
 \centering
 \small
-\caption{Every quality-control check run against the realized replication tables, with its result. Checks verify that each swept parameter reached the observation model, that platforms were never pooled, and that failures and infeasibility stayed distinct.}
+\caption{Every quality-control check run against the realized replication tables, with its result. Checks verify that each swept parameter reached the observation model, that platforms were never pooled, and that failures and infeasibility stayed distinct. First 45 of 52 rows; the complete table is in the accompanying CSV.}
 \label{tab:tableS10_quality_control}
 \begin{tabular}{lll}
 \toprule
@@ -45,6 +45,13 @@ run failures and operational infeasibility are distinct & PASS & 0 failed cell(s
 ugv array is not merged into ugv & PASS & ugv=3030 rows, ugv\_array=3030 rows, kept separate \\
 equivalence grid reclassifies every contrast & PASS & 12424 contrasts reclassified at 6 thresholds; 82.4\% keep an identical verdict across the whole grid \\
 platform ordering is stable across master seeds & PASS & 94.2\% of 1944 contrasts keep the same preferred platform at a second master seed \\
+paired truth within comparison groups & PASS & 1620 group-replications checked, 0 with more than one truth\_id \\
+factor\_platform is the manifest identity, not the engine column & PASS & 1620 ugv\_array rows all report engine platform 'ugv', so grouping on the engine column would have merged them with the UGV \\
+ugv array is not merged into ugv & PASS & ugv=1620 rows, ugv\_array=1620 rows, kept separate \\
+factor\_disturbance reaches disturbance\_model & PASS & 3 levels verified against disturbance\_model \\
+every varied factor is in the cell key & PASS & no factor is pooled \\
+behavioural suppression fired only where it was enabled & PASS & suppressed call fraction \{'behaviour\_only': 0.0127, 'both\_mechanisms': 0.0127, 'masking\_only': 0.0\} \\
+static is unaffected by either mechanism & PASS & static detections across mechanisms \{'behaviour\_only': 5196.9, 'both\_mechanisms': 5196.9, 'masking\_only': 5196.9\} \\
 \bottomrule
 \end{tabular}
 \end{table}

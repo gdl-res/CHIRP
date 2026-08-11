@@ -1,0 +1,201 @@
+# paper_v1 H -- does the vegetation-path formulation reorder the platforms?
+#
+# A structural robustness check, not a coefficient perturbation: both branches
+# carry the SAME attenuation coefficient and differ only in how the path
+# through the canopy is evaluated -- at the source-receiver midpoint, or
+# integrated along the path. The two agree exactly on homogeneous canopy and
+# diverge as cover becomes spatially structured, which is what makes swapping
+# them a test of the model's structure rather than of its parameters.
+#
+# Zero attenuation appears once, not twice: with the vegetation term at zero
+# the two formulations are identical by construction, so running both would
+# double a row that must count once. Quality control asserts that identity
+# rather than assuming it.
+#
+# Contexts vary area and traversability at a fixed community, so receiver
+# geometry and path length move while the source field does not.
+
+name: paper_h_propagation
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/paper_v1/paper_h_propagation
+replications: 30
+master_seed: 20260903
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  - ugv_array
+  propagation:
+  - veg0_shared
+  - midpoint_veg0p005
+  - midpoint_veg0p01
+  - midpoint_veg0p02
+  - midpoint_veg0p04
+  - midpoint_veg0p08
+  - path_integrated_veg0p005
+  - path_integrated_veg0p01
+  - path_integrated_veg0p02
+  - path_integrated_veg0p04
+  - path_integrated_veg0p08
+  context:
+  - veg_small_accessible
+  - veg_small_difficult
+  - veg_large_accessible
+  - veg_large_difficult
+  duration:
+  - d1
+  - d7
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_array.yaml
+  propagation:
+    veg0_shared:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p005:
+      acoustics:
+        veg_attenuation_db_per_m: 0.005
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p01:
+      acoustics:
+        veg_attenuation_db_per_m: 0.01
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p02:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p04:
+      acoustics:
+        veg_attenuation_db_per_m: 0.04
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p08:
+      acoustics:
+        veg_attenuation_db_per_m: 0.08
+        vegetation_path_model: midpoint_canopy_attenuation
+    path_integrated_veg0p005:
+      acoustics:
+        veg_attenuation_db_per_m: 0.005
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p01:
+      acoustics:
+        veg_attenuation_db_per_m: 0.01
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p02:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p04:
+      acoustics:
+        veg_attenuation_db_per_m: 0.04
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p08:
+      acoustics:
+        veg_attenuation_db_per_m: 0.08
+        vegetation_path_model: path_integrated_vegetation
+  context:
+    veg_small_accessible:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    veg_small_difficult:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    veg_large_accessible:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    veg_large_difficult:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+    d7:
+      simulation:
+        duration_s: 604800
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

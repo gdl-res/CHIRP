@@ -444,9 +444,15 @@ def attach_platform_summaries(
     frame: pd.DataFrame,
     *,
     cell_columns: Sequence[str],
+    metrics: Sequence[str] = ECOLOGICAL_METRICS,
     include_n_replications: bool = False,
 ) -> pd.DataFrame:
     """Attach each side's conditional mean, denominator and feasibility.
+
+    ``metrics`` must match what the contrast table was built over. It defaults
+    to the ecological set, but an analysis that also contrasts a diagnostic
+    response -- ``n_detections`` in the propagation arm -- has to say so, or
+    those rows arrive with a mean and no denominator beside it.
 
     ``include_n_replications`` adds ``n_replications_a``/``_b``; the sensitivity
     programme reports them and the core comparison does not.
@@ -459,8 +465,8 @@ def attach_platform_summaries(
     if contrasts.empty:
         return contrasts
 
-    feasibility = feasibility_table(frame, cell_columns=cell_columns)
-    best = probability_best_frame(frame, cell_columns=cell_columns)
+    feasibility = feasibility_table(frame, cell_columns=cell_columns, metrics=metrics)
+    best = probability_best_frame(frame, cell_columns=cell_columns, metrics=metrics)
     best_no_blocks = best.drop(columns=["n_blocks"], errors="ignore")
 
     out = contrasts
@@ -538,7 +544,11 @@ def contrast_table(
         return rows
 
     rows = attach_platform_summaries(
-        rows, frame, cell_columns=cell_columns, include_n_replications=include_n_replications
+        rows,
+        frame,
+        cell_columns=cell_columns,
+        metrics=metrics,
+        include_n_replications=include_n_replications,
     )
     rows["equivalence_threshold"] = equivalence_threshold
     rows["practically_equivalent"] = classify_equivalent(

@@ -9,6 +9,10 @@ level,factor_context:anchor_cost,"Accessible landscape, equal total cost"
 level,factor_context:anchor_labor,"Accessible landscape, equal human labour"
 level,factor_context:hard_cost,"Difficult landscape, equal total cost"
 level,factor_context:hard_labor,"Difficult landscape, equal human labour"
+level,factor_context:veg_small_accessible,"Small area, accessible"
+level,factor_context:veg_small_difficult,"Small area, low access"
+level,factor_context:veg_large_accessible,"Large area, accessible"
+level,factor_context:veg_large_difficult,"Large area, low access"
 level,factor_context:stress_low_calibrated,"Low traversability, calibrated resources"
 level,factor_context:stress_low_tight,"Low traversability, tight resources"
 level,factor_context:stress_extreme_calibrated,"Extreme traversability, calibrated resources"
@@ -42,6 +46,21 @@ level,factor_static_array:n4_phys,4 microphones (physical gain)
 level,factor_static_array:n4_opti,4 microphones (optimistic gain)
 level,factor_static_mic_quality:nominal,20 dB self-noise
 level,factor_static_mic_quality:matched,14 dB self-noise
+level,factor_disturbance:none,Masking only (baseline)
+level,factor_disturbance:masking_only,Acoustic masking only
+level,factor_disturbance:behaviour_only,Behavioural disturbance only
+level,factor_disturbance:both_mechanisms,Both mechanisms
+level,factor_propagation:veg0_shared,No vegetation attenuation
+level,factor_propagation:midpoint_veg0p005,"Midpoint, 0.005 dB/m"
+level,factor_propagation:midpoint_veg0p01,"Midpoint, 0.01 dB/m"
+level,factor_propagation:midpoint_veg0p02,"Midpoint, 0.02 dB/m"
+level,factor_propagation:midpoint_veg0p04,"Midpoint, 0.04 dB/m"
+level,factor_propagation:midpoint_veg0p08,"Midpoint, 0.08 dB/m"
+level,factor_propagation:path_integrated_veg0p005,"Path-integrated, 0.005 dB/m"
+level,factor_propagation:path_integrated_veg0p01,"Path-integrated, 0.01 dB/m"
+level,factor_propagation:path_integrated_veg0p02,"Path-integrated, 0.02 dB/m"
+level,factor_propagation:path_integrated_veg0p04,"Path-integrated, 0.04 dB/m"
+level,factor_propagation:path_integrated_veg0p08,"Path-integrated, 0.08 dB/m"
 level,factor_ugv_array_gain:ugv_array_phys,Physical array gain
 level,factor_ugv_array_gain:ugv_array_opti,Optimistic array gain
 platform,static,Static

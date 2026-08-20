@@ -1,0 +1,137 @@
+panel,level,factor_platform,factor_context,factor_duration,value,n,ci_low,ci_high,n_blocks
+a,cell,static,stress_large_high_tight,d1,1.0,50,,,
+a,cell,static,stress_large_high_tight,d7,1.0,50,,,
+a,cell,static,stress_low_calibrated,d1,1.0,50,,,
+a,cell,static,stress_low_calibrated,d7,1.0,50,,,
+a,cell,static,stress_low_tight,d1,1.0,50,,,
+a,cell,static,stress_low_tight,d7,1.0,50,,,
+a,cell,static,stress_extreme_calibrated,d1,1.0,50,,,
+a,cell,static,stress_extreme_calibrated,d7,1.0,50,,,
+a,cell,static,stress_extreme_tight,d1,1.0,50,,,
+a,cell,static,stress_extreme_tight,d7,1.0,50,,,
+a,cell,static,stress_small_extreme,d1,1.0,50,,,
+a,cell,static,stress_small_extreme,d7,1.0,50,,,
+a,summary,static,Accessible,ALL (pooled),1.0,100,1.0,1.0,100.0
+a,summary,static,Low access,ALL (pooled),1.0,200,1.0,1.0,100.0
+a,summary,static,Extreme,ALL (pooled),1.0,200,1.0,1.0,100.0
+a,summary,static,"Extreme +
+short distances",ALL (pooled),1.0,100,1.0,1.0,100.0
+a,cell,uav,stress_large_high_tight,d1,1.0,50,,,
+a,cell,uav,stress_large_high_tight,d7,1.0,50,,,
+a,cell,uav,stress_low_calibrated,d1,1.0,50,,,
+a,cell,uav,stress_low_calibrated,d7,1.0,50,,,
+a,cell,uav,stress_low_tight,d1,1.0,50,,,
+a,cell,uav,stress_low_tight,d7,1.0,50,,,
+a,cell,uav,stress_extreme_calibrated,d1,1.0,50,,,
+a,cell,uav,stress_extreme_calibrated,d7,1.0,50,,,
+a,cell,uav,stress_extreme_tight,d1,1.0,50,,,
+a,cell,uav,stress_extreme_tight,d7,1.0,50,,,
+a,cell,uav,stress_small_extreme,d1,1.0,50,,,
+a,cell,uav,stress_small_extreme,d7,1.0,50,,,
+a,summary,uav,Accessible,ALL (pooled),1.0,100,1.0,1.0,100.0
+a,summary,uav,Low access,ALL (pooled),1.0,200,1.0,1.0,100.0
+a,summary,uav,Extreme,ALL (pooled),1.0,200,1.0,1.0,100.0
+a,summary,uav,"Extreme +
+short distances",ALL (pooled),1.0,100,1.0,1.0,100.0
+a,cell,ugv,stress_large_high_tight,d1,1.0,50,,,
+a,cell,ugv,stress_large_high_tight,d7,1.0,50,,,
+a,cell,ugv,stress_low_calibrated,d1,0.98,50,,,
+a,cell,ugv,stress_low_calibrated,d7,0.98,50,,,
+a,cell,ugv,stress_low_tight,d1,0.98,50,,,
+a,cell,ugv,stress_low_tight,d7,0.98,50,,,
+a,cell,ugv,stress_extreme_calibrated,d1,0.2,50,,,
+a,cell,ugv,stress_extreme_calibrated,d7,0.2,50,,,
+a,cell,ugv,stress_extreme_tight,d1,0.2,50,,,
+a,cell,ugv,stress_extreme_tight,d7,0.2,50,,,
+a,cell,ugv,stress_small_extreme,d1,0.02,50,,,
+a,cell,ugv,stress_small_extreme,d7,0.02,50,,,
+a,summary,ugv,Accessible,ALL (pooled),1.0,100,1.0,1.0,100.0
+a,summary,ugv,Low access,ALL (pooled),0.98,200,0.95,1.0,100.0
+a,summary,ugv,Extreme,ALL (pooled),0.2,200,0.12975000000000003,0.28,100.0
+a,summary,ugv,"Extreme +
+short distances",ALL (pooled),0.02,100,0.0,0.05,100.0
+a,cell,ugv_array,stress_large_high_tight,d1,1.0,50,,,
+a,cell,ugv_array,stress_large_high_tight,d7,1.0,50,,,
+a,cell,ugv_array,stress_low_calibrated,d1,0.98,50,,,
+a,cell,ugv_array,stress_low_calibrated,d7,0.98,50,,,
+a,cell,ugv_array,stress_low_tight,d1,0.98,50,,,
+a,cell,ugv_array,stress_low_tight,d7,0.98,50,,,
+a,cell,ugv_array,stress_extreme_calibrated,d1,0.2,50,,,
+a,cell,ugv_array,stress_extreme_calibrated,d7,0.2,50,,,
+a,cell,ugv_array,stress_extreme_tight,d1,0.2,50,,,
+a,cell,ugv_array,stress_extreme_tight,d7,0.2,50,,,
+a,cell,ugv_array,stress_small_extreme,d1,0.02,50,,,
+a,cell,ugv_array,stress_small_extreme,d7,0.02,50,,,
+a,summary,ugv_array,Accessible,ALL (pooled),1.0,100,1.0,1.0,100.0
+a,summary,ugv_array,Low access,ALL (pooled),0.98,200,0.95,1.0,100.0
+a,summary,ugv_array,Extreme,ALL (pooled),0.2,200,0.12,0.28,100.0
+a,summary,ugv_array,"Extreme +
+short distances",ALL (pooled),0.02,100,0.0,0.05,100.0
+b,cell,static,stress_large_high_tight,d1,0.3702432891379061,50,,,
+b,cell,static,stress_large_high_tight,d7,0.3699557816577281,50,,,
+b,cell,static,stress_low_calibrated,d1,0.5797363751019348,50,,,
+b,cell,static,stress_low_calibrated,d7,0.5806259935639054,50,,,
+b,cell,static,stress_low_tight,d1,0.2555689916762809,50,,,
+b,cell,static,stress_low_tight,d7,0.2555491516929917,50,,,
+b,cell,static,stress_extreme_calibrated,d1,0.5337077474331601,50,,,
+b,cell,static,stress_extreme_calibrated,d7,0.5334264050429826,50,,,
+b,cell,static,stress_extreme_tight,d1,0.2555689916762809,50,,,
+b,cell,static,stress_extreme_tight,d7,0.2555491516929917,50,,,
+b,cell,static,stress_small_extreme,d1,0.9950130438998224,50,,,
+b,cell,static,stress_small_extreme,d7,0.993999297481067,50,,,
+b,summary,static,Accessible,ALL (pooled),0.37009953539781715,100,0.3686123545967037,0.3714791576777202,100.0
+b,summary,static,Low access,ALL (pooled),0.4178701280087782,200,0.41680531491904366,0.4189111091887005,100.0
+b,summary,static,Extreme,ALL (pooled),0.3945630739613538,200,0.3934522242589353,0.3956250302707374,100.0
+b,summary,static,"Extreme +
+short distances",ALL (pooled),0.9945061706904446,100,0.9929870147363096,0.9959248473641042,100.0
+b,cell,uav,stress_large_high_tight,d1,0.0638534225254023,50,,,
+b,cell,uav,stress_large_high_tight,d7,0.0624396040366457,50,,,
+b,cell,uav,stress_low_calibrated,d1,0.0871220954276592,50,,,
+b,cell,uav,stress_low_calibrated,d7,0.0866125628507258,50,,,
+b,cell,uav,stress_low_tight,d1,0.0638534225254023,50,,,
+b,cell,uav,stress_low_tight,d7,0.0624396040366457,50,,,
+b,cell,uav,stress_extreme_calibrated,d1,0.0871220954276592,50,,,
+b,cell,uav,stress_extreme_calibrated,d7,0.0866125628507258,50,,,
+b,cell,uav,stress_extreme_tight,d1,0.0638534225254023,50,,,
+b,cell,uav,stress_extreme_tight,d7,0.0624396040366457,50,,,
+b,cell,uav,stress_small_extreme,d1,0.583676766230692,50,,,
+b,cell,uav,stress_small_extreme,d7,0.5808609656373812,50,,,
+b,summary,uav,Accessible,ALL (pooled),0.06314651328102407,100,0.06228807721188141,0.06402342299079332,100.0
+b,summary,uav,Low access,ALL (pooled),0.07500692121010831,200,0.07437243442179534,0.07566211994114067,100.0
+b,summary,uav,Extreme,ALL (pooled),0.07500692121010831,200,0.07433481593138491,0.07567627321024085,100.0
+b,summary,uav,"Extreme +
+short distances",ALL (pooled),0.5822688659340366,100,0.5748936093889311,0.5891219809272894,100.0
+b,cell,ugv,stress_large_high_tight,d1,0.5026369848218868,50,,,
+b,cell,ugv,stress_large_high_tight,d7,0.5038794949454544,50,,,
+b,cell,ugv,stress_low_calibrated,d1,0.4366578728237357,50,,,
+b,cell,ugv,stress_low_calibrated,d7,0.4568202893354685,50,,,
+b,cell,ugv,stress_low_tight,d1,0.2597194792732185,50,,,
+b,cell,ugv,stress_low_tight,d7,0.260007741013505,50,,,
+b,cell,ugv,stress_extreme_calibrated,d1,0.3611785218959946,50,,,
+b,cell,ugv,stress_extreme_calibrated,d7,0.3596769715913475,50,,,
+b,cell,ugv,stress_extreme_tight,d1,0.1041054987230563,50,,,
+b,cell,ugv,stress_extreme_tight,d7,0.1045291100166147,50,,,
+b,cell,ugv,stress_small_extreme,d1,0.7692307692307693,50,,,
+b,cell,ugv,stress_small_extreme,d7,0.7564102564102564,50,,,
+b,summary,ugv,Accessible,ALL (pooled),0.5032582398836705,100,0.5018545914451652,0.5047090442734983,100.0
+b,summary,ugv,Low access,ALL (pooled),0.35330134561148197,196,0.33314454702596136,0.37214626428611036,98.0
+b,summary,ugv,Extreme,ALL (pooled),0.2323725255567533,40,0.1981637920933601,0.2602921103238154,20.0
+b,summary,ugv,"Extreme +
+short distances",ALL (pooled),0.7628205128205128,2,0.7564102564102564,0.7692307692307693,2.0
+b,cell,ugv_array,stress_large_high_tight,d1,0.7742927673525224,50,,,
+b,cell,ugv_array,stress_large_high_tight,d7,0.7748111395458505,50,,,
+b,cell,ugv_array,stress_low_calibrated,d1,0.709216012261123,50,,,
+b,cell,ugv_array,stress_low_calibrated,d7,0.7219358580896701,50,,,
+b,cell,ugv_array,stress_low_tight,d1,0.5371207934805423,50,,,
+b,cell,ugv_array,stress_low_tight,d7,0.5399261201476266,50,,,
+b,cell,ugv_array,stress_extreme_calibrated,d1,0.6252691118176703,50,,,
+b,cell,ugv_array,stress_extreme_calibrated,d7,0.6250974350784573,50,,,
+b,cell,ugv_array,stress_extreme_tight,d1,0.3323375681168018,50,,,
+b,cell,ugv_array,stress_extreme_tight,d7,0.3326373765628548,50,,,
+b,cell,ugv_array,stress_small_extreme,d1,0.9230769230769232,50,,,
+b,cell,ugv_array,stress_small_extreme,d7,0.9743589743589745,50,,,
+b,summary,ugv_array,Accessible,ALL (pooled),0.7745519534491866,100,0.7731907487762578,0.7758910257014594,100.0
+b,summary,ugv_array,Low access,ALL (pooled),0.6270496959947405,196,0.6010799889303338,0.6499470683851504,98.0
+b,summary,ugv_array,Extreme,ALL (pooled),0.47883537289394607,40,0.41899164697833513,0.5272501261254489,20.0
+b,summary,ugv_array,"Extreme +
+short distances",ALL (pooled),0.9487179487179487,2,0.9230769230769231,0.9743589743589743,2.0

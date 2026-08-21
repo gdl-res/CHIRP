@@ -56,15 +56,6 @@ TREATMENT_LABELS = {
 DODGE = {"static": -0.27, "uav": -0.09, "ugv": 0.09, "ugv_array": 0.27}
 
 
-def _mean_for(means: pd.DataFrame, platform: str, treatment: str) -> float:
-    """Published mean detections for one platform-treatment cell."""
-    return float(
-        means[(means["factor_platform"] == platform) & (means["factor_disturbance"] == treatment)][
-            "n_detections_mean"
-        ].iloc[0]
-    )
-
-
 def build_masking_behaviour(ctx: FigureContext) -> FigureData | None:
     """Detections and source recall, masking alone vs behaviour alone vs both.
 
@@ -194,73 +185,12 @@ def build_masking_behaviour(ctx: FigureContext) -> FigureData | None:
         ax.set_ylabel(metric_label(metric) + (" (log scale)" if log_scale else ""))
         panel_label(ax, panel_letter(index))
         if log_scale:
-            # Reserve a headroom band above the tallest cloud (UGV array, up to
-            # ~9e4) purely for annotation text, so the three call-outs below
-            # never have to share space with a data point.
+            # A little headroom only, so the topmost cloud does not touch the
+            # frame. The panel carries no annotation, so none is reserved for
+            # text: the mechanism percentages and the Static-row explanation
+            # live in the caption and the figure notes instead of on the axes.
             bottom, top = ax.get_ylim()
-            ax.set_ylim(bottom, top * 60.0)
-
-    # The UAV is the only platform with a treatment effect worth naming: it is
-    # the one series where masking and behaviour do not simply add to a
-    # near-constant total. Annotating the others would spend the reader's
-    # attention on contrasts that are not there. Both call-outs and the Static
-    # one below land in the headroom band reserved above the data, so none of
-    # the three ever sits on top of a cloud of points or of each other.
-    ax0 = axes[0]
-    uav = platform_style("uav")
-    x_both = 2 + DODGE["uav"]
-
-    def _uav_mean(treatment: str) -> float:
-        return float(
-            means[(means["factor_platform"] == "uav") & (means["factor_disturbance"] == treatment)][
-                "n_detections_mean"
-            ].iloc[0]
-        )
-
-    y_both = _uav_mean("both_mechanisms")
-    drop_masking = 100.0 * (y_both / _uav_mean("behaviour_only") - 1.0)
-    drop_behaviour = 100.0 * (y_both / _uav_mean("masking_only") - 1.0)
-
-    # Both effects are read against the same both-mechanisms point, so they are
-    # written as one block with a single leader down to it. An earlier version
-    # drew a long curved arrow per effect from a label in the headroom; because
-    # those arrows had to travel across the panel, their tails appeared to
-    # originate in the UGV-array and Static clouds they happened to pass, which
-    # attributed a UAV result to the wrong platform. One short vertical leader
-    # cannot be misread that way.
-    ax0.annotate(
-        f"UAV vs each single mechanism:\n"
-        f"adding masking {drop_masking:.1f}%, adding behaviour {drop_behaviour:.1f}%",
-        xy=(x_both, y_both),
-        # Axes fractions, not data coordinates: the headroom reserved below is
-        # a fixed share of the panel, so anchoring the label to it keeps the
-        # text clear of the clouds whatever the data range turns out to be.
-        xytext=(0.03, 0.85),
-        textcoords="axes fraction",
-        fontsize=6.8,
-        color=uav.color,
-        ha="left",
-        va="top",
-        arrowprops={"arrowstyle": "->", "color": uav.color, "lw": 0.8},
-    )
-
-    # The Static row is byte-identical across all three treatments. That is
-    # correct -- static stations do not move and so cannot trigger either
-    # mechanism -- but drawn without comment it reads as a plotting fault
-    # rather than a property of the platform.
-    static = platform_style("static")
-    y_static = _mean_for(means, "static", "masking_only")
-    ax0.annotate(
-        "Static: identical across treatments\n(no disturbance mechanism)",
-        xy=(0 + DODGE["static"], y_static),
-        xytext=(0.02, 0.995),
-        textcoords="axes fraction",
-        fontsize=6.8,
-        color=static.color,
-        ha="left",
-        va="top",
-        arrowprops={"arrowstyle": "->", "color": static.color, "lw": 0.8},
-    )
+            ax.set_ylim(bottom, top * 1.6)
 
     handles = [
         plt.Line2D(
@@ -317,17 +247,18 @@ def build_masking_behaviour(ctx: FigureContext) -> FigureData | None:
             "inert). It is NOT an undisturbed control -- an undisturbed condition is not "
             "part of this arm.",
             "The Static row is identical across all three treatments because a static "
-            "station cannot trigger either disturbance mechanism; it is annotated on "
-            "the figure for that reason.",
+            "station cannot trigger either disturbance mechanism. That is a property of "
+            "the platform, not a plotting fault, and the panel is deliberately left "
+            "unannotated -- the point belongs in the caption.",
             "UGV and UGV array carry n=538 completed replications per cell rather than "
             "540: two replications per platform x treatment combination were infeasible "
             "(UGV base placement failure) and are excluded from the mean, not treated as "
             "zero detections.",
-            "The two UAV annotations read the aggregated table directly: behaviour-only "
-            "-> both = -81% (masking added on top of behavioural suppression); "
-            "masking-only -> both = -21% (behaviour added on top of masking). Only the "
-            "UAV is annotated -- it is the only platform with a treatment effect large "
-            "enough to be worth naming; annotating the other three would imply a "
-            "contrast that is not in the data.",
+            "The UAV is the only platform with a large treatment effect, and the "
+            "figure is left to show that rather than assert it. The magnitudes, from "
+            "the aggregated table: behaviour-only -> both = -81.5% (masking added on "
+            "top of behavioural suppression, 1160 -> 215 detections); masking-only -> "
+            "both = -21.4% (behaviour added on top of masking, 273 -> 215). The "
+            "equivalent behavioural effect for the UGV is -4.7%.",
         ],
     )

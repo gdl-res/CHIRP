@@ -30,7 +30,7 @@ the argument and how they are drawn; the underlying analysis is unchanged, and
 `figure_validation_report.txt` records every anchor checked, the source file per
 figure, and any discrepancy. The build aborts if an anchor stops reproducing.
 
-Generated 2026-08-20T21:23:16+00:00.
+Generated 2026-08-21T10:20:45+00:00.
 
 ## Figures
 
@@ -83,9 +83,9 @@ Generated 2026-08-20T21:23:16+00:00.
 - Context (9 levels) and duration (1 d, 7 d) are pooled within every treatment x platform cell: this figure isolates mechanism, not where or how long the survey ran, and both are held out of the panel deliberately.
 - About a third of the resampled ecological-realisation blocks (truth_id) are shared across more than one context. Because context is deliberately pooled out of the bootstrap grouping here, the block-resampling pool ends up weighted by how many contexts a block touches rather than by row count, which shifts the raw percentile interval well off-centre from the published row-weighted mean -- occasionally past it entirely. The interval drawn is therefore the bootstrap's (ci_high - ci_low)/2 half-width, re-centred on the published mean, rather than the raw percentile bounds: this keeps the dispersion estimate while not misplacing the point. Treat interval widths in this panel as approximate for that reason; the point estimates are exact.
 - 'masking_only' is the programme-wide disturbance baseline used everywhere else in this figure set (platform self-noise live, behavioural suppression inert). It is NOT an undisturbed control -- an undisturbed condition is not part of this arm.
-- The Static row is identical across all three treatments because a static station cannot trigger either disturbance mechanism; it is annotated on the figure for that reason.
+- The Static row is identical across all three treatments because a static station cannot trigger either disturbance mechanism. That is a property of the platform, not a plotting fault, and the panel is deliberately left unannotated -- the point belongs in the caption.
 - UGV and UGV array carry n=538 completed replications per cell rather than 540: two replications per platform x treatment combination were infeasible (UGV base placement failure) and are excluded from the mean, not treated as zero detections.
-- The two UAV annotations read the aggregated table directly: behaviour-only -> both = -81% (masking added on top of behavioural suppression); masking-only -> both = -21% (behaviour added on top of masking). Only the UAV is annotated -- it is the only platform with a treatment effect large enough to be worth naming; annotating the other three would imply a contrast that is not in the data.
+- The UAV is the only platform with a large treatment effect, and the figure is left to show that rather than assert it. The magnitudes, from the aggregated table: behaviour-only -> both = -81.5% (masking added on top of behavioural suppression, 1160 -> 215 detections); masking-only -> both = -21.4% (behaviour added on top of masking, 273 -> 215). The equivalent behavioural effect for the UGV is -4.7%.
 - Files: `fig05_masking_behaviour.pdf`, `fig05_masking_behaviour.svg`, `fig05_masking_behaviour.png`
 - Plotted values: `data/fig05_masking_behaviour.csv` (24 rows)
 

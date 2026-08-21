@@ -30,7 +30,7 @@ the argument and how they are drawn; the underlying analysis is unchanged, and
 `figure_validation_report.txt` records every anchor checked, the source file per
 figure, and any discrepancy. The build aborts if an anchor stops reproducing.
 
-Generated 2026-08-21T10:20:45+00:00.
+Generated 2026-08-21T10:21:33+00:00.
 
 ## Figures
 

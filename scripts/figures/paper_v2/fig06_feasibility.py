@@ -72,6 +72,18 @@ def _context_label(context: str) -> str:
     return LEVEL_LABELS.get("factor_context", {}).get(context, context)
 
 
+def _platform_offset(platform: str) -> int:
+    """A stable per-platform jitter offset.
+
+    Deliberately NOT ``hash(platform)``: CPython salts string hashing per
+    interpreter run, so a seed derived from it changes on every rebuild and
+    the figure stops being byte-reproducible. Position in the canonical
+    platform order is fixed by the style module and does not move.
+    """
+    order = list(PLATFORM_ORDER)
+    return (order.index(platform) if platform in order else len(order)) * 17
+
+
 def build_deployability(ctx: FigureContext) -> FigureData | None:
     """P(deployable) and conditional source recall across terrain stress.
 
@@ -137,7 +149,7 @@ def build_deployability(ctx: FigureContext) -> FigureData | None:
                     position + dx,
                     cell[cell_column].to_numpy(dtype=float),
                     color=style.color,
-                    seed=ctx.seed + position * 11 + hash(platform) % 97,
+                    seed=ctx.seed + position * 11 + _platform_offset(platform),
                     width=0.045,
                     alpha=0.35,
                     size=3.0,

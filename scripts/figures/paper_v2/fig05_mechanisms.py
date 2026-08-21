@@ -56,6 +56,18 @@ TREATMENT_LABELS = {
 DODGE = {"static": -0.27, "uav": -0.09, "ugv": 0.09, "ugv_array": 0.27}
 
 
+def _platform_offset(platform: str) -> int:
+    """A stable per-platform jitter offset.
+
+    Deliberately NOT ``hash(platform)``: CPython salts string hashing per
+    interpreter run, so a seed derived from it changes on every rebuild and
+    the figure stops being byte-reproducible. Position in the canonical
+    platform order is fixed by the style module and does not move.
+    """
+    order = list(PLATFORM_ORDER)
+    return (order.index(platform) if platform in order else len(order)) * 17
+
+
 def build_masking_behaviour(ctx: FigureContext) -> FigureData | None:
     """Detections and source recall, masking alone vs behaviour alone vs both.
 
@@ -96,7 +108,7 @@ def build_masking_behaviour(ctx: FigureContext) -> FigureData | None:
                         t + dx,
                         cell[metric].to_numpy(dtype=float),
                         color=style.color,
-                        seed=ctx.seed + t * 13 + hash(platform) % 97,
+                        seed=ctx.seed + t * 13 + _platform_offset(platform),
                         width=0.07,
                         alpha=0.15,
                         size=2.2,

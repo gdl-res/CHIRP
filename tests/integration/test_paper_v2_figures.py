@@ -9,6 +9,7 @@ must be untouched, because `figures/paper_v1/` is the rollback reference.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -99,3 +100,37 @@ def test_paper_v1_outputs_are_untouched(tmp_path: Path) -> None:
     figures_script.main(["--output", str(tmp_path), "--formats", "png", "--n-boot", "50"])
     after = {p.name: p.stat().st_mtime_ns for p in v1.iterdir()}
     assert before == after
+
+
+def test_rebuilding_is_byte_identical(tmp_path: Path) -> None:
+    """Same code, same seed, same bytes -- across SEPARATE interpreter runs.
+
+    The two builds must be separate processes. The failure this guards is a
+    jitter seed derived from the builtin ``hash()`` of a platform name: CPython
+    salts string hashing once per interpreter, so two in-process builds agree
+    with each other and only a fresh process reveals the drift. The figures
+    still look right either way, so nothing but a byte comparison catches it.
+    """
+    first, second = tmp_path / "a", tmp_path / "b"
+    for out in (first, second):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(_SCRIPTS_DIR / "make_paper_v2_figures.py"),
+                "--output",
+                str(out),
+                "--formats",
+                "png",
+                "--n-boot",
+                "50",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+
+    for stem in figures_script.BUILDERS:
+        assert (first / f"{stem}.png").read_bytes() == (second / f"{stem}.png").read_bytes(), (
+            f"{stem} is not reproducible across separate interpreter runs"
+        )

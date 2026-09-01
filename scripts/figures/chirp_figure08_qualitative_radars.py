@@ -157,7 +157,7 @@ MARGIN_BOTTOM = 0.11
 #: no borders, no tint -- which is what the brief prefers where it stays clear.
 GUTTER = 0.08
 
-GAP_HEAD_RADAR = 0.12
+GAP_HEAD_RADAR = 0.14
 GAP_RADAR_KICKER = 0.20
 GAP_KICKER_USE = 0.135
 USE_LEADING = 0.118
@@ -294,6 +294,7 @@ class Layout:
     footnote_y: float
     title_y: float
     with_title: bool
+    with_icons: bool
 
     def frac_y(self, y_from_top: float) -> float:
         """Inches from the top -> matplotlib figure fraction."""
@@ -304,7 +305,7 @@ class Layout:
 
 
 @lru_cache(maxsize=8)
-def solve_layout(*, with_title: bool = False) -> Layout:
+def solve_layout(*, with_title: bool = False, with_icons: bool = False) -> Layout:
     """Solve the composition from the type scale.
 
     The radar radius is *derived*, not chosen: an axis label anchored outward
@@ -326,7 +327,8 @@ def solve_layout(*, with_title: bool = False) -> Layout:
     radius = (budget - widest - LABEL_CLEARANCE) / (0.866 * LABEL_FRAC)
     reach = LABEL_FRAC * radius + label_h  # centre -> outer edge of a label
 
-    head_h = max(ICON_H, TYPE.platform_name * 1.35 / 72.0)
+    name_h = TYPE.platform_name * 1.35 / 72.0
+    head_h = max(ICON_H, name_h) if with_icons else name_h
 
     y = MARGIN_TOP
     title_y = y
@@ -362,6 +364,7 @@ def solve_layout(*, with_title: bool = False) -> Layout:
         footnote_y=footnote_y,
         title_y=title_y,
         with_title=with_title,
+        with_icons=with_icons,
     )
 
 
@@ -570,17 +573,20 @@ def draw_platform_panel(
         color=INK,
     )
 
-    # Schematic and platform name, as one centred group.
+    # Platform name, alone or preceded by its schematic, centred as one group.
     name = platform.upper()
-    name_w = _text_size_in(name, TYPE.platform_name)[0]
-    group_w = ICON_W + ICON_NAME_GAP + name_w
-    icon_left = center_x - group_w / 2.0
-    _draw_icon(fig, platform, color, left=icon_left, center_y=lay.head_center_y)
+    if lay.with_icons:
+        name_w = _text_size_in(name, TYPE.platform_name)[0]
+        icon_left = center_x - (ICON_W + ICON_NAME_GAP + name_w) / 2.0
+        _draw_icon(fig, platform, color, left=icon_left, center_y=lay.head_center_y)
+        name_x, name_align = icon_left + ICON_W + ICON_NAME_GAP, "left"
+    else:
+        name_x, name_align = center_x, "center"
     fig.text(
-        lay.frac_x(icon_left + ICON_W + ICON_NAME_GAP),
+        lay.frac_x(name_x),
         lay.frac_y(lay.head_center_y),
         name,
-        ha="left",
+        ha=name_align,
         va="center",
         fontsize=TYPE.platform_name,
         fontweight="bold",
@@ -760,7 +766,7 @@ def verify(fig: Any, layout: Layout, radars: list[Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def build_figure(*, with_title: bool = False) -> tuple[Any, Layout]:
+def build_figure(*, with_title: bool = False, with_icons: bool = False) -> tuple[Any, Layout]:
     """Assemble the three-panel figure. Returns the figure and its layout."""
     global _ACTIVE_LAYOUT
 
@@ -771,7 +777,7 @@ def build_figure(*, with_title: bool = False) -> tuple[Any, Layout]:
     # not be resized by a tight crop. verify() takes over that job.
     plt.rcParams["savefig.bbox"] = None
 
-    layout = solve_layout(with_title=with_title)
+    layout = solve_layout(with_title=with_title, with_icons=with_icons)
     _ACTIVE_LAYOUT = layout
 
     fig = plt.figure(figsize=(layout.fig_w, layout.fig_h))
@@ -847,6 +853,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--formats", nargs="+", default=["pdf", "svg", "png"])
     parser.add_argument("--dpi", type=int, default=600)
     parser.add_argument(
+        "--icons",
+        action="store_true",
+        help="draw the platform schematics beside the names; off by default, so the "
+        "heading is the platform name alone",
+    )
+    parser.add_argument(
         "--title",
         action="store_true",
         help="draw the figure title inside the image, for standalone review; "
@@ -857,7 +869,7 @@ def main(argv: list[str] | None = None) -> int:
 
     import matplotlib.pyplot as plt
 
-    fig, layout = build_figure(with_title=args.title)
+    fig, layout = build_figure(with_title=args.title, with_icons=args.icons)
     radars = [ax for ax in fig.axes if ax.name == "polar"]
     verify(fig, layout, radars)
     paths = save_figure(fig, args.output, STEM, formats=tuple(args.formats), dpi=args.dpi)

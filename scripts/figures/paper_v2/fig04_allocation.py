@@ -135,227 +135,241 @@ def build_space_time_allocation(ctx: FigureContext) -> FigureData | None:
         replications = add_sites_x_passes(replications)
         replications["distance_km"] = replications["distance_m"] / 1000.0
 
-    fig, axes = plt.subplots(2, 2, figsize=(7.1, 6.6), sharex=True)
-    plotted: list[dict[str, object]] = []
-    deterministic_panels: set[int] = set()
+    def _render(*, wide: bool) -> tuple[list[Path], list[dict[str, object]]]:
+        """Draw the figure once, into a 2x2 grid or into a single row."""
+        shape = (1, len(PANELS)) if wide else (2, 2)
+        figsize = (11.6, 3.3) if wide else (7.1, 6.6)
+        fig, axes = plt.subplots(*shape, figsize=figsize, sharex=True)
+        plotted: list[dict[str, object]] = []
+        deterministic_panels: set[int] = set()
 
-    for panel_index, (metric, title, ylabel) in enumerate(PANELS):
-        ax = axes.flat[panel_index]
-        summary = block_bootstrap(replications, metric, GROUP_BY, ctx=ctx) if not degraded else None
+        for panel_index, (metric, title, ylabel) in enumerate(PANELS):
+            ax = axes.flat[panel_index]
+            summary = (
+                block_bootstrap(replications, metric, GROUP_BY, ctx=ctx) if not degraded else None
+            )
 
-        series_index = 0
-        for backdrop in BACKDROP_ORDER:
-            color = BACKDROP_COLOR[backdrop]
-            for duration in DURATION_ORDER:
-                style = DURATION_STYLE[duration]
-                means: list[float] = []
-                halves: list[float] = []
-                for position, level in enumerate(WAYPOINT_LEVELS):
-                    if not degraded:
-                        cell = replications[
-                            (replications["factor_backdrop"] == backdrop)
-                            & (replications["factor_duration"] == duration)
-                            & (replications["factor_ugv_waypoints"] == level)
-                        ]
-                        # A faint point per pooled (mast, vertical-community)
-                        # replicate. Seeded from panel/series/position so a
-                        # rebuild reproduces the same cloud layout. Where the
-                        # cell is exactly deterministic (every replicate has
-                        # the identical value), the jitter would spread the
-                        # points into a flat horizontal streak that looks
-                        # exactly like a drawn error bar -- the thing this
-                        # figure is careful not to draw -- so the cloud is
-                        # skipped there and the single value is left to the
-                        # summary marker plus the footnote.
-                        cell_values = cell[metric].to_numpy()
-                        if cell_values.size and np.ptp(cell_values) >= 1e-9:
-                            scenario_cloud(
-                                ax,
-                                position,
-                                cell_values,
-                                color=color,
-                                seed=ctx.seed + panel_index * 1000 + series_index * 100 + position,
-                                width=0.14,
-                                alpha=0.12,
-                                size=2.0,
-                            )
-                        for _, source_row in cell.iterrows():
-                            plotted.append(
-                                {
-                                    "panel": metric,
-                                    "factor_backdrop": backdrop,
-                                    "factor_duration": duration,
-                                    "waypoint_multiplier": WAYPOINT_MULTIPLIER[level],
-                                    "kind": "replicate",
-                                    "value": float(source_row[metric]),
-                                    "factor_ugv_mast": source_row["factor_ugv_mast"],
-                                    "factor_community_vertical": source_row[
-                                        "factor_community_vertical"
-                                    ],
-                                }
-                            )
+            series_index = 0
+            for backdrop in BACKDROP_ORDER:
+                color = BACKDROP_COLOR[backdrop]
+                for duration in DURATION_ORDER:
+                    style = DURATION_STYLE[duration]
+                    means: list[float] = []
+                    halves: list[float] = []
+                    for position, level in enumerate(WAYPOINT_LEVELS):
+                        if not degraded:
+                            cell = replications[
+                                (replications["factor_backdrop"] == backdrop)
+                                & (replications["factor_duration"] == duration)
+                                & (replications["factor_ugv_waypoints"] == level)
+                            ]
+                            # A faint point per pooled (mast, vertical-community)
+                            # replicate. Seeded from panel/series/position so a
+                            # rebuild reproduces the same cloud layout. Where the
+                            # cell is exactly deterministic (every replicate has
+                            # the identical value), the jitter would spread the
+                            # points into a flat horizontal streak that looks
+                            # exactly like a drawn error bar -- the thing this
+                            # figure is careful not to draw -- so the cloud is
+                            # skipped there and the single value is left to the
+                            # summary marker plus the footnote.
+                            cell_values = cell[metric].to_numpy()
+                            if cell_values.size and np.ptp(cell_values) >= 1e-9:
+                                scenario_cloud(
+                                    ax,
+                                    position,
+                                    cell_values,
+                                    color=color,
+                                    seed=ctx.seed
+                                    + panel_index * 1000
+                                    + series_index * 100
+                                    + position,
+                                    width=0.14,
+                                    alpha=0.12,
+                                    size=2.0,
+                                )
+                            for _, source_row in cell.iterrows():
+                                plotted.append(
+                                    {
+                                        "panel": metric,
+                                        "factor_backdrop": backdrop,
+                                        "factor_duration": duration,
+                                        "waypoint_multiplier": WAYPOINT_MULTIPLIER[level],
+                                        "kind": "replicate",
+                                        "value": float(source_row[metric]),
+                                        "factor_ugv_mast": source_row["factor_ugv_mast"],
+                                        "factor_community_vertical": source_row[
+                                            "factor_community_vertical"
+                                        ],
+                                    }
+                                )
 
-                        row = summary[
-                            (summary["factor_backdrop"] == backdrop)
-                            & (summary["factor_duration"] == duration)
-                            & (summary["factor_ugv_waypoints"] == level)
-                        ]
-                        mean = float(row["mean"].iloc[0])
-                        ci_low = float(row["ci_low"].iloc[0])
-                        ci_high = float(row["ci_high"].iloc[0])
-                        n_blocks = int(row["n_blocks"].iloc[0])
+                            row = summary[
+                                (summary["factor_backdrop"] == backdrop)
+                                & (summary["factor_duration"] == duration)
+                                & (summary["factor_ugv_waypoints"] == level)
+                            ]
+                            mean = float(row["mean"].iloc[0])
+                            ci_low = float(row["ci_low"].iloc[0])
+                            ci_high = float(row["ci_high"].iloc[0])
+                            n_blocks = int(row["n_blocks"].iloc[0])
+                        else:
+                            cov_cell = coverage[
+                                (coverage["factor_backdrop"] == backdrop)
+                                & (coverage["factor_duration"] == duration)
+                                & (coverage["waypoint_multiplier"] == WAYPOINT_MULTIPLIER[level])
+                            ]
+                            mean = float(cov_cell[AGGREGATE_COLUMN[metric]].mean())
+                            ci_low = ci_high = float("nan")
+                            n_blocks = 0
+
+                        means.append(mean)
+                        deterministic = (
+                            np.isfinite(ci_low) and (ci_high - ci_low) < _DETERMINISTIC_WIDTH
+                        )
+                        if deterministic:
+                            deterministic_panels.add(panel_index)
+                        halves.append(
+                            float(zero_width_safe(np.array([ci_low]), np.array([ci_high]))[0])
+                            if np.isfinite(ci_low)
+                            else 0.0
+                        )
+                        plotted.append(
+                            {
+                                "panel": metric,
+                                "factor_backdrop": backdrop,
+                                "factor_duration": duration,
+                                "waypoint_multiplier": WAYPOINT_MULTIPLIER[level],
+                                "kind": "summary",
+                                "value": mean,
+                                "ci_low": ci_low,
+                                "ci_high": ci_high,
+                                "n_blocks": n_blocks,
+                                "deterministic": deterministic,
+                            }
+                        )
+
+                    positions = np.arange(len(WAYPOINT_LEVELS))
+                    if degraded:
+                        ax.plot(
+                            positions,
+                            means,
+                            linestyle=style["linestyle"],
+                            marker=MARKER,
+                            markersize=4.5,
+                            color=color,
+                            markerfacecolor="white" if style["hollow"] else color,
+                            markeredgecolor=color,
+                            linewidth=1.2,
+                            zorder=4,
+                        )
                     else:
-                        cov_cell = coverage[
-                            (coverage["factor_backdrop"] == backdrop)
-                            & (coverage["factor_duration"] == duration)
-                            & (coverage["waypoint_multiplier"] == WAYPOINT_MULTIPLIER[level])
-                        ]
-                        mean = float(cov_cell[AGGREGATE_COLUMN[metric]].mean())
-                        ci_low = ci_high = float("nan")
-                        n_blocks = 0
+                        # yerr from a genuinely zero-width interval is floored by
+                        # zero_width_safe rather than drawn as nothing: a missing
+                        # bar reads as missing data, not as "measured and exact".
+                        ax.errorbar(
+                            positions,
+                            means,
+                            yerr=halves,
+                            linestyle=style["linestyle"],
+                            marker=MARKER,
+                            markersize=4.5,
+                            color=color,
+                            markerfacecolor="white" if style["hollow"] else color,
+                            markeredgecolor=color,
+                            linewidth=1.2,
+                            capsize=2.0,
+                            elinewidth=0.8,
+                            zorder=4,
+                        )
+                    series_index += 1
 
-                    means.append(mean)
-                    deterministic = (
-                        np.isfinite(ci_low) and (ci_high - ci_low) < _DETERMINISTIC_WIDTH
-                    )
-                    if deterministic:
-                        deterministic_panels.add(panel_index)
-                    halves.append(
-                        float(zero_width_safe(np.array([ci_low]), np.array([ci_high]))[0])
-                        if np.isfinite(ci_low)
-                        else 0.0
-                    )
-                    plotted.append(
-                        {
-                            "panel": metric,
-                            "factor_backdrop": backdrop,
-                            "factor_duration": duration,
-                            "waypoint_multiplier": WAYPOINT_MULTIPLIER[level],
-                            "kind": "summary",
-                            "value": mean,
-                            "ci_low": ci_low,
-                            "ci_high": ci_high,
-                            "n_blocks": n_blocks,
-                            "deterministic": deterministic,
-                        }
-                    )
+            ax.set_xticks(range(len(WAYPOINT_LEVELS)))
+            ax.set_xticklabels([f"{WAYPOINT_MULTIPLIER[level]}x" for level in WAYPOINT_LEVELS])
+            ax.set_xlim(-0.4, len(WAYPOINT_LEVELS) - 0.6)
+            ax.set_title(title, fontsize=8.5)
+            ax.set_ylabel(ylabel)
+            if wide or panel_index >= 2:
+                ax.set_xlabel("Waypoint multiplier")
+            panel_label(ax, panel_letter(panel_index))
 
-                positions = np.arange(len(WAYPOINT_LEVELS))
-                if degraded:
-                    ax.plot(
-                        positions,
-                        means,
-                        linestyle=style["linestyle"],
-                        marker=MARKER,
-                        markersize=4.5,
-                        color=color,
-                        markerfacecolor="white" if style["hollow"] else color,
-                        markeredgecolor=color,
-                        linewidth=1.2,
-                        zorder=4,
-                    )
-                else:
-                    # yerr from a genuinely zero-width interval is floored by
-                    # zero_width_safe rather than drawn as nothing: a missing
-                    # bar reads as missing data, not as "measured and exact".
-                    ax.errorbar(
-                        positions,
-                        means,
-                        yerr=halves,
-                        linestyle=style["linestyle"],
-                        marker=MARKER,
-                        markersize=4.5,
-                        color=color,
-                        markerfacecolor="white" if style["hollow"] else color,
-                        markeredgecolor=color,
-                        linewidth=1.2,
-                        capsize=2.0,
-                        elinewidth=0.8,
-                        zorder=4,
-                    )
-                series_index += 1
-
-        ax.set_xticks(range(len(WAYPOINT_LEVELS)))
-        ax.set_xticklabels([f"{WAYPOINT_MULTIPLIER[level]}x" for level in WAYPOINT_LEVELS])
-        ax.set_xlim(-0.4, len(WAYPOINT_LEVELS) - 0.6)
-        ax.set_title(title, fontsize=8.5)
-        ax.set_ylabel(ylabel)
-        if panel_index >= 2:
-            ax.set_xlabel("Waypoint multiplier")
-        panel_label(ax, panel_letter(panel_index))
-
-    # The figure's headline read for panel (c): pointed out directly rather
-    # than left for the reader to notice on their own, since a near-flat line
-    # among three others that are not flat is easy to read as "no effect"
-    # instead of "conserved total". A short leader line ties the text to the
-    # exact point it describes -- the open_large/d30 (2 km, 30-day) marker at
-    # 2x waypoints -- so it cannot be misread as pointing at whichever series
-    # happens to be nearby.
-    conserved_target = next(
-        (
-            (WAYPOINT_MULTIPLIER["wx2"], row["value"])
-            for row in plotted
-            if row.get("kind") == "summary"
-            and row["panel"] == "sites_x_passes"
-            and row["factor_backdrop"] == "open_large"
-            and row["factor_duration"] == "d30"
-            and row["waypoint_multiplier"] == WAYPOINT_MULTIPLIER["wx2"]
-        ),
-        None,
-    )
-    if conserved_target is not None:
-        _, conserved_value = conserved_target
-        target_position = WAYPOINT_LEVELS.index("wx2")
-        axes.flat[2].annotate(
-            "≈ conserved on the\n2 km, 30-day series",
-            xy=(target_position, conserved_value),
-            xytext=(target_position - 0.55, conserved_value - 260),
-            xycoords="data",
-            textcoords="data",
-            ha="center",
-            va="center",
-            fontsize=6.0,
-            color="0.3",
-            arrowprops={
-                "arrowstyle": "-",
-                "color": "0.5",
-                "lw": 0.6,
-                "shrinkA": 2,
-                "shrinkB": 4,
-            },
-        )
-
-    handles = [
-        plt.Line2D(
-            [],
-            [],
-            marker=MARKER,
-            linestyle=DURATION_STYLE[duration]["linestyle"],
-            color=BACKDROP_COLOR[backdrop],
-            markerfacecolor=(
-                "white" if DURATION_STYLE[duration]["hollow"] else BACKDROP_COLOR[backdrop]
+        # The figure's headline read for panel (c): pointed out directly rather
+        # than left for the reader to notice on their own, since a near-flat line
+        # among three others that are not flat is easy to read as "no effect"
+        # instead of "conserved total". A short leader line ties the text to the
+        # exact point it describes -- the open_large/d30 (2 km, 30-day) marker at
+        # 2x waypoints -- so it cannot be misread as pointing at whichever series
+        # happens to be nearby.
+        conserved_target = next(
+            (
+                (WAYPOINT_MULTIPLIER["wx2"], row["value"])
+                for row in plotted
+                if row.get("kind") == "summary"
+                and row["panel"] == "sites_x_passes"
+                and row["factor_backdrop"] == "open_large"
+                and row["factor_duration"] == "d30"
+                and row["waypoint_multiplier"] == WAYPOINT_MULTIPLIER["wx2"]
             ),
-            markeredgecolor=BACKDROP_COLOR[backdrop],
-            markersize=5.0,
-            label=f"{_backdrop_label(backdrop)}, {_duration_label(duration)}",
+            None,
         )
-        for backdrop in BACKDROP_ORDER
-        for duration in DURATION_ORDER
-    ]
-    fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
-    if degraded:
-        fig.text(
-            0.5,
-            0.055,
-            "Replication-level results were not found; drawn from aggregated means only "
-            "(no replicate cloud, no bootstrap interval).",
-            ha="center",
-            fontsize=6.0,
-            color="0.4",
-        )
-    fig.tight_layout(rect=(0, 0.1, 1, 1.0))
-    paths = save_figure(fig, ctx.output_dir, "fig04_space_time_allocation", formats=ctx.formats)
-    plt.close(fig)
+        if conserved_target is not None:
+            _, conserved_value = conserved_target
+            target_position = WAYPOINT_LEVELS.index("wx2")
+            axes.flat[2].annotate(
+                "≈ conserved on the\n2 km, 30-day series",
+                xy=(target_position, conserved_value),
+                xytext=(target_position - 0.55, conserved_value - 260),
+                xycoords="data",
+                textcoords="data",
+                ha="center",
+                va="center",
+                fontsize=6.0,
+                color="0.3",
+                arrowprops={
+                    "arrowstyle": "-",
+                    "color": "0.5",
+                    "lw": 0.6,
+                    "shrinkA": 2,
+                    "shrinkB": 4,
+                },
+            )
+
+        handles = [
+            plt.Line2D(
+                [],
+                [],
+                marker=MARKER,
+                linestyle=DURATION_STYLE[duration]["linestyle"],
+                color=BACKDROP_COLOR[backdrop],
+                markerfacecolor=(
+                    "white" if DURATION_STYLE[duration]["hollow"] else BACKDROP_COLOR[backdrop]
+                ),
+                markeredgecolor=BACKDROP_COLOR[backdrop],
+                markersize=5.0,
+                label=f"{_backdrop_label(backdrop)}, {_duration_label(duration)}",
+            )
+            for backdrop in BACKDROP_ORDER
+            for duration in DURATION_ORDER
+        ]
+        fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
+        if degraded:
+            fig.text(
+                0.5,
+                0.055,
+                "Replication-level results were not found; drawn from aggregated means only "
+                "(no replicate cloud, no bootstrap interval).",
+                ha="center",
+                fontsize=6.0,
+                color="0.4",
+            )
+        fig.tight_layout(rect=(0, 0.16 if wide else 0.1, 1, 1.0))
+        stem = "fig04_space_time_allocation_row" if wide else "fig04_space_time_allocation"
+        paths = save_figure(fig, ctx.output_dir, stem, formats=ctx.formats)
+        plt.close(fig)
+        return paths, plotted
+
+    paths, plotted = _render(wide=False)
+    paths = paths + _render(wide=True)[0]
 
     notes = [
         "Sources: analysis/paper_v1/data/ugv_realized_coverage.csv (factor_ugv_policy "
@@ -374,6 +388,8 @@ def build_space_time_allocation(ctx: FigureContext) -> FigureData | None:
         "the landscape, duration and waypoint count are fixed. Those intervals are "
         "drawn as a floored hairline (zero_width_safe) and the affected panels are "
         "annotated rather than left to look like missing error bars.",
+        "Also written as fig04_space_time_allocation_row: the identical figure with all "
+        "four panels in a single row, for a layout that needs the full page width.",
         "A feasibility panel is deliberately omitted: p_feasible is 1.0 in all rows of "
         "this arm and carries no signal.",
         "Landscape (colour) and survey duration (line style / marker fill) are both "

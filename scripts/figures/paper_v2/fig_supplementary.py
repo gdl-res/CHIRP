@@ -563,89 +563,102 @@ def build_route_policy(ctx: FigureContext) -> FigureData | None:
     work = frame.copy()
     work["distance_km"] = work["distance_m_mean"] / 1000.0
 
-    fig, axes_grid = plt.subplots(2, 2, figsize=(7.0, 5.4))
-    axes = axes_grid.ravel()
-    plotted: list[dict[str, object]] = []
+    def _render(*, wide: bool) -> tuple[list[Path], list[dict[str, object]]]:
+        """Draw the figure once, into a 2x2 grid or into a single row."""
+        shape = (1, len(_ROUTE_FIELDS)) if wide else (2, 2)
+        figsize = (11.2, 3.2) if wide else (7.0, 5.4)
+        fig, axes_grid = plt.subplots(*shape, figsize=figsize)
+        axes = axes_grid.ravel()
+        plotted: list[dict[str, object]] = []
 
-    for i, (column, title) in enumerate(_ROUTE_FIELDS):
-        ax = axes[i]
-        for b_index, backdrop in enumerate(_BACKDROP_ORDER):
-            style = _BACKDROP_STYLE[backdrop]
-            medians: list[float] = []
-            xs: list[float] = []
-            for p_index, policy in enumerate(_ROUTE_POLICY_ORDER):
-                cell = work[
-                    (work["factor_ugv_policy"] == policy) & (work["factor_backdrop"] == backdrop)
-                ]
-                x = p_index + (b_index - 0.5) * 0.30
-                xs.append(x)
-                if cell.empty:
-                    medians.append(float("nan"))
-                    continue
-                values = cell[column].to_numpy(dtype=float)
-                scenario_cloud(
-                    ax,
-                    x,
-                    values,
-                    color=style["color"],
-                    seed=ctx.seed + i * 31 + p_index * 5 + b_index,
-                    width=0.10,
-                    alpha=0.30,
-                    size=2.4,
-                )
-                median = summary_overlay(
-                    ax, x, values, color=style["color"], marker=style["marker"], size=6.0
-                )
-                medians.append(median)
-                for _, row in cell.iterrows():
-                    plotted.append(
-                        {
-                            "field": column,
-                            "factor_ugv_policy": policy,
-                            "factor_backdrop": backdrop,
-                            "factor_community_vertical": row["factor_community_vertical"],
-                            "factor_duration": row["factor_duration"],
-                            "factor_ugv_waypoints": row["factor_ugv_waypoints"],
-                            "factor_ugv_mast": row["factor_ugv_mast"],
-                            "value": float(row[column]),
-                        }
+        for i, (column, title) in enumerate(_ROUTE_FIELDS):
+            ax = axes[i]
+            for b_index, backdrop in enumerate(_BACKDROP_ORDER):
+                style = _BACKDROP_STYLE[backdrop]
+                medians: list[float] = []
+                xs: list[float] = []
+                for p_index, policy in enumerate(_ROUTE_POLICY_ORDER):
+                    cell = work[
+                        (work["factor_ugv_policy"] == policy)
+                        & (work["factor_backdrop"] == backdrop)
+                    ]
+                    x = p_index + (b_index - 0.5) * 0.30
+                    xs.append(x)
+                    if cell.empty:
+                        medians.append(float("nan"))
+                        continue
+                    values = cell[column].to_numpy(dtype=float)
+                    scenario_cloud(
+                        ax,
+                        x,
+                        values,
+                        color=style["color"],
+                        seed=ctx.seed + i * 31 + p_index * 5 + b_index,
+                        width=0.10,
+                        alpha=0.30,
+                        size=2.4,
                     )
-            ax.plot(
-                xs,
-                medians,
-                color=style["color"],
-                linestyle=style["linestyle"],
-                linewidth=1.0,
-                zorder=3,
+                    median = summary_overlay(
+                        ax, x, values, color=style["color"], marker=style["marker"], size=6.0
+                    )
+                    medians.append(median)
+                    for _, row in cell.iterrows():
+                        plotted.append(
+                            {
+                                "field": column,
+                                "factor_ugv_policy": policy,
+                                "factor_backdrop": backdrop,
+                                "factor_community_vertical": row["factor_community_vertical"],
+                                "factor_duration": row["factor_duration"],
+                                "factor_ugv_waypoints": row["factor_ugv_waypoints"],
+                                "factor_ugv_mast": row["factor_ugv_mast"],
+                                "value": float(row[column]),
+                            }
+                        )
+                ax.plot(
+                    xs,
+                    medians,
+                    color=style["color"],
+                    linestyle=style["linestyle"],
+                    linewidth=1.0,
+                    zorder=3,
+                )
+
+            ax.set_xticks(range(len(_ROUTE_POLICY_ORDER)))
+            ax.set_xticklabels(
+                [
+                    _short(p, "factor_ugv_policy").replace(" routing", "")
+                    for p in _ROUTE_POLICY_ORDER
+                ],
+                rotation=15,
+                ha="right",
+                fontsize=6.5,
             )
+            ax.set_xlim(-0.55, len(_ROUTE_POLICY_ORDER) - 0.45)
+            ax.set_title(title, fontsize=8)
+            panel_label(ax, panel_letter(i))
 
-        ax.set_xticks(range(len(_ROUTE_POLICY_ORDER)))
-        ax.set_xticklabels(
-            [_short(p, "factor_ugv_policy").replace(" routing", "") for p in _ROUTE_POLICY_ORDER],
-            rotation=15,
-            ha="right",
-            fontsize=6.5,
-        )
-        ax.set_xlim(-0.55, len(_ROUTE_POLICY_ORDER) - 0.45)
-        ax.set_title(title, fontsize=8)
-        panel_label(ax, panel_letter(i))
+        handles = [
+            plt.Line2D(
+                [],
+                [],
+                marker=_BACKDROP_STYLE[b]["marker"],
+                color=_BACKDROP_STYLE[b]["color"],
+                linestyle=_BACKDROP_STYLE[b]["linestyle"],
+                markersize=5.0,
+                label=_short(b, "factor_backdrop"),
+            )
+            for b in _BACKDROP_ORDER
+        ]
+        shared_legend(fig, handles, ncol=2)
+        fig.tight_layout(rect=(0, 0.12 if wide else 0.06, 1, 1.0))
+        stem = "figS5_route_policy_row" if wide else "figS5_route_policy"
+        paths = save_figure(fig, ctx.output_dir, stem, formats=ctx.formats)
+        plt.close(fig)
+        return paths, plotted
 
-    handles = [
-        plt.Line2D(
-            [],
-            [],
-            marker=_BACKDROP_STYLE[b]["marker"],
-            color=_BACKDROP_STYLE[b]["color"],
-            linestyle=_BACKDROP_STYLE[b]["linestyle"],
-            markersize=5.0,
-            label=_short(b, "factor_backdrop"),
-        )
-        for b in _BACKDROP_ORDER
-    ]
-    shared_legend(fig, handles, ncol=2)
-    fig.tight_layout(rect=(0, 0.06, 1, 1.0))
-    paths = save_figure(fig, ctx.output_dir, "figS5_route_policy", formats=ctx.formats)
-    plt.close(fig)
+    paths, plotted = _render(wide=False)
+    paths = paths + _render(wide=True)[0]
 
     # Two ratios, because the two summaries answer different questions and a
     # note that quoted one while the panel drew the other would be a figure
@@ -687,6 +700,8 @@ def build_route_policy(ctx: FigureContext) -> FigureData | None:
             f"({mean_large_rand:.2f}x and {mean_small_rand:.2f}x on means). Nothing has "
             "been adjusted toward 2.4x; the owner should reconcile the manuscript text "
             "against these measured values.",
+            "Also written as figS5_route_policy_row: the identical figure with all four "
+            "panels in a single row, for a layout that needs the full page width.",
             "Habitat-stratified routing interleaves habitat classes by construction, which "
             "maximises inter-waypoint distance; its cost shows up as travel distance, not as "
             "lost coverage, which is why sites-visited stays flat across policies.",
@@ -872,107 +887,125 @@ def build_propagation_robustness(ctx: FigureContext) -> FigureData | None:
         return None
 
     contexts = [c for c in _PROPAGATION_CONTEXT_ORDER if c in pair["factor_context"].unique()]
-    n_cols = 2
-    n_rows = (len(contexts) + n_cols - 1) // n_cols
-    fig, axes_grid = plt.subplots(
-        n_rows, n_cols, figsize=(7.0, 2.7 * n_rows), sharey=True, sharex=True
-    )
-    axes = axes_grid.ravel()
-    axes = np.atleast_1d(axes)
-    plotted: list[dict[str, object]] = []
 
-    coefficients = sorted(pair["veg_attenuation_db_per_m"].dropna().unique())
+    def _render(*, wide: bool) -> tuple[list[Path], list[dict[str, object]], str | None]:
+        """Draw the figure once, into a 2x2 grid or into a single row."""
+        n_cols = len(contexts) if wide else 2
+        n_rows = (len(contexts) + n_cols - 1) // n_cols
+        figsize = (11.2, 3.1) if wide else (7.0, 2.7 * n_rows)
+        fig, axes_grid = plt.subplots(n_rows, n_cols, figsize=figsize, sharey=True, sharex=True)
+        axes = axes_grid.ravel()
+        axes = np.atleast_1d(axes)
+        plotted: list[dict[str, object]] = []
 
-    for i, context in enumerate(contexts):
-        ax = axes[i]
-        equivalence_band(ax, tol=TOLERANCE)
-        panel = pair[pair["factor_context"] == context]
-        for formulation, linestyle in _PATH_FORMULATION_STYLE.items():
-            subset = panel[panel["path_formulation"] == formulation]
-            if subset.empty:
-                continue
+        coefficients = sorted(pair["veg_attenuation_db_per_m"].dropna().unique())
 
-            # Each coefficient is evaluated at three survey durations; a raw
-            # sort by coefficient alone would zigzag between duration cohorts
-            # sharing an x position. The faint cloud keeps that spread visible;
-            # the connected line is the duration-pooled mean, matching how the
-            # manuscript's own table collapses this dimension.
-            ax.scatter(
-                subset["veg_attenuation_db_per_m"],
-                subset["mean_difference"],
-                s=3.2**2,
-                color=_PATH_FORMULATION_COLOR[formulation],
-                alpha=0.25,
-                linewidths=0.0,
-                zorder=2,
-            )
-            means = (
-                subset.groupby("veg_attenuation_db_per_m")["mean_difference"].mean().sort_index()
-            )
-            ax.plot(
-                means.index,
-                means.to_numpy(),
-                marker=_PATH_FORMULATION_MARKER[formulation],
-                markersize=4.0,
-                markerfacecolor=(
-                    _PATH_FORMULATION_COLOR[formulation] if formulation == "midpoint" else "white"
-                ),
-                markeredgecolor=_PATH_FORMULATION_COLOR[formulation],
-                markeredgewidth=0.9,
-                linewidth=1.3,
-                linestyle=linestyle,
-                color=_PATH_FORMULATION_COLOR[formulation],
-                zorder=4,
-                label=_PATH_FORMULATION_LABEL[formulation],
-            )
-            for _, row in subset.iterrows():
-                plotted.append(
-                    {
-                        "factor_context": context,
-                        "factor_duration": row["factor_duration"],
-                        "metric": metric,
-                        "path_formulation": formulation,
-                        "veg_attenuation_db_per_m": float(row["veg_attenuation_db_per_m"]),
-                        "mean_difference": float(row["mean_difference"]),
-                        "ci_low": float(row["ci_low"]),
-                        "ci_high": float(row["ci_high"]),
-                        "n_pairs": int(row["n_pairs"]),
-                    }
+        for i, context in enumerate(contexts):
+            ax = axes[i]
+            equivalence_band(ax, tol=TOLERANCE)
+            panel = pair[pair["factor_context"] == context]
+            for formulation, linestyle in _PATH_FORMULATION_STYLE.items():
+                subset = panel[panel["path_formulation"] == formulation]
+                if subset.empty:
+                    continue
+
+                # Each coefficient is evaluated at three survey durations; a raw
+                # sort by coefficient alone would zigzag between duration cohorts
+                # sharing an x position. The faint cloud keeps that spread visible;
+                # the connected line is the duration-pooled mean, matching how the
+                # manuscript's own table collapses this dimension.
+                ax.scatter(
+                    subset["veg_attenuation_db_per_m"],
+                    subset["mean_difference"],
+                    s=3.2**2,
+                    color=_PATH_FORMULATION_COLOR[formulation],
+                    alpha=0.25,
+                    linewidths=0.0,
+                    zorder=2,
                 )
-        ax.set_xscale("log")
-        ax.set_xticks(coefficients)
-        ax.set_xticklabels([f"{c:g}" for c in coefficients], fontsize=6.5)
-        ax.xaxis.set_minor_formatter(NullFormatter())
-        ax.tick_params(axis="x", which="minor", length=0)
-        if i >= len(contexts) - n_cols:
-            ax.set_xlabel("Vegetation attenuation (dB/m)")
-        ax.set_title(_short(context, "factor_context"), fontsize=7)
-        panel_label(ax, panel_letter(i))
+                means = (
+                    subset.groupby("veg_attenuation_db_per_m")["mean_difference"]
+                    .mean()
+                    .sort_index()
+                )
+                ax.plot(
+                    means.index,
+                    means.to_numpy(),
+                    marker=_PATH_FORMULATION_MARKER[formulation],
+                    markersize=4.0,
+                    markerfacecolor=(
+                        _PATH_FORMULATION_COLOR[formulation]
+                        if formulation == "midpoint"
+                        else "white"
+                    ),
+                    markeredgecolor=_PATH_FORMULATION_COLOR[formulation],
+                    markeredgewidth=0.9,
+                    linewidth=1.3,
+                    linestyle=linestyle,
+                    color=_PATH_FORMULATION_COLOR[formulation],
+                    zorder=4,
+                    label=_PATH_FORMULATION_LABEL[formulation],
+                )
+                for _, row in subset.iterrows():
+                    plotted.append(
+                        {
+                            "factor_context": context,
+                            "factor_duration": row["factor_duration"],
+                            "metric": metric,
+                            "path_formulation": formulation,
+                            "veg_attenuation_db_per_m": float(row["veg_attenuation_db_per_m"]),
+                            "mean_difference": float(row["mean_difference"]),
+                            "ci_low": float(row["ci_low"]),
+                            "ci_high": float(row["ci_high"]),
+                            "n_pairs": int(row["n_pairs"]),
+                        }
+                    )
+            ax.set_xscale("log")
+            ax.set_xticks(coefficients)
+            ax.set_xticklabels([f"{c:g}" for c in coefficients], fontsize=6.5)
+            ax.xaxis.set_minor_formatter(NullFormatter())
+            ax.tick_params(axis="x", which="minor", length=0)
+            if i >= len(contexts) - n_cols:
+                ax.set_xlabel("Vegetation attenuation (dB/m)")
+            ax.set_title(_short(context, "factor_context"), fontsize=7)
+            panel_label(ax, panel_letter(i))
 
-    for spare in axes[len(contexts) :]:
-        spare.set_visible(False)
-    for row in range(n_rows):
-        axes[row * n_cols].set_ylabel("Static − UGV, source recall")
+        for spare in axes[len(contexts) :]:
+            spare.set_visible(False)
+        for row in range(n_rows):
+            axes[row * n_cols].set_ylabel("Static − UGV, source recall")
 
-    handles, labels = axes[0].get_legend_handles_labels()
-    seen: dict[str, object] = {}
-    for handle, label in zip(handles, labels, strict=True):
-        seen.setdefault(label, handle)
-    shared_legend(fig, list(seen.values()), ncol=2)
+        handles, labels = axes[0].get_legend_handles_labels()
+        seen: dict[str, object] = {}
+        for handle, label in zip(handles, labels, strict=True):
+            seen.setdefault(label, handle)
+        shared_legend(fig, list(seen.values()), ncol=2)
 
-    footnote = None
-    if changes is not None and len(changes):
-        n_total = len(changes)
-        n_changed = int(changes["formulation_changes_preference"].sum())
-        footnote = (
-            f"Formulation changes the preferred platform in {n_changed} of {n_total} matched "
-            f"contrasts ({100.0 * n_changed / n_total:.1f}%), across all four metrics."
-        )
-        fig.text(0.5, 0.045, footnote, ha="center", fontsize=6.8, color="0.35")
+        footnote = None
+        if changes is not None and len(changes):
+            n_total = len(changes)
+            n_changed = int(changes["formulation_changes_preference"].sum())
+            footnote = (
+                f"Formulation changes the preferred platform in {n_changed} of {n_total} matched "
+                f"contrasts ({100.0 * n_changed / n_total:.1f}%), across all four metrics."
+            )
+            fig.text(
+                0.5,
+                0.07 if wide else 0.045,
+                footnote,
+                ha="center",
+                fontsize=6.8,
+                color="0.35",
+            )
 
-    fig.tight_layout(rect=(0, 0.15, 1, 1.0))
-    paths = save_figure(fig, ctx.output_dir, "figS7_propagation_robustness", formats=ctx.formats)
-    plt.close(fig)
+        fig.tight_layout(rect=(0, 0.19 if wide else 0.15, 1, 1.0))
+        stem = "figS7_propagation_robustness_row" if wide else "figS7_propagation_robustness"
+        paths = save_figure(fig, ctx.output_dir, stem, formats=ctx.formats)
+        plt.close(fig)
+        return paths, plotted, footnote
+
+    paths, plotted, footnote = _render(wide=False)
+    paths = paths + _render(wide=True)[0]
 
     notes = [
         "Source: analysis/paper_v1/data/propagation_robustness.csv (Static vs UGV, source "
@@ -988,6 +1021,8 @@ def build_propagation_robustness(ctx: FigureContext) -> FigureData | None:
         "individual durations, so the spread a single mean hides stays visible.",
         "The shaded band is the predefined +/-0.02 effect-size tolerance, not a statistical "
         "equivalence interval.",
+        "Also written as figS7_propagation_robustness_row: the identical figure with all four "
+        "panels in a single row, for a layout that needs the full page width.",
     ]
     if footnote is not None:
         notes.append(f"Global check (verified, reproduces exactly): {footnote}")

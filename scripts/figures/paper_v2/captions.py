@@ -21,6 +21,30 @@ from __future__ import annotations
 __all__ = ["CAPTIONS", "caption"]
 
 CAPTIONS: dict[str, str] = {
+    "fig01_simulation_schematic": (
+        "The simulation resolves a forest survey into a latent ecological world, a "
+        "platform-specific sampling geometry over that world, and an acoustic observation "
+        "process that turns calls into detections. All panels show one seeded realization "
+        "on a 400 m easy-terrain landscape over a one-day window, with both acoustic "
+        "masking and behavioural suppression active. (a) The latent world every platform "
+        "shares: canopy cover (shading), the 100 m ecological support lattice of 16 cells "
+        "with each cell's circle sized by the number of guilds present in it (4 to 8 of "
+        "12), and the 102 callers placed within it, with marker shape giving the vertical "
+        "stratum a caller occupies. (b) What each platform's sampling realizes over that "
+        "same world: static stations at all 16 support cells, against 12 UAV and 9 UGV "
+        "waypoints, drawn as nested marks because all three platforms draw waypoints from "
+        "the same lattice and their positions coincide exactly. The first pass of each "
+        "mobile route is shown, the UGV constrained to the traversability graph and routed "
+        "around impassable cells (grey), each returning to its base (star). (c) Every "
+        "evaluated call-receiver pair, as received level against source-receiver distance, "
+        "faint where the pair went undetected and solid where it was detected; horizontal "
+        "lines mark each platform's median noise floor, which carries the platform's own "
+        "self-noise and sits about 10 dB higher for the hovering UAV than for the two "
+        "ground-level platforms. Inset: the model's detection probability as a function of "
+        "signal-to-noise ratio. Routes are reconstructed rather than replayed, because no "
+        "route geometry is stored in any result file; each reconstruction reproduces its "
+        "own survey's reported travel distance exactly."
+    ),
     "fig02_static_ugv_duration": (
         "Static and UGV survey performance shifted with survey duration, and the apparent "
         "overlap between them depended strongly on the response metric. Panels show "

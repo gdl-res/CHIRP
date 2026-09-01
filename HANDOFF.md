@@ -8,6 +8,9 @@ State of the static-vs-UAV-vs-UGV simulation study for the next agent. Read:
   each manuscript section, including the one claim that must be revised.
 - `analysis/paper_v1/analysis_plan.md` — the programme's design, factor grids,
   cell counts and pre-registered hypotheses.
+- `figures/paper_v2/figure_validation_report.txt` — **read before citing any
+  figure number**: which manuscript anchors reproduce, and the one that does
+  not.
 - `docs/corrected_model_report.md` — the corrected (v2) model. Read before
   changing scientific behaviour.
 - `docs/assumptions.md` — first-order model assumptions.
@@ -32,6 +35,11 @@ Three defects that invalidated parts of the previous programme are fixed:
 3. the missing realized-attenuation column, without which the attenuation
    sweep could not be audited.
 
+**The `paper_v2` figure set is complete.** Twelve figures redrawn for the
+revised argument from the same `paper_v1` analysis tables — a redraw, not a
+reanalysis. No experiment was re-run and `figures/paper_v1/` is untouched as
+the rollback reference. See §1b.
+
 **The headline scientific result is that one of the draft's claims does not
 survive.** "Static and standard UGV performance overlap substantially" holds on
 species richness recall (42% of replications at ceiling) and largely dissolves
@@ -45,10 +53,10 @@ network's wins rise from 28 to 49. See `manuscript_implications.md`.
 | | |
 |---|---|
 | branch | `corrective-model-v2` (branched from `main`) |
-| latest commit | `93e9a36` |
+| latest commit | `76fa1c6` |
 | `main` | `866f758`, unchanged |
-| tests | **1234 passed** (`python -m pytest -q`), ~6 min |
-| lint / types | `ruff check src tests scripts` clean; `mypy src` clean (99 files) |
+| tests | **1247 passed** (`python -m pytest -q`), ~6.5 min |
+| lint / types | `mypy src` clean (99 files); `ruff check src tests scripts` reports **1 pre-existing error** — an unsorted import block in `scripts/make_paper_figures.py`, the oldest figure programme. Present at `0aa7df3`, before `paper_v2`. Nothing under `scripts/figures/paper_v2/` is implicated. |
 | pre-flight | `python scripts/validate_paper_v1_manifests.py` → **88/88** |
 | analysis QC | `python scripts/analyze_paper_v1.py` → **52/52** |
 | reproduction gates | `python scripts/check_paper_v1_reproduction.py` → 6/6 bit-identical vs `core_v3` |
@@ -109,12 +117,82 @@ python scripts/make_paper_v1_results_doc.py
 
 ---
 
-## 1b. What to do next
+## 1b. The paper_v2 figure programme
+
+A **redraw, not a reanalysis.** It reads the same tables under
+`analysis/paper_v1/data/`; no experiment is re-run; `figures/paper_v1/` is left
+byte-untouched as the rollback reference. Built because the revised argument
+turns on effect sizes the previous figures could not show.
+
+| | main text | why it changed |
+|---|---|---|
+| Fig 2 | Static-UGV paired difference across duration, by metric | **new.** The old `fig02_preference_map` showed *which* platform won, not by how much, so it could show neither the shift with duration nor the compression of richness recall into the tolerance band |
+| Fig 3 | microphone ladder | redrawn with scenario-level spread visible behind the summary |
+| Fig 4 | space-time allocation | adds travel distance; sites and passes no longer share a log axis |
+| Fig 5 | masking vs behavioural suppression | promoted from the supplement (was `figS11`) |
+| Fig 6 | deployability vs conditional performance | promoted from the supplement (was `figS05`) |
+| S1-S7 | saturation, attrition, tolerance sensitivity, effect-size ECDF, route policy, seed stability, propagation | restyled from the `paper_v1` supplement |
+
+Deliverables: 12 figures x PDF/SVG/PNG (14 MB), a plotted-value CSV per figure,
+`README.md`, `captions.md`, and `figure_validation_report.txt`.
+
+### The validation gate
+
+`scripts/figures/paper_v2/validate.py` checks every number the manuscript
+reports **before the first figure is drawn** and aborts the build on a
+mismatch. A wrong figure is worse than no figure: it is citable.
+
+**68 of 69 anchors reproduce exactly** — all six pairwise preference totals,
+the by-duration splits, the ceiling frequencies (42.1 / 7.8 / 49.7 / 0.0%),
+the twelve mechanism means, the waypoint ledger, the feasibility counts.
+
+The exception is recorded as an advisory rather than a hard failure: a hard
+failure aborts the whole build, and one soft magnitude claim in a supplementary
+panel should not stop twelve figures from being drawn. It is still reported at
+the top of every run and in the report. See §6.2.
+
+### Reproduce
+
+```bash
+python scripts/make_paper_v2_figures.py                       # ~1 min, no simulation
+python scripts/make_paper_v2_figures.py --only fig02_static_ugv_duration
+cat figures/paper_v2/figure_validation_report.txt
+```
+
+Output is byte-reproducible: two consecutive rebuilds give identical PNGs.
+`.pdf` and `.svg` still churn on every rebuild because matplotlib embeds a
+creation timestamp — see §6.2.
+
+### One trap, already sprung
+
+Figures 5 and 6 originally seeded their jitter from `hash(platform)`. **CPython
+salts string hashing once per interpreter run**, so the scatter moved on every
+rebuild and neither figure was reproducible. The figures looked correct either
+way; only a byte comparison exposes it. Fixed in `76fa1c6` by indexing into
+`PLATFORM_ORDER`.
+
+Two consequences worth carrying forward:
+
+- **Never derive a seed from `hash()` of a string.** Use a fixed order or an
+  explicit mapping.
+- **A reproducibility test must fork.** The first version of the regression
+  test called the driver twice *in one process*, where the salt is constant —
+  it passed happily with the bug present. `test_rebuilding_is_byte_identical`
+  now runs two `subprocess` invocations. Any in-process reproducibility check
+  elsewhere in this repo has the same blind spot.
+
+---
+
+## 1c. What to do next
 
 The single blocking item is **human review of
 `analysis/paper_v1/manuscript_implications.md`**, which recommends revising an
 abstract claim. That is an authors' decision, not a computational one, and
 nothing else should start before it.
+
+Two smaller decisions are also authors' calls and are cheap to settle: the
+route-policy ratio that does not reproduce, and whether the metric rename
+propagates to the tables. Both are in §6.2.
 
 Everything still open is in §6.2; the ordered plan is §7.
 
@@ -238,6 +316,26 @@ duration, and vegetation-attenuation magnitude.
 | `analysis/paper_v1/` | 21 data tables, Tables S1-S10, quality control, `label_map.csv` (internal-to-published names), and the three manuscript documents |
 | `figures/paper_v1/` | 14 figures x PDF/SVG/PNG plus plotted-value CSVs |
 
+### 3.0b paper_v2 figures (all committed)
+
+| path | why |
+|---|---|
+| `scripts/figures/paper_v2/validate.py` | every manuscript anchor as an explicit assertion, with the counting basis named per anchor; writes the validation report and aborts the build on a mismatch |
+| `scripts/figures/paper_v2/primitives.py` | the shared grammar — scenario cloud, median overlay, zero line + tolerance band, ceiling note. None of it computes an inferential quantity; that split is deliberate |
+| `scripts/figures/paper_v2/replications.py` | projected parquet loads for the figures that show spread; raises rather than silently row-bootstrapping if `truth_id` is absent |
+| `scripts/figures/paper_v2/captions.py` | captions in the brief's four-sentence form, kept together so tense and direction conventions stay consistent |
+| `scripts/figures/paper_v2/fig0{2..6}_*.py` | one module per main-text figure, so builders can be revised independently |
+| `scripts/figures/paper_v2/fig_supplementary.py` | S1-S7 |
+| `scripts/make_paper_v2_figures.py` | driver; runs validation first, emits README + captions |
+| `tests/unit/test_paper_v2_validation.py` | anchors pass on the real tables; a corrupted frame is rejected; the two microphone counting bases are both checked |
+| `tests/integration/test_paper_v2_figures.py` | batch renders; validation gates rendering; **rebuild is byte-identical across separate interpreter processes** |
+| `figures/paper_v2/` | 12 figures x PDF/SVG/PNG, plotted-value CSVs, README, captions, validation report |
+| `claude_code_figure_instructions.md` | the brief the programme implements |
+
+Reused unchanged: `scripts/figures/style.py` (the palette already matched the
+brief), `scripts/figures/data.py` (`paired_block_bootstrap`, 2000 resamples
+over `truth_id`), `scripts/paper/labels.py`.
+
 ### 3.1 Source changes
 
 | path | change |
@@ -310,14 +408,19 @@ budget caps (calibrated to a 1-day pilot survey scale, not to real budgets).
 Verified on the final tree:
 
 ```
-python -m pytest -q                              -> 1234 passed  (~6 min)
-ruff check src tests scripts                     -> All checks passed
+python -m pytest -q                              -> 1247 passed  (~6.5 min)
+ruff check src tests scripts                     -> 1 pre-existing error (see §1)
+ruff check src tests scripts/figures/paper_v2    -> All checks passed
 mypy src                                         -> no issues in 99 source files
 python scripts/validate_paper_v1_manifests.py    -> 88/88
 python scripts/analyze_paper_v1.py               -> 52/52 quality-control checks
 python scripts/check_paper_v1_reproduction.py    -> 6/6 bit-identical vs core_v3
 python scripts/check_sensitivity_baseline.py     -> bit-identical, 90/90 rows
+python scripts/make_paper_v2_figures.py          -> 68/69 anchors, 12 figures
 ```
+
+Figure reproducibility was checked by byte comparison, not by eye: two
+consecutive full rebuilds produce identical PNGs for all twelve figures.
 
 Measured cost on 20 cores / 31 GB: **~5.4-13 core-seconds per replication**,
 ~1.1-1.3 GB resident per worker including the 30-day cells, so `-j 18` fits.
@@ -340,6 +443,46 @@ together is under 12 h.
 | `forest-acoustics resume` ran sequentially | takes `-j` |
 
 ### 6.2 Still open
+
+**From the `paper_v2` figure set.** The first two need an authors' decision,
+not a code change; the rest are engineering:
+
+- **The route-policy ratio in the manuscript does not reproduce.** The text
+  states habitat-stratified routing costs about **2.4x** the coverage-policy
+  travel distance. Neither summary gives that: **2.71x** as a ratio of means,
+  **3.73x** as a ratio of medians (2 km landscape); 1.62x / 1.51x at 400 m. The
+  *ordering* claim (random > stratified > coverage) holds everywhere. Figure S5
+  plots and reports the measured values; nothing was adjusted toward 2.4x.
+  **This is the one anchor that fails, and it is in the manuscript text.**
+- **The metric rename splits the deliverables.** `paper_v2` figures publish
+  **"Support richness recall"**; `analysis/paper_v1/tables/` and
+  `manuscript_insertions.tex` still say "Species richness recall" for the same
+  `support_richness_recall` column. The rename was scoped to `paper_v2` so
+  `paper_v1` stays byte-stable. Propagating it means editing
+  `scripts/paper/labels.py:36` and regenerating Tables S1-S12 and
+  `label_map.csv`.
+- **Figure 5 interval widths are approximate.** Scenario context is pooled out
+  of the bootstrap grouping, and about a third of `truth_id` blocks span
+  several contexts unevenly, so the raw percentile bounds sit off-centre from
+  the row-weighted mean — occasionally past it. The drawn interval is the
+  bootstrap half-width re-centred on the published mean. Point estimates are
+  exact; **widths are approximate and their placement is imposed rather than
+  estimated.** The principled fix is to bootstrap the row-weighted mean instead
+  of reusing the block-mean helper.
+- **Figure 3's ladder is a reduced design** — 4 of 9 contexts, attenuation
+  {0, 0.02 dB/m}, 1- and 7-day windows only, **no 30-day arm** — and its
+  contrast count is not constant across the axis (n = 16 / 32 / 32), because a
+  static array-gain dimension exists only at 2 and 4 microphones. Both are
+  disclosed in the caption. Do not read a 30-day claim off that figure.
+- **`.pdf` and `.svg` churn on every rebuild.** Matplotlib embeds a creation
+  timestamp, so a full rebuild rewrites all 24 vector files even when content
+  is unchanged, and git stores fresh blobs each time. `.git` is already 89 MB
+  against 46 MB of tracked figures. Fixable with `SOURCE_DATE_EPOCH` or by
+  passing `metadata={'CreationDate': None}` to `savefig` in
+  `scripts/figures/style.py` — but that module is shared with `paper_v1`, so
+  changing it rewrites those outputs too.
+
+**Longer-standing:**
 
 - **The occupancy metrics remain worse than a base-rate predictor**, and are
   excluded from every reported result. Unchanged in priority across four
@@ -374,10 +517,16 @@ together is under 12 h.
    and source recall as co-primary because they disagree. If the manuscript
    wants a single headline metric, the choice needs to be made and justified
    rather than inherited.
-3. **Fix the occupancy story** — unchanged in priority across four handoffs.
-4. **Consider static deployment disturbance**, the remaining asymmetry in the
+3. **Reconcile the route-policy ratio** (§6.2). A number in the manuscript text
+   does not reproduce from the data. Cheap to settle, and it is the only
+   failing anchor in the figure set.
+4. **Decide whether "Support richness recall" propagates** to Tables S1-S12 and
+   `manuscript_insertions.tex`, or whether the figures revert to the older
+   name. The two must not ship disagreeing.
+5. **Fix the occupancy story** — unchanged in priority across four handoffs.
+6. **Consider static deployment disturbance**, the remaining asymmetry in the
    mobile-versus-static comparison.
-5. Lower priority: continuous Sobol; real landscapes; remaining budget types;
+7. Lower priority: continuous Sobol; real landscapes; remaining budget types;
    hybrid platform.
 
 ---
@@ -389,14 +538,17 @@ cd /home/gdlres/Desktop/CHIRP
 git checkout corrective-model-v2          # main is at 866f758
 
 pip install -e '.[dev]'                   # only if the environment is fresh
-python -m pytest -q                       # expect 1234 passed
-ruff check src tests scripts && mypy src
+python -m pytest -q                       # expect 1247 passed
+mypy src                                  # clean
+ruff check src tests scripts              # 1 pre-existing error, see §1
 
 # --- read the results, no simulation ----------------------------------------
 less analysis/paper_v1/results_summary.md          # everything, generated
 less analysis/paper_v1/manuscript_implications.md  # what it means per section
 less analysis/paper_v1/quality_control.md          # 38/38
 open figures/paper_v1/                             # 14 figures + README
+open figures/paper_v2/                             # 12 revised figures + captions
+less figures/paper_v2/figure_validation_report.txt # 68/69 anchors; read the FLAG
 open analysis/paper_v1/tables/                     # Tables S1-S10, CSV + LaTeX
 
 # --- rebuild the derived outputs (minutes, no simulation) -------------------
@@ -404,6 +556,7 @@ python scripts/analyze_paper_v1.py
 python scripts/make_paper_v1_tables.py
 python scripts/make_paper_v1_figures.py
 python scripts/make_paper_v1_results_doc.py
+python scripts/make_paper_v2_figures.py            # revised figure set, ~1 min
 
 # --- re-run the programme from scratch (~55 h at -j 18) --------------------
 python scripts/gen_paper_v1_manifests.py

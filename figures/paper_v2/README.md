@@ -30,9 +30,26 @@ the argument and how they are drawn; the underlying analysis is unchanged, and
 `figure_validation_report.txt` records every anchor checked, the source file per
 figure, and any discrepancy. The build aborts if an anchor stops reproducing.
 
-Generated 2026-08-21T10:21:33+00:00.
+Generated 2026-09-01T10:25:00+00:00.
 
 ## Figures
+
+### `fig01_simulation_schematic` — Simulation framework: shared realization, platform sampling, and observation
+
+> The simulation resolves a forest survey into a latent ecological world, a platform-specific sampling geometry over that world, and an acoustic observation process that turns calls into detections. All panels show one seeded realization on a 400 m easy-terrain landscape over a one-day window, with both acoustic masking and behavioural suppression active. (a) The latent world every platform shares: canopy cover (shading), the 100 m ecological support lattice of 16 cells with each cell's circle sized by the number of guilds present in it (4 to 8 of 12), and the 102 callers placed within it, with marker shape giving the vertical stratum a caller occupies. (b) What each platform's sampling realizes over that same world: static stations at all 16 support cells, against 12 UAV and 9 UGV waypoints, drawn as nested marks because all three platforms draw waypoints from the same lattice and their positions coincide exactly. The first pass of each mobile route is shown, the UGV constrained to the traversability graph and routed around impassable cells (grey), each returning to its base (star). (c) Every evaluated call-receiver pair, as received level against source-receiver distance, faint where the pair went undetected and solid where it was detected; horizontal lines mark each platform's median noise floor, which carries the platform's own self-noise and sits about 10 dB higher for the hovering UAV than for the two ground-level platforms. Inset: the model's detection probability as a function of signal-to-noise ratio. Routes are reconstructed rather than replayed, because no route geometry is stored in any result file; each reconstruction reproduces its own survey's reported travel distance exactly.
+
+- Source: one realization rebuilt from configs/experiments/paper_g_disturbance.yaml, cell {'context': 'anchor', 'disturbance': 'both_mechanisms', 'duration': 'd1'}, replication 0. No stored result file carries this geometry; the latent truth and all three surveys are recomputed deterministically at build time.
+- All three surveys are asserted to carry the same truth_id (f9842bafce1c6d71); the build aborts otherwise. That assertion is panel (a)'s premise.
+- The DELIVERABLES are the independent figure files written into figures/ (fig02a_shared_ecological_realization, fig02b_platform_sampling, fig02c_acoustic_behavioural_observation, plus the combined fig02ab_realization_and_sampling, which overlays the (a) and (b) layers on one map under a single common legend). Each is a figure in its own right and they are NEVER merged in the manuscript. The side-by-side composite this programme registers under its own stem is an internal contact sheet for the figure set, not a manuscript figure; it exists because the driver, README, captions and contract tests all require a figure and a plotted-values CSV under the registered stem.
+- Vertical strata are the MODEL's height bands (VERTICAL_STRATUM_EDGES_M = 2, 10, 25 m), not guild-id prefixes. The two disagree here: 4 understory_* callers fall in the ground band and 2 canopy_* callers in high_canopy, so binning by name would have mislabelled 6 of 102 sources.
+- UGV route reconstructed as graph shortest paths, base -> stops -> base per pass: 5263.9192 m against the survey's reported 5263.9192 m. UAV route as straight legs with sortie breaks read off the realized interval clock: 13340.0073 m against 13340.0073 m. Both exact, which is what makes the drawn routes the executed routes.
+- Only the first pass of each mobile route is drawn; the UAV repeats its pass 6 times and the UGV 4 times over the one-day window.
+- Movement is inert in this scenario (movement_speed_m_per_day = 0), so call emission positions equal source positions and no movement tracks exist. None are drawn, and no caption claims any.
+- No unreachable UGV targets exist in this realization (one connected component of 361 nodes, all reachable from the base), so that encoding is omitted rather than fabricated.
+- The base marker stands for BOTH the UAV and UGV bases: neither platform config sets a base, so both default to the grid centre and coincide exactly.
+- Schematic elements are confined to the two mechanism boxes under panel (c), the panel (a) callouts and the propagation-loss note; every spatial element in panels (a) and (b) is drawn from the realization. The validation report classifies each one.
+- Files: `fig02a_shared_ecological_realization.pdf`, `fig02a_shared_ecological_realization.svg`, `fig02a_shared_ecological_realization.png`, `fig02b_platform_sampling.pdf`, `fig02b_platform_sampling.svg`, `fig02b_platform_sampling.png`, `fig02c_acoustic_behavioural_observation.pdf`, `fig02c_acoustic_behavioural_observation.svg`, `fig02c_acoustic_behavioural_observation.png`, `fig02ab_realization_and_sampling.pdf`, `fig02ab_realization_and_sampling.svg`, `fig02ab_realization_and_sampling.png`, `fig01_simulation_schematic.pdf`, `fig01_simulation_schematic.svg`, `fig01_simulation_schematic.png`
+- Plotted values: `data/fig01_simulation_schematic.csv` (170 rows)
 
 ### `fig02_static_ugv_duration` — Static against UGV across survey duration, for both headline metrics
 
@@ -70,9 +87,10 @@ Generated 2026-08-21T10:21:33+00:00.
 - Summary points are group means with a 95% matched-block percentile interval (block_bootstrap over truth_id, 2000 resamples), grouped by landscape, duration and waypoint multiplier.
 - factor_ugv_mast and factor_community_vertical vary within each plotted group and are POOLED, not shown: routing outcomes here (sites visited, passes, distance) do not depend on mast height or vertical community structure, so pooling adds density to the cloud rather than concealing a real axis.
 - Zero-width bootstrap intervals are genuine, not missing data: several cells -- most visibly sites visited and passes per site on the 2 km landscape -- are deterministic across replications, because the coverage route is fixed once the landscape, duration and waypoint count are fixed. Those intervals are drawn as a floored hairline (zero_width_safe) and the affected panels are annotated rather than left to look like missing error bars.
+- Also written as fig04_space_time_allocation_row: the identical figure with all four panels in a single row, for a layout that needs the full page width.
 - A feasibility panel is deliberately omitted: p_feasible is 1.0 in all rows of this arm and carries no signal.
 - Landscape (colour) and survey duration (line style / marker fill) are both drawn inside each of the four panels rather than as a separate 2x4 grid, so the sites x passes conservation is visible within one axis per response.
-- Files: `fig04_space_time_allocation.pdf`, `fig04_space_time_allocation.svg`, `fig04_space_time_allocation.png`
+- Files: `fig04_space_time_allocation.pdf`, `fig04_space_time_allocation.svg`, `fig04_space_time_allocation.png`, `fig04_space_time_allocation_row.pdf`, `fig04_space_time_allocation_row.svg`, `fig04_space_time_allocation_row.png`
 - Plotted values: `data/fig04_space_time_allocation.csv` (13008 rows)
 
 ### `fig05_masking_behaviour` — UAV detections and source recall, masking alone against behaviour alone
@@ -156,8 +174,9 @@ Generated 2026-08-21T10:21:33+00:00.
 - Source: analysis/paper_v1/data/ugv_realized_coverage.csv, grouped by factor_ugv_policy and factor_backdrop; each cloud point is one scenario cell (community vertical structure x survey window x waypoint multiplier x mast height), and the large symbol is the DESCRIPTIVE MEDIAN across those cells.
 - As expected, sites visited and sorties are similar across policies -- the policies differ in which sites they choose, not how many -- while travel distance differs strongly.
 - DISCREPANCY WITH THE MANUSCRIPT BRIEF: the brief states habitat-stratified routing costs about 2.4x the coverage-policy travel distance. It does not reproduce on either summary. Ratio of MEANS across cells (the basis the aggregate tables use): 2.71x on the 2 km landscape and 1.62x on the 400 m landscape. Ratio of MEDIANS (the summary this panel actually draws): 3.73x and 1.51x. Random routing costs more still (3.10x and 1.78x on means). Nothing has been adjusted toward 2.4x; the owner should reconcile the manuscript text against these measured values.
+- Also written as figS5_route_policy_row: the identical figure with all four panels in a single row, for a layout that needs the full page width.
 - Habitat-stratified routing interleaves habitat classes by construction, which maximises inter-waypoint distance; its cost shows up as travel distance, not as lost coverage, which is why sites-visited stays flat across policies.
-- Files: `figS5_route_policy.pdf`, `figS5_route_policy.svg`, `figS5_route_policy.png`
+- Files: `figS5_route_policy.pdf`, `figS5_route_policy.svg`, `figS5_route_policy.png`, `figS5_route_policy_row.pdf`, `figS5_route_policy_row.svg`, `figS5_route_policy_row.png`
 - Plotted values: `data/figS5_route_policy.csv` (1296 rows)
 
 ### `figS6_seed_stability` — Agreement of the preferred platform across two independent master seeds
@@ -180,6 +199,7 @@ Generated 2026-08-21T10:21:33+00:00.
 - Zero attenuation is omitted: the two formulations are identical there by construction, so the programme runs it once rather than twice.
 - Each coefficient is evaluated at three survey durations (1/7/30 days); the plotted line is the duration-pooled mean and the faint points behind it are the three individual durations, so the spread a single mean hides stays visible.
 - The shaded band is the predefined +/-0.02 effect-size tolerance, not a statistical equivalence interval.
+- Also written as figS7_propagation_robustness_row: the identical figure with all four panels in a single row, for a layout that needs the full page width.
 - Global check (verified, reproduces exactly): Formulation changes the preferred platform in 7 of 1200 matched contrasts (0.6%), across all four metrics.
-- Files: `figS7_propagation_robustness.pdf`, `figS7_propagation_robustness.svg`, `figS7_propagation_robustness.png`
+- Files: `figS7_propagation_robustness.pdf`, `figS7_propagation_robustness.svg`, `figS7_propagation_robustness.png`, `figS7_propagation_robustness_row.pdf`, `figS7_propagation_robustness_row.svg`, `figS7_propagation_robustness_row.png`
 - Plotted values: `data/figS7_propagation_robustness.csv` (80 rows)

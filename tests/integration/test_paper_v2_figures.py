@@ -41,7 +41,7 @@ figures_script = _load_script_module("make_paper_v2_figures")
 
 
 def test_every_registered_builder_is_callable() -> None:
-    assert len(figures_script.BUILDERS) == 12
+    assert len(figures_script.BUILDERS) == 13
     assert all(callable(builder) for builder in figures_script.BUILDERS.values())
 
 

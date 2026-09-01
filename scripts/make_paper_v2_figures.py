@@ -31,6 +31,7 @@ from figures.paper_v2 import (  # noqa: E402
     DATA_DIR,
     RESULTS_DIR,
     captions,
+    fig01_schematic,
     fig02_duration,
     fig03_microphones,
     fig04_allocation,
@@ -41,6 +42,7 @@ from figures.paper_v2 import (  # noqa: E402
 )
 
 BUILDERS = {
+    "fig01_simulation_schematic": fig01_schematic.build_simulation_schematic,
     "fig02_static_ugv_duration": fig02_duration.build_static_ugv_duration,
     "fig03_microphone_ladder": fig03_microphones.build_microphone_ladder,
     "fig04_space_time_allocation": fig04_allocation.build_space_time_allocation,

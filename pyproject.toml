@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "Simulation framework for comparing static, UAV, and UGV forest acoustic-monitoring strategies."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "TODO(owner): choose and add a license. No license selected yet." }
-# TODO(owner): set authors/license
+license = { text = "Apache-2.0" }
+# TODO(owner): set authors
 authors = []
 dependencies = [
     "numpy",

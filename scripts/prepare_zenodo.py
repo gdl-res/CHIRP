@@ -46,6 +46,9 @@ SOURCE_EXCLUDE_FILES: frozenset[str] = frozenset(
         "HANDOFF.md",
         "claude_code_figure_instructions.md",
         "CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md",
+        # Deposit tooling: it names the withheld files in order to scrub them.
+        "scripts/prepare_zenodo.py",
+        "tests/unit/test_prepare_zenodo.py",
     }
 )
 #: Results and figures are deposited in their own archives, restricted to what the

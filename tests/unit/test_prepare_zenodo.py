@@ -128,3 +128,8 @@ def test_find_forbidden(tmp_path: Path) -> None:
     assert pz.find_forbidden("a/x.bin", f)
     assert pz.find_forbidden("a/.claude/y", b"ok")
     assert pz.find_forbidden("a/ok.txt", b"clean text") is None
+
+
+def test_packaging_tooling_withheld_from_source() -> None:
+    assert pz.is_source_excluded("scripts/prepare_zenodo.py")
+    assert pz.is_source_excluded("tests/unit/test_prepare_zenodo.py")

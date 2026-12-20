@@ -40,6 +40,10 @@ revised argument from the same `paper_v1` analysis tables — a redraw, not a
 reanalysis. No experiment was re-run and `figures/paper_v1/` is untouched as
 the rollback reference. See §1b.
 
+**A Zenodo deposit is uploaded as a draft but not published.** All seven
+files are on draft `25461903` and their md5s are verified. Creators are still
+empty. See §1d.
+
 **The headline scientific result is that one of the draft's claims does not
 survive.** "Static and standard UGV performance overlap substantially" holds on
 species richness recall (42% of replications at ceiling) and largely dissolves
@@ -53,7 +57,7 @@ network's wins rise from 28 to 49. See `manuscript_implications.md`.
 | | |
 |---|---|
 | branch | `corrective-model-v2` (branched from `main`) |
-| latest commit | `76fa1c6` |
+| latest commit | `dd5dcab` (local, not pushed) |
 | `main` | `866f758`, unchanged |
 | tests | **1247 passed** (`python -m pytest -q`), ~6.5 min |
 | lint / types | `mypy src` clean (99 files); `ruff check src tests scripts` reports **1 pre-existing error** — an unsorted import block in `scripts/make_paper_figures.py`, the oldest figure programme. Present at `0aa7df3`, before `paper_v2`. Nothing under `scripts/figures/paper_v2/` is implicated. |
@@ -195,6 +199,120 @@ route-policy ratio that does not reproduce, and whether the metric rename
 propagates to the tables. Both are in §6.2.
 
 Everything still open is in §6.2; the ordered plan is §7.
+
+---
+
+## 1d. The Zenodo deposit (uploaded draft, not published)
+
+The data, figures and code behind the manuscript are packaged for Zenodo and a
+**draft** deposit holds all seven files. **Nothing has been published.** The
+draft's DOI is reserved, not minted.
+
+### What was built
+
+`scripts/prepare_zenodo.py` (committed in `ede8594`, `dd5dcab`) writes a
+deterministic bundle to `dist/zenodo/` (gitignored). Two builds are
+byte-identical, and every archive passes `unzip -t` and `sha256sum -c`.
+
+| file | size | content | licence |
+|---|---|---|---|
+| `CHIRP_simulation_results_paper_v1.zip` | 80.9 MB | `results/paper_v1/**`, 14,440 members | CC BY 4.0 |
+| `CHIRP_manuscript_figures.zip` | 9.0 MB | only the figures the manuscript uses, plus `FIGURE_MAP.csv` | CC BY 4.0 |
+| `FILE_INVENTORY.csv` | 2.8 MB | path, size and sha256 of every archive member | CC BY 4.0 |
+| `CHIRP_source_code_dd5dcab.zip` | 2.1 MB | the tracked tree at `dd5dcab`, read from git objects | Apache-2.0 |
+| `CHIRP_analysis_paper_v1.zip` | 1.3 MB | `analysis/paper_v1` without the two manuscript-note files | CC BY 4.0 |
+| `README.md` | 8.7 KB | from `docs/zenodo/README_dataset.md`: contents, batch table, figure map, reproduction, licences | CC BY 4.0 |
+| `SHA256SUMS.txt` | 629 B | sha256 of the other files | — |
+| `.zenodo.json` | 1.9 KB | metadata from `docs/zenodo/zenodo_metadata.template.json` | — |
+
+Packaging decisions, all enforced by the script:
+
+- **Manuscript material only.** Figures come from an allow-list
+  (`MANUSCRIPT_FIGURES`) mapped to manuscript numbers: Fig 2–7 and C1, D2–D5.
+  Fig 1 is conceptual and not in the repo. The legacy programmes
+  (`core_v3`, `platform_sensitivity_v1`, `corrected_v2`, `program`) are not
+  deposited.
+- **No assistant references.** The source archive excludes the agent-instruction
+  and handoff files (including this one), `.claude/`, the packaging script and
+  its test. References to the design file in the remaining docs are rewritten,
+  in the packaged copies only, to "the design specification". A guard aborts
+  the build if any member name or byte matches `claude|anthropic`.
+- **No local paths.** `/home/...` paths in packaged text are rewritten to
+  repo-relative ones.
+- **Licences:** Apache-2.0 for the code (`LICENSE`, `pyproject.toml`);
+  CC BY 4.0 for data, figures and README. The deposit's licence field is
+  `cc-by-4.0`, and the description states the split.
+
+Rebuild it with `python scripts/prepare_zenodo.py --force`. The tracked tree
+must be clean, or pass `--allow-dirty`. **Do not rebuild before uploading.**
+The README and the source archive's name embed the commit, and `README.md` and
+`SHA256SUMS.txt` already on the draft refer to `dd5dcab`. Upload
+`dist/zenodo/` as it is.
+
+### The draft on Zenodo
+
+| | |
+|---|---|
+| deposition | `25461903`, state `unsubmitted` (created 2026-12-20) |
+| edit page | https://zenodo.org/deposit/25461903 |
+| reserved DOI | `10.5281/zenodo.25461903` |
+| files on the draft | all seven files above (md5 verified against the local bundle on upload) |
+| superseded | the first draft `25376436` (DOI `10.5281/zenodo.25376436`) no longer exists — 404 on 2026-12-20. Do not cite it. |
+| metadata set | title, description, upload type `dataset`, licence `cc-by-4.0`, 9 keywords |
+| metadata missing | **creators (empty)**, related identifier for the article |
+
+To check an upload, compare the md5 Zenodo shows with these values:
+
+```text
+45ae4368e5291496826dec71a1eb60b0  CHIRP_analysis_paper_v1.zip
+050406bd2bab1792c7cc0663e1077953  CHIRP_manuscript_figures.zip
+eaca5740b3fc1cb2a4bb73c39a48e48b  CHIRP_simulation_results_paper_v1.zip
+e3551663fc7977febf7ce461c894f9d1  CHIRP_source_code_dd5dcab.zip
+1579366d42dc026c0228ba3f9136bb99  FILE_INVENTORY.csv
+```
+
+### Why the first upload was blocked (2026-12-18, resolved)
+
+The limit is 1 MiB, and it is exact:
+
+- A 1,048,576-byte PUT returns 201. A 1,048,577-byte PUT returns HTTP 500 from
+  nginx after only 131,072 bytes have been sent.
+- The same limit applies to the legacy bucket API
+  (`PUT /api/files/<bucket>/<name>`) and to the InvenioRDM draft-files API
+  (init, then `PUT /content`, then commit).
+- Disabling `Expect: 100-continue` did not help.
+- Chunked transfer encoding "succeeded" but stored an empty file, which the
+  commit step then rejected.
+- TLS goes straight to zenodo.org with a valid Let's Encrypt certificate, and
+  no proxy is configured. The limit is not on the local side.
+- A retry loop ran every 15 minutes from 10:04 to 12:35 UTC (11 attempts) and
+  got the same 500 every time. It was stopped.
+- **Uploading through the web page also fails.** The same file sizes go
+  through for other users, so this looks like a problem on Zenodo's side or
+  with the account.
+
+All probe uploads and pending file entries were deleted, so the draft is clean.
+
+On 2026-12-20 a 2 MiB probe returned 201. The limit was gone, and all seven
+files uploaded to the new draft `25461903` through the bucket API.
+
+### To finish
+
+1. ~~Upload~~ — done 2026-12-20, draft `25461903`.
+2. ~~Verify md5s~~ — done on upload.
+3. Add the creators: names, affiliations, ORCIDs. Also fill `authors` in
+   `pyproject.toml`, which is still a `TODO(owner)`.
+4. Once the article has a DOI, add it as a related identifier. The README
+   still has one TODO for the article citation.
+5. **Publish.** This is irreversible: the files can never be replaced, only
+   superseded by a new version.
+6. Put `10.5281/zenodo.25461903` in the manuscript's Data Availability
+   section.
+7. **Revoke the Zenodo personal access tokens used on 2026-12-18 and
+   2026-12-20.** Both were pasted into chat sessions. It is not stored anywhere in the repository or
+   on disk. Make a new one if a scripted upload is retried.
+
+The commits `ede8594` and `dd5dcab` are local only, not pushed.
 
 ---
 
@@ -526,7 +644,9 @@ not a code change; the rest are engineering:
 5. **Fix the occupancy story** — unchanged in priority across four handoffs.
 6. **Consider static deployment disturbance**, the remaining asymmetry in the
    mobile-versus-static comparison.
-7. Lower priority: continuous Sobol; real landscapes; remaining budget types;
+7. **Finish the Zenodo deposit** (§1d): upload the five missing files,
+   add the creators, publish, cite the DOI, and revoke the token.
+8. Lower priority: continuous Sobol; real landscapes; remaining budget types;
    hybrid platform.
 
 ---
@@ -564,6 +684,11 @@ python scripts/validate_paper_v1_manifests.py     # gate: 88/88 must pass
 bash   scripts/run_paper_v1.sh                    # b c d a e f
 python scripts/check_paper_v1_reproduction.py     # gate vs core_v3
 python scripts/paper/refine.py --round 1          # then --round 2, until exit 3
+
+# --- Zenodo deposit (see §1d; do not rebuild before uploading) -----------
+ls -l dist/zenodo/                                 # the staged bundle
+(cd dist/zenodo && sha256sum -c SHA256SUMS.txt)    # integrity check
+python scripts/prepare_zenodo.py --force           # rebuild, clean tree only
 
 # --- the raw batch outputs -------------------------------------------------
 # results/ is gitignored; 295 MB archived on a dedicated branch:

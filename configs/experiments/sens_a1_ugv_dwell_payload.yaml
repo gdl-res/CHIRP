@@ -1,0 +1,264 @@
+# Analysis 1 -- UGV recording dwell x payload sensor interpolation.
+#
+# The payload axis interpolates the three sensor parameters that reach the
+# detection model, from an equal-quality single microphone (0) to the nominal
+# payload-realistic array (1), extrapolating to 1.5. Payload MASS is held
+# fixed, so the sensing mechanism is not confounded with the speed and power
+# costs of carrying more. `array_size` is a gate on the array gain, not
+# modelled array physics; see scripts/sensitivity/design.py.
+
+name: sens_a1_ugv_dwell_payload
+base_config: configs/experiments/sensitivity_base.yaml
+output_dir: results/platform_sensitivity_v1/sens_a1_ugv_dwell_payload
+replications: 30
+master_seed: 20260901
+factors:
+  platform:
+  - ugv
+  ugv_dwell:
+  - dwell0p5
+  - dwell1
+  - dwell2
+  - dwell4
+  ugv_payload:
+  - payload0
+  - payload0p25
+  - payload0p5
+  - payload0p75
+  - payload1
+  - payload1p5
+  context:
+  - anchor
+  - rare_calls
+  - cryptic_hard
+  - cryptic_rare_hard
+  - large_area
+  - low_access
+  - anchor_cost
+  - hard_cost
+  - hard_labor
+  attenuation:
+  - none
+  - moderate
+  disturbance:
+  - none
+levels:
+  platform:
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  ugv_dwell:
+    dwell0p5:
+      platforms:
+        ugv:
+          overrides:
+            dwell_s: 900.0
+    dwell1:
+      platforms:
+        ugv:
+          overrides:
+            dwell_s: 1800.0
+    dwell2:
+      platforms:
+        ugv:
+          overrides:
+            dwell_s: 3600.0
+    dwell4:
+      platforms:
+        ugv:
+          overrides:
+            dwell_s: 7200.0
+  ugv_payload:
+    payload0:
+      platforms:
+        ugv:
+          overrides:
+            sensor_quality_gain_per_kg: 0.0
+            sensor:
+              self_noise_db: 20.0
+              array_size: 1
+              array_gain_db: 0.0
+    payload0p25:
+      platforms:
+        ugv:
+          overrides:
+            sensor_quality_gain_per_kg: 0.125
+            sensor:
+              self_noise_db: 18.5
+              array_size: 4
+              array_gain_db: 2.25
+    payload0p5:
+      platforms:
+        ugv:
+          overrides:
+            sensor_quality_gain_per_kg: 0.25
+            sensor:
+              self_noise_db: 17.0
+              array_size: 4
+              array_gain_db: 4.5
+    payload0p75:
+      platforms:
+        ugv:
+          overrides:
+            sensor_quality_gain_per_kg: 0.375
+            sensor:
+              self_noise_db: 15.5
+              array_size: 4
+              array_gain_db: 6.75
+    payload1:
+      platforms:
+        ugv:
+          overrides:
+            sensor_quality_gain_per_kg: 0.5
+            sensor:
+              self_noise_db: 14.0
+              array_size: 4
+              array_gain_db: 9.0
+    payload1p5:
+      platforms:
+        ugv:
+          overrides:
+            sensor_quality_gain_per_kg: 0.75
+            sensor:
+              self_noise_db: 11.0
+              array_size: 4
+              array_gain_db: 13.5
+  context:
+    anchor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    rare_calls:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    cryptic_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    cryptic_rare_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    large_area:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    low_access:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    anchor_cost:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_total_cost
+    hard_cost:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_total_cost
+    hard_labor:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_human_labor
+  attenuation:
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

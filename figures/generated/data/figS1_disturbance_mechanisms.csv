@@ -1,0 +1,19 @@
+area,disturbance,condition,platform,mean_detections,ci_low,ci_high,retention_vs_masking_only,n
+small,none,masking only,static,4478.4,3273.819375,5637.78375,1.0,160
+small,no_masking,behavioural only,static,4478.4,3316.076875,5611.9,1.0,160
+small,corrected,masking + behavioural,static,4478.4,3307.1775,5652.639374999999,1.0,160
+small,none,masking only,uav,125.95,94.374375,156.70437499999997,1.0,160
+small,no_masking,behavioural only,uav,421.05,318.499375,531.8325,3.3429932512901948,160
+small,corrected,masking + behavioural,uav,98.9,74.31875000000001,123.42812499999998,0.7852322350138944,160
+small,none,masking only,ugv,868.7625,630.42,1096.9078124999996,1.0,160
+small,no_masking,behavioural only,ugv,827.7125,624.3025,1037.6431249999998,0.9527488813110602,160
+small,corrected,masking + behavioural,ugv,811.9,604.8665625000001,1026.4574999999998,0.9345477043495777,160
+large,none,masking only,static,12717.6375,9630.5003125,15897.289687499999,1.0,160
+large,no_masking,behavioural only,static,12717.6375,9465.3234375,15904.0215625,1.0,160
+large,corrected,masking + behavioural,static,12717.6375,9576.93625,16020.350625,1.0,160
+large,none,masking only,uav,170.25,128.891875,210.85374999999996,1.0,160
+large,no_masking,behavioural only,uav,1292.75,982.0825,1608.2749999999999,7.593245227606461,160
+large,corrected,masking + behavioural,uav,142.8,108.074375,178.10125,0.8387665198237886,160
+large,none,masking only,ugv,3107.425,2290.319375,3888.1653124999993,1.0,160
+large,no_masking,behavioural only,ugv,3160.4375,2368.0215625,3970.5059374999996,1.017059945131419,160
+large,corrected,masking + behavioural,ugv,3042.0125,2227.9121874999996,3825.4003125,0.9789496126213826,160

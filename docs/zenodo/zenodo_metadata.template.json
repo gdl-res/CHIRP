@@ -1,0 +1,29 @@
+{
+  "upload_type": "dataset",
+  "title": "CHIRP: simulated forest acoustic surveys by static stations, UAVs and UGVs (paper_v1 programme)",
+  "description": "<p>Synthetic simulation outputs, analysis tables, figures and source code from a Monte Carlo comparison of three forest acoustic-monitoring architectures: static acoustic stations, unmanned aerial vehicles (UAVs) and unmanned ground vehicles (UGVs). The <code>forest-acoustics</code> simulator couples forest environment, animal occurrence, call emission, acoustic propagation, platform-induced behavioural disturbance and platform observation in one generative process.</p><p>The <code>paper_v1</code> programme comprises 20 experiment batches, 2,040 scenario cells and 62,160 seeded replications (61,328 completed, 832 operationally infeasible, 0 failed). Every run is reproducible from the included configurations, seeds and source code (commit {{GIT_COMMIT}}). All data are synthetic; no field recordings are included. See README.md for layout and reproduction instructions.</p>",
+  "creators": [
+    {
+      "name": "TODO(owner): Family, Given",
+      "affiliation": "TODO(owner)",
+      "orcid": "TODO(owner): 0000-0000-0000-0000 or remove this key"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "keywords": [
+    "passive acoustic monitoring",
+    "bioacoustics",
+    "forest ecology",
+    "unmanned aerial vehicle",
+    "unmanned ground vehicle",
+    "robotic monitoring",
+    "simulation",
+    "Monte Carlo",
+    "survey design"
+  ],
+  "version": "paper_v1",
+  "language": "eng",
+  "notes": "Data, analysis tables and figures are licensed under CC BY 4.0. The source code ({{SOURCE_ARCHIVE}}) is licensed under the Apache License 2.0; see the LICENSE file inside that archive. Simulator package forest-acoustics 0.1.0.",
+  "related_identifiers": []
+}

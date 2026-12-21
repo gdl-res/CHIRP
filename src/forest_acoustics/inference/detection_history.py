@@ -32,7 +32,7 @@ def detected_any(y: np.ndarray) -> np.ndarray:
     numpy.ndarray
         Boolean array with the occasion axis removed.
     """
-    return np.asarray(y).astype(bool).any(axis=-1)
+    return np.asarray(np.asarray(y).astype(bool).any(axis=-1))
 
 
 def naive_occupancy(y: np.ndarray) -> np.ndarray:

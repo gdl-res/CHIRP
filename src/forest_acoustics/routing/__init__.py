@@ -12,13 +12,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from forest_acoustics.routing.base import RoutePolicy
+from forest_acoustics.routing.base import RouteCosts, RoutePolicy
 from forest_acoustics.routing.coverage_policy import CoveragePolicy, NearestPolicy
 from forest_acoustics.routing.graph import euclidean_distance_matrix, route_length_m
 from forest_acoustics.routing.random_policy import RandomRoutePolicy
 from forest_acoustics.routing.stratified_policy import StratifiedPolicy
 
 __all__ = [
+    "RouteCosts",
     "RoutePolicy",
     "RandomRoutePolicy",
     "CoveragePolicy",

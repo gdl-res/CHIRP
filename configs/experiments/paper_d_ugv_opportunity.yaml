@@ -1,0 +1,162 @@
+# paper_v1 D -- what the UGV can do where terrain is not the binding
+# constraint. The complete 324-cell design, run fresh.
+#
+# Four levers: how many sites it plans across, mast height, route policy, and
+# the vertical structure of the community. The route-policy axis is newly
+# usable: the stratified policy raised a shape error on every mission that
+# routed a subset of its layout, which cost the core_v3 batch 90 of 324 cells.
+#
+# Two hypotheses are pre-registered in analysis/paper_v1/analysis_plan.md:
+# that the waypoint lever re-allocates a fixed sampling budget between space
+# and time rather than adding sampling, and that it saturates entirely on the
+# small landscape. A third records the expectation that stratified routing will
+# route WORSE than coverage -- round-robin across habitat classes maximises
+# inter-waypoint distance -- so that a poor result is not misread as the defect
+# persisting.
+
+name: paper_d_ugv_opportunity
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/paper_v1/paper_d_ugv_opportunity
+replications: 30
+master_seed: 20260902
+factors:
+  platform:
+  - ugv
+  ugv_waypoints:
+  - wx1
+  - wx2
+  - wx4
+  ugv_mast:
+  - mast2
+  - mast5
+  - mast10
+  ugv_policy:
+  - coverage
+  - random
+  - stratified
+  community_vertical:
+  - ground_dominated
+  - balanced
+  - canopy_dominated
+  backdrop:
+  - open_large
+  - open_small
+  duration:
+  - d7
+  - d30
+  attenuation:
+  - moderate
+  disturbance:
+  - none
+levels:
+  platform:
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  ugv_waypoints:
+    wx1:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 9
+    wx2:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 18
+    wx4:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 36
+  ugv_mast:
+    mast2:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 2.0
+    mast5:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 5.0
+    mast10:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 10.0
+  ugv_policy:
+    coverage:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: coverage
+    random:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: random
+    stratified:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: stratified
+  community_vertical:
+    ground_dominated:
+      community:
+        species_config: configs/species/ground_dominated.yaml
+        temporal_regime: rare
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+    canopy_dominated:
+      community:
+        species_config: configs/species/canopy_dominated.yaml
+        temporal_regime: rare
+  backdrop:
+    open_large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      experiment:
+        budget_type: equal_calendar_time
+    open_small:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      experiment:
+        budget_type: equal_calendar_time
+  duration:
+    d7:
+      simulation:
+        duration_s: 604800
+    d30:
+      simulation:
+        duration_s: 2592000
+  attenuation:
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

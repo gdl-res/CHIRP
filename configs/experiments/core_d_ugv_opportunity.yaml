@@ -1,0 +1,172 @@
+# core_v3 D -- what the UGV can do when terrain is not the binding constraint.
+#
+# Four levers that exist in the model and have never been varied. Results are
+# reported against the REALIZED waypoints planned and visited, not the requested
+# level, because area scaling and endurance both intervene:
+#   n_waypoints   1x / 2x / 4x the nominal 9, before area scaling. The naive
+#                 reading -- "9 sites against 16 stations" -- is wrong: area
+#                 scaling makes it 45 on a 2 km landscape, and the sensitivity
+#                 programme measured the UGV visiting all 45 where terrain is
+#                 traversable. What it lacks there is REPEAT visits: n_passes
+#                 falls to 1. So this axis trades spatial coverage against
+#                 temporal replication rather than buying more sampling.
+#   mast_height   2 / 5 / 10 m. Sets the receiver height directly, so it is the
+#                 obvious lever for canopy guilds.
+#   route_policy  coverage / random / stratified. Stratified only became
+#                 distinguishable from random once the adapters began supplying
+#                 habitat strata.
+#   community     ground- / balanced / canopy-dominated vertical structure,
+#                 which differ ONLY in per-stratum occupancy and so isolate the
+#                 one thing a ground-based platform should be sensitive to.
+#
+# Backdrops are traversable on purpose: Analysis 4 already established that
+# extreme terrain simply stops the UGV, and the question here is what it can do
+# where it can actually drive. Attrition is held at zero so these levers are not
+# confounded with the attrition effect already characterised in Analysis 2.
+
+name: core_d_ugv_opportunity
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/core_v3/core_d_ugv_opportunity
+replications: 30
+master_seed: 20260902
+factors:
+  platform:
+  - ugv
+  ugv_waypoints:
+  - wx1
+  - wx2
+  - wx4
+  ugv_mast:
+  - mast2
+  - mast5
+  - mast10
+  ugv_policy:
+  - coverage
+  - random
+  - stratified
+  community_vertical:
+  - ground_dominated
+  - balanced
+  - canopy_dominated
+  backdrop:
+  - open_large
+  - open_small
+  duration:
+  - d7
+  - d30
+  attenuation:
+  - moderate
+  disturbance:
+  - none
+levels:
+  platform:
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  ugv_waypoints:
+    wx1:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 9
+    wx2:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 18
+    wx4:
+      platforms:
+        ugv:
+          overrides:
+            n_waypoints: 36
+  ugv_mast:
+    mast2:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 2.0
+    mast5:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 5.0
+    mast10:
+      platforms:
+        ugv:
+          overrides:
+            mast_height_m: 10.0
+  ugv_policy:
+    coverage:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: coverage
+    random:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: random
+    stratified:
+      platforms:
+        ugv:
+          overrides:
+            route_policy: stratified
+  community_vertical:
+    ground_dominated:
+      community:
+        species_config: configs/species/ground_dominated.yaml
+        temporal_regime: rare
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+    canopy_dominated:
+      community:
+        species_config: configs/species/canopy_dominated.yaml
+        temporal_regime: rare
+  backdrop:
+    open_large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      experiment:
+        budget_type: equal_calendar_time
+    open_small:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      experiment:
+        budget_type: equal_calendar_time
+  duration:
+    d7:
+      simulation:
+        duration_s: 604800
+    d30:
+      simulation:
+        duration_s: 2592000
+  attenuation:
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

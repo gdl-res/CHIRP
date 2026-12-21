@@ -25,7 +25,9 @@ from forest_acoustics.config import (
 )
 from forest_acoustics.ecology.movement import drift_calls, nearest_site_ids
 from forest_acoustics.metrics.ecological import occupancy_map_rmse
-from forest_acoustics.metrics.localization import localization_error_sum_count
+from forest_acoustics.metrics.localization import (
+    localization_capability_proxy_sum_count,
+)
 from forest_acoustics.platforms.budget import matched_labor_count, prepare_platform_cfg
 from forest_acoustics.simulation.records import CallSet
 from forest_acoustics.simulation.seeds import SeedManager
@@ -212,7 +214,7 @@ def test_localization_error_single_mic_is_source_to_sensor_distance() -> None:
     cx = np.array([3.0, 100.0])
     cy = np.array([4.0, 100.0])
     detected = np.array([True, False])
-    s, c = localization_error_sum_count(cx, cy, detected, 0.0, 0.0, array_size=1)
+    s, c = localization_capability_proxy_sum_count(cx, cy, detected, 0.0, 0.0, array_size=1)
     assert c == 1
     assert abs(s - 5.0) < 1e-9
 
@@ -221,13 +223,13 @@ def test_localization_error_array_reduces_by_element_count() -> None:
     cx = np.array([3.0])
     cy = np.array([4.0])
     detected = np.array([True])
-    mono, _ = localization_error_sum_count(cx, cy, detected, 0.0, 0.0, array_size=1)
-    arr, _ = localization_error_sum_count(cx, cy, detected, 0.0, 0.0, array_size=4)
+    mono, _ = localization_capability_proxy_sum_count(cx, cy, detected, 0.0, 0.0, array_size=1)
+    arr, _ = localization_capability_proxy_sum_count(cx, cy, detected, 0.0, 0.0, array_size=4)
     assert abs(arr - mono / 4.0) < 1e-9
 
 
 def test_localization_error_no_detection_is_zero_count() -> None:
-    s, c = localization_error_sum_count(
+    s, c = localization_capability_proxy_sum_count(
         np.array([1.0]), np.array([1.0]), np.array([False]), 0.0, 0.0, array_size=2
     )
     assert (s, c) == (0.0, 0)

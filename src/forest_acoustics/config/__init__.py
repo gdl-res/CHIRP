@@ -2,6 +2,7 @@
 
 from .loading import (
     DEFAULT_CONFIG_PATH,
+    deep_merge,
     dump_resolved_config,
     load_config,
     resolved_config_dict,
@@ -63,6 +64,7 @@ __all__ = [
     "UAVCfg",
     "UGVCfg",
     "VerticalCfg",
+    "deep_merge",
     "dump_resolved_config",
     "load_config",
     "resolved_config_dict",

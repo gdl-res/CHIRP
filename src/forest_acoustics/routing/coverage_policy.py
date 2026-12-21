@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from forest_acoustics.routing.base import RouteCosts
 from forest_acoustics.routing.graph import euclidean_distance_matrix
 
 __all__ = ["CoveragePolicy", "NearestPolicy"]
@@ -41,12 +42,17 @@ class CoveragePolicy:
         base_x_m: float,
         base_y_m: float,
         gen: np.random.Generator,
+        costs: RouteCosts | None = None,
     ) -> np.ndarray:
         """Return a greedy nearest-neighbor visiting order.
 
         Parameters mirror :class:`~forest_acoustics.routing.base.RoutePolicy`.
         ``gen`` is accepted for interface compatibility but is not used to
         perturb the deterministic tie-breaking rule (lowest index first).
+
+        When ``costs`` is supplied the tour is greedy over *those* costs rather
+        than straight-line distance -- the difference between a UGV routing
+        around a ravine and one pretending it can drive through it.
         """
         x_m = np.asarray(x_m, dtype=float)
         y_m = np.asarray(y_m, dtype=float)
@@ -54,10 +60,14 @@ class CoveragePolicy:
         if n == 0:
             return np.array([], dtype=int)
 
-        dist = euclidean_distance_matrix(x_m, y_m)
-        dx0 = x_m - base_x_m
-        dy0 = y_m - base_y_m
-        dist_from_base = np.sqrt(dx0 * dx0 + dy0 * dy0)
+        if costs is not None:
+            dist = np.asarray(costs.site_to_site, dtype=float)
+            dist_from_base = np.asarray(costs.base_to_site, dtype=float)
+        else:
+            dist = euclidean_distance_matrix(x_m, y_m)
+            dx0 = x_m - base_x_m
+            dy0 = y_m - base_y_m
+            dist_from_base = np.sqrt(dx0 * dx0 + dy0 * dy0)
 
         visited = np.zeros(n, dtype=bool)
         order = np.empty(n, dtype=int)

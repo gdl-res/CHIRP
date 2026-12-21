@@ -1,0 +1,154 @@
+# Analysis 2 -- adaptive refinement of the d1 attrition crossovers.
+#
+# The screening grid leaves Static-UGV crossovers bracketed to 0.05-0.10 above
+# an attrition of 0.05, wider than the 0.025 the specification asks for. These
+# midpoints fill [0.05, 0.50] to a uniform 0.025 spacing.
+#
+# Static only: attrition reaches no other platform, so the mobile comparators
+# are reused from sens_a2_reference_d1 by joining on the shared latent
+# truth. That is also why this refinement is cheap enough to run at full
+# resolution rather than by iterative bisection.
+
+name: sens_a2_refine_d1
+base_config: configs/experiments/sensitivity_base.yaml
+output_dir: results/platform_sensitivity_v1/sens_a2_refine_d1
+replications: 30
+master_seed: 20260901
+factors:
+  platform:
+  - static
+  attrition:
+  - a0p075
+  - a0p125
+  - a0p15
+  - a0p175
+  - a0p225
+  - a0p25
+  - a0p275
+  - a0p325
+  - a0p35
+  - a0p375
+  - a0p425
+  - a0p45
+  - a0p475
+  context:
+  - cryptic_rare_hard
+  - anchor
+  - large_area
+  attenuation:
+  - none
+  - moderate
+  duration:
+  - d1
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+  attrition:
+    a0p075:
+      experiment:
+        static_attrition_rate_per_day: 0.075
+    a0p125:
+      experiment:
+        static_attrition_rate_per_day: 0.125
+    a0p15:
+      experiment:
+        static_attrition_rate_per_day: 0.15
+    a0p175:
+      experiment:
+        static_attrition_rate_per_day: 0.175
+    a0p225:
+      experiment:
+        static_attrition_rate_per_day: 0.225
+    a0p25:
+      experiment:
+        static_attrition_rate_per_day: 0.25
+    a0p275:
+      experiment:
+        static_attrition_rate_per_day: 0.275
+    a0p325:
+      experiment:
+        static_attrition_rate_per_day: 0.325
+    a0p35:
+      experiment:
+        static_attrition_rate_per_day: 0.35
+    a0p375:
+      experiment:
+        static_attrition_rate_per_day: 0.375
+    a0p425:
+      experiment:
+        static_attrition_rate_per_day: 0.425
+    a0p45:
+      experiment:
+        static_attrition_rate_per_day: 0.45
+    a0p475:
+      experiment:
+        static_attrition_rate_per_day: 0.475
+  context:
+    cryptic_rare_hard:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    anchor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+    large_area:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_calendar_time
+  attenuation:
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  duration:
+    d1:
+      simulation:
+        duration_s: 86400
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

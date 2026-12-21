@@ -1,0 +1,115 @@
+paper_v2 figure validation report
+============================================================
+Generated 2026-09-01T10:24:36+00:00
+Source tables: /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data
+
+SOURCE FILE PER FIGURE
+------------------------------------------------------------
+  fig02_static_ugv_duration          /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/core_comparison.csv
+  fig03_microphone_ladder            /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/microphone_ladder.csv
+  fig04_space_time_allocation        /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/ugv_realized_coverage.csv
+  fig05_masking_behaviour            /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/disturbance_mechanism_split.csv
+  fig06_deployability                /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/feasibility_two_part.csv
+  figS1_metric_saturation            /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/metric_saturation.csv
+  figS2_attrition                    /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/attrition_threshold.csv
+  figS3_tolerance_sensitivity        /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/effect_size_distribution.csv
+  figS4_effect_size_ecdf             /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/effect_size_distribution.csv
+  figS5_route_policy                 /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/ugv_realized_coverage.csv
+  figS6_seed_stability               /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/seed_stability_agreement.csv
+  figS7_propagation                  /home/gdlres/Desktop/CHIRP/analysis/paper_v1/data/propagation_robustness.csv
+
+ANCHOR CHECKS
+------------------------------------------------------------
+  [PASS] fig02: core_comparison rows
+  [PASS] fig02: contexts
+  [PASS] fig02: durations
+  [PASS] fig02: attenuations
+  [PASS] fig02: support_richness_recall: static vs uav (a/equivalent/b)
+  [PASS] fig02: support_richness_recall: static vs ugv (a/equivalent/b)
+  [PASS] fig02: support_richness_recall: ugv vs ugv_array (a/equivalent/b)
+  [PASS] fig02: source_recall: static vs uav (a/equivalent/b)
+  [PASS] fig02: source_recall: static vs ugv (a/equivalent/b)
+  [PASS] fig02: source_recall: ugv vs ugv_array (a/equivalent/b)
+  [PASS] fig02: support_richness_recall: static vs ugv at d1
+  [PASS] fig02: support_richness_recall: cells at d1
+  [PASS] fig02: support_richness_recall: static vs ugv at d7
+  [PASS] fig02: support_richness_recall: cells at d7
+  [PASS] fig02: support_richness_recall: static vs ugv at d30
+  [PASS] fig02: support_richness_recall: cells at d30
+  [PASS] fig02: source_recall: static vs ugv at d1
+  [PASS] fig02: source_recall: cells at d1
+  [PASS] fig02: source_recall: static vs ugv at d7
+  [PASS] fig02: source_recall: cells at d7
+  [PASS] fig02: source_recall: static vs ugv at d30
+  [PASS] fig02: source_recall: cells at d30
+  [PASS] figS1: ceiling frequency: support_richness_recall
+  [PASS] figS1: ceiling frequency: source_recall
+  [PASS] figS1: ceiling frequency: rare_species_detection_probability
+  [PASS] figS1: ceiling frequency: false_absence_rate
+  [PASS] fig03: self-noise levels (dB)
+  [PASS] fig03: microphone counts
+  [PASS] fig03: contexts (reduced design)
+  [PASS] fig03: durations (reduced design, no 30-day arm)
+  [PASS] fig03: source recall at 1 mic, POOLED over self-noise (static/equiv/array)
+  [PASS] fig03: source_recall at 4 mics, nominal self-noise (static/equiv/array)
+  [PASS] fig03: source_recall at 4 mics, matched self-noise (static/equiv/array)
+  [PASS] fig03: support_richness_recall at 4 mics, nominal self-noise (static/equiv/array)
+  [PASS] fig03: support_richness_recall at 4 mics, matched self-noise (static/equiv/array)
+  [PASS] fig03: contrasts per panel at 1 / 2 / 4 mics
+  [PASS] fig04: 2 km, d30: waypoints planned
+  [PASS] fig04: 2 km, d30: passes per site
+  [PASS] fig04: 2 km, d30: sites x passes
+  [PASS] fig04: 2 km, d7: waypoints planned
+  [PASS] fig04: 2 km, d7: sites x passes
+  [PASS] fig04: 400 m: sites visited saturate at 2x
+  [PASS] fig04: p_feasible is constant (no panel)
+  [PASS] fig05: static detections (masking/behaviour/both)
+  [PASS] fig05: uav detections (masking/behaviour/both)
+  [PASS] fig05: ugv detections (masking/behaviour/both)
+  [PASS] fig05: ugv_array detections (masking/behaviour/both)
+  [PASS] fig05: UAV: masking added to behaviour (% decrease, unrounded means)
+  [PASS] fig05: UAV: behaviour added to masking (% decrease, unrounded means)
+  [PASS] fig05: UGV: behaviour added to masking (% decrease, unrounded means)
+  [PASS] fig06: core static: scheduled / infeasible
+  [PASS] fig06: core uav: scheduled / infeasible
+  [PASS] fig06: core ugv: scheduled / infeasible
+  [PASS] fig06: core ugv_array: scheduled / infeasible
+  [PASS] fig06: stress arm: scheduled / completed / infeasible / failed
+  [PASS] fig06: stress: infeasible runs outside UGV arms
+  [PASS] fig06: UGV feasibility in extreme traversability
+  [PASS] fig06: UGV feasibility in extreme + short distance
+  [PASS] figS3: effect-size rows
+  [PASS] figS3: published tolerance grid
+  [PASS] figS3: reported tolerance
+  [PASS] figS5: distance ordering random > stratified > coverage
+  [FLAG] figS5: habitat-stratified / coverage distance ratio (2 km)
+         expected 2.4
+         observed 2.71
+  [PASS] figS6: seed-stability contrasts
+  [PASS] figS6: source-recall agreement across master seeds
+  [PASS] figS7: matched contrasts
+  [PASS] figS7: contrasts changing preferred platform
+  [PASS] figS7: share changing preferred platform (%)
+  [PASS] figS2: attrition rows
+
+SUMMARY
+------------------------------------------------------------
+  68/69 checks reproduced
+  0 failure(s), 1 flagged discrepancy(ies)
+
+FLAGGED DISCREPANCIES (reported, not corrected)
+------------------------------------------------------------
+  figS5: habitat-stratified / coverage distance ratio (2 km)
+    brief states : 2.4
+    data gives   : 2.71
+    Neither the figure nor the manuscript was changed. The figure plots the value the data gives.
+
+NOTES AND UNRESOLVED ITEMS
+------------------------------------------------------------
+  - fig05: the brief quotes the UAV masking effect as about 81%. The exact value from the unrounded means is 81.5%, which rounds to 82% at zero decimals. The figure and this report both quote one decimal place to avoid a spurious disagreement with the manuscript's 'approximately 81%'.
+  - fig05: the Static row is identical across all three treatments. That is correct -- a static station causes no disturbance -- and is annotated on the figure so it does not read as a plotting fault.
+  - fig06: the stress arm has six terrain/resource conditions and covers 1- and 7-day windows only. They are drawn on the four ordered terrain positions the brief names; the resource condition (calibrated vs tight) is pooled within a position and appears only as scatter in the scenario cloud.
+  - figS2: the x-axis is a daily station-loss PROBABILITY. It is not a rate and is never labelled d^-1.
+  - Metric naming: this programme publishes 'Support richness recall'. The tables under analysis/paper_v1/tables/ and manuscript_insertions.tex still say 'Species richness recall' for the same support_richness_recall column. UNRESOLVED -- the owner must decide whether to propagate the rename to the tables and manuscript text.
+  - Uncertainty: no interval in this figure set was invented. Per-cell intervals come from the analysis tables' own 2000-resample bootstrap over matched ecological-realisation blocks. Where a figure needed replication-level spread, it was recomputed with the same procedure via figures.data.paired_block_bootstrap (blocks = truth_id, 2000 resamples). Summaries across heterogeneous scenario cells are descriptive medians and carry NO interval.
+  - fig05 uncertainty, APPROXIMATE: scenario context is pooled out of the grouping, and about a third of truth_id blocks span several contexts unevenly. The block-resampling pool is therefore weighted by how many contexts a block touches rather than by row count, which shifts the raw percentile bounds off-centre from the published row-weighted mean -- occasionally past it entirely. The interval drawn is the bootstrap's (ci_high - ci_low)/2 half-width re-centred on the published mean. Point estimates in that panel are exact; interval WIDTHS are approximate and their placement is imposed rather than estimated. No other figure in the set needed this treatment.

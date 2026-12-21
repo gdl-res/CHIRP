@@ -1,0 +1,10 @@
+label,manifest,duration_s,reps_timed,wall_s,s_per_replication,peak_rss_mb,peak_rss_delta_mb,batch_replications,batch_core_hours
+"A1 static, small, d1",sens_a1_reference,86400.0,2,4.52,2.26,131.5,17.3,720,0.45
+"A1 uav, small, d1",sens_a1_reference,86400.0,2,4.47,2.23,136.3,3.9,720,0.45
+"A1 ugv, large+low, d1",sens_a1_reference,86400.0,2,3.82,1.91,442.3,306.0,720,0.38
+"A1 ugv_array, large+low, d1",sens_a1_reference,86400.0,2,3.92,1.96,443.1,0.8,720,0.39
+"A1 uav sweep cell, d1",sens_a1_uav_noise_dwell,86400.0,2,4.65,2.33,443.1,0.0,3600,2.33
+"A1 ugv sweep cell, d1",sens_a1_ugv_dwell_payload,86400.0,2,4.14,2.07,447.6,4.6,4320,2.48
+"A2 static, hard, d7",sens_a2_attrition_d7,604800.0,2,5.45,2.72,975.2,527.6,540,0.41
+"A2 ugv_array, hard, d7",sens_a2_reference_d7,604800.0,2,5.06,2.53,975.2,0.0,180,0.13
+"A4 ugv, extreme terrain",sens_a4_feasibility_stress,86400.0,2,3.81,1.9,979.6,4.4,1920,1.02

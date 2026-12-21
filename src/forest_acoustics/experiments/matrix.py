@@ -36,8 +36,10 @@ from forest_acoustics.config import (
     RunConfig,
     validate_config,
 )
+from forest_acoustics.simulation.truth import truth_config_digest
 
 __all__ = [
+    "PLATFORM_FACTOR_NAMES",
     "ScenarioCell",
     "assign_priority_ids",
     "factor_code_columns",
@@ -87,13 +89,52 @@ def _scenario_id(factor_levels: dict[str, str]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 
 
+#: Factor names that select *which platform* a cell simulates rather than what
+#: the landscape and community are. Cells differing only in these factors form
+#: one comparison group and must observe the same latent truth.
+PLATFORM_FACTOR_NAMES: frozenset[str] = frozenset({"platform"})
+
+
+def _comparison_group_id(factor_levels: dict[str, str]) -> str:
+    """Stable id shared by every platform sharing one non-platform scenario.
+
+    Corrective plan section 6.3: within a comparison group and replication,
+    every platform must observe one identical latent truth. Recording the group
+    on each row is what makes the paired analysis (paired differences, bootstrap
+    CIs, probability-best) addressable after the fact.
+    """
+    non_platform = {k: v for k, v in factor_levels.items() if k not in PLATFORM_FACTOR_NAMES}
+    canonical = json.dumps(non_platform, sort_keys=True)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
+
+
 @dataclass
 class ScenarioCell:
-    """One resolved matrix cell: a factor-level selection and its `RunConfig`."""
+    """One resolved matrix cell: a factor-level selection and its `RunConfig`.
+
+    Attributes
+    ----------
+    scenario_id:
+        Identity of this cell (all factors, including platform).
+    comparison_group_id:
+        Identity of the cell's non-platform factor combination. Cells sharing
+        this value are the paired set that one latent truth serves.
+    truth_digest:
+        Hash of the truth-relevant configuration subtrees. Two cells with the
+        same digest produce byte-identical latent truth at equal replication
+        ids; it is recorded so that pairing can be *verified* in the outputs
+        rather than assumed.
+    factor_levels:
+        The factor-level selection this cell realizes.
+    config:
+        The fully resolved and validated run configuration.
+    """
 
     scenario_id: str
     factor_levels: dict[str, str]
     config: RunConfig
+    comparison_group_id: str = ""
+    truth_digest: str = ""
 
 
 def generate_scenarios(manifest: ExperimentManifest) -> list[ScenarioCell]:
@@ -146,6 +187,8 @@ def generate_scenarios(manifest: ExperimentManifest) -> list[ScenarioCell]:
                 scenario_id=_scenario_id(factor_levels),
                 factor_levels=factor_levels,
                 config=cfg,
+                comparison_group_id=_comparison_group_id(factor_levels),
+                truth_digest=truth_config_digest(cfg),
             )
         )
     return cells
@@ -159,6 +202,7 @@ def scenario_factor_columns(cell: ScenarioCell) -> dict[str, str]:
     """
     columns = {f"factor_{name}": level for name, level in cell.factor_levels.items()}
     columns["scenario_id"] = cell.scenario_id
+    columns["comparison_group_id"] = cell.comparison_group_id
     return columns
 
 

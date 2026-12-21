@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypeVar
 
-from forest_acoustics.config import SensorCfg
+from forest_acoustics.config import SensorCfg, deep_merge
 
 if TYPE_CHECKING:
     from forest_acoustics.config import RunConfig
@@ -49,6 +49,7 @@ __all__ = [
     "apply_area_scaling",
     "apply_budget",
     "apply_labor_budget",
+    "apply_platform_overrides",
     "apply_sensor_regime",
     "matched_labor_count",
     "per_station_labor_h",
@@ -255,15 +256,63 @@ def apply_labor_budget(platform_type: str, cfg: _C, run_cfg: RunConfig) -> _C:
     return cfg.model_copy(update={"n_stations": n})  # type: ignore[attr-defined]
 
 
+#: Override keys that :func:`apply_sensor_regime` would overwrite under the
+#: ``equal`` sensor regime, which would silently discard the swept value.
+_SENSOR_OVERRIDE_KEYS: frozenset[str] = frozenset({"sensor", "sensor_quality_gain_per_kg"})
+
+
+def apply_platform_overrides(platform_type: str, cfg: _C, run_cfg: RunConfig) -> _C:
+    """Deep-merge ``platforms.<platform_type>.overrides`` onto a loaded cfg.
+
+    Semantics are "as if the platform YAML said this": the merged mapping is
+    re-validated against the platform model, so an unknown or ill-typed field
+    fails loudly (every platform model sets ``extra="forbid"``) rather than
+    being silently ignored. Nested mappings merge key-by-key, so overriding
+    ``sensor.self_noise_db`` leaves the rest of the sensor block intact.
+
+    Raises:
+        ValueError: if the overrides touch the sensor while
+            ``experiment.sensor_regime`` is ``equal``.
+            :func:`apply_sensor_regime` replaces the whole sensor with the
+            common reference microphone in that regime, so the two settings
+            express contradictory intent; failing here beats reporting a
+            sweep whose swept parameter never reached the observation model.
+    """
+    overrides = getattr(run_cfg.platforms, platform_type).overrides
+    if not overrides:
+        return cfg
+    if run_cfg.experiment.sensor_regime == "equal":
+        clashing = sorted(_SENSOR_OVERRIDE_KEYS & set(overrides))
+        if clashing:
+            raise ValueError(
+                f"platforms.{platform_type}.overrides sets {clashing}, but "
+                "experiment.sensor_regime is 'equal', which replaces the sensor with "
+                "the common reference microphone and would discard those values; "
+                "set sensor_regime: payload for this scenario"
+            )
+    merged = deep_merge(cfg.model_dump(), overrides)  # type: ignore[attr-defined]
+    validated: _C = type(cfg).model_validate(merged)  # type: ignore[attr-defined]
+    return validated
+
+
 def prepare_platform_cfg(platform_type: str, cfg: _C, run_cfg: RunConfig) -> _C:
-    """Apply the sensor regime, area scaling, then the matched budget to a
-    loaded platform cfg.
+    """Apply overrides, the sensor regime, area scaling, then the matched budget
+    to a loaded platform cfg.
 
     Called by each survey right after it loads its
-    ``StaticStationCfg``/``UAVCfg``/``UGVCfg``. Defaults (``sensor_regime`` =
-    ``payload``, ``area_ref_width_m`` = ``None``, ``budget_type`` =
-    ``equal_time``) leave the config unchanged, so prior behavior is preserved.
+    ``StaticStationCfg``/``UAVCfg``/``UGVCfg``. Defaults (no ``overrides``,
+    ``sensor_regime`` = ``payload``, ``area_ref_width_m`` = ``None``,
+    ``budget_type`` = ``equal_time``) leave the config unchanged, so prior
+    behavior is preserved.
+
+    Overrides are applied *first* so that everything downstream sees them as
+    the platform's own configuration. Under a capped budget the corrected
+    model's effort scan may still reduce an overridden ``n_stations`` /
+    ``n_waypoints``; that is intended, and the outcome is reported as
+    ``realized_effort`` (which is what such a sweep must be plotted against,
+    not the requested level).
     """
+    cfg = apply_platform_overrides(platform_type, cfg, run_cfg)
     cfg = apply_sensor_regime(platform_type, cfg, run_cfg.experiment.sensor_regime)
     cfg = apply_area_scaling(platform_type, cfg, run_cfg)
     # Experiment-level static-attrition override (makes attrition a matrix factor).

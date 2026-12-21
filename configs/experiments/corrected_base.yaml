@@ -1,0 +1,84 @@
+# Base RunConfig for the corrected (science_model_version: v2) validation
+# program -- CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md section 17.
+#
+# Deliberately a SEPARATE base from configs/experiments/pilot_base.yaml rather
+# than an edit of it: the legacy tiers must stay reproducible exactly as they
+# ran, so nothing here may change what `results/program` would produce.
+#
+# As in pilot_base.yaml, all three platforms start disabled and each matrix
+# cell's `platform` factor level re-enables exactly one, so a misconfigured
+# override fails `validate_config` loudly instead of silently running every
+# platform at once.
+
+simulation:
+  duration_s: 86400       # one day
+  timestep_s: 1
+  master_seed: 20260803
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+
+community:
+  composition: balanced
+  species_config: configs/species/balanced.yaml
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+  # The legacy structural default; the propagation subset overrides it with
+  # path_integrated_vegetation.
+  vegetation_path_model: midpoint_canopy_attenuation
+
+platforms:
+  static:
+    enabled: false
+  uav:
+    enabled: false
+  ugv:
+    enabled: false
+
+experiment:
+  priority: 1
+  budget_type: equal_calendar_time
+  output_dir: results/corrected_v2
+  science_model_version: v2
+  # Ecological support pitch. Fixed (not a fixed cell count) so caller density
+  # stays constant as the survey-area factor grows the landscape -- otherwise
+  # abundance would vary inversely with area and confound the headline factor.
+  # 100 m gives 4x4 cells at 400 m and 20x20 at 2000 m.
+  support:
+    spacing_m: 100.0
+  area_ref_width_m: 400
+  # Budget caps, calibrated from this pilot's own Stage-B realized-resource
+  # distributions (`python scripts/calibrate_budget_caps.py`), not carried over
+  # from the schema defaults.
+  #
+  # Why not the defaults: `max_cost: 12000` and `max_labor_h: 40` are never
+  # reached at this scenario scale -- Stage B's largest realized use was 3574
+  # and 43 h -- so `equal_total_cost` constrained nothing at all and
+  # `equal_human_labor` bound only a few static cells. A cap nobody reaches
+  # makes the budget factor a label with no behaviour behind it.
+  #
+  # Each value is the median native (uncapped) use across platforms, so at
+  # least one platform must cut effort and at least one need not:
+  #   cost   static 2858 | ugv 2218 | uav 1338  -> 2200 cuts static + ugv
+  #   labour static 22.5 | uav 20.7 | ugv 10.8  -> 19   cuts static + uav
+  # The two orderings differ (a UAV is cheap in money, expensive in pilot
+  # hours; a UGV the reverse), which is what keeps the two budgets from being
+  # the same comparison twice.
+  #
+  # EXPLORATORY AND SCENARIO-SPECIFIC: these calibrate the *caps* for a 1-day
+  # pilot survey. They are not evidence about real budgets, and they do not
+  # change the underlying rate constants, which remain placeholders.
+  resources:
+    max_cost: 2200.0
+    max_labor_h: 19.0
+    # Informational: no manifest in the reduced program uses
+    # `equal_recorded_audio`. Calibrated the same way (static 96 h | ugv 17.3 |
+    # uav 11.0); a 6x cut to the static network would need its own rationale
+    # before this budget is used for a claim.
+    max_recorded_audio_h: 15.0

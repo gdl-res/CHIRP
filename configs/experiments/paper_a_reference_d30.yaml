@@ -1,0 +1,117 @@
+# paper_v1 A -- mobile comparators at d30, simulated once and broadcast
+# across every attrition level by `truth_id`. Attrition is a static-station
+# property, so these rows are constant in it by construction.
+
+name: paper_a_reference_d30
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/paper_v1/paper_a_reference_d30
+replications: 30
+master_seed: 20260903
+factors:
+  platform:
+  - uav
+  - ugv
+  - ugv_array
+  context:
+  - anchor_cost
+  - anchor_labor
+  - hard_cost
+  - hard_labor
+  duration:
+  - d30
+  disturbance:
+  - none
+levels:
+  platform:
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_array.yaml
+  context:
+    anchor_cost:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_total_cost
+    anchor_labor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+    hard_cost:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_total_cost
+    hard_labor:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_human_labor
+  duration:
+    d30:
+      simulation:
+        duration_s: 2592000
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

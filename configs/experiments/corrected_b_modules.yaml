@@ -1,0 +1,136 @@
+# Stage B -- corrected-model module matrix (plan section 17). 10 replications
+# over the six axes the plan names, to exercise every corrected module (shared
+# truth, multi-receiver observation, realized budgets, trajectory disturbance)
+# across the regimes that stress them, before any scientific subset is run.
+
+name: corrected_b_modules
+base_config: configs/experiments/corrected_base.yaml
+output_dir: results/corrected_v2/corrected_b_modules
+replications: 10
+master_seed: 20260811
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  area:
+  - small
+  - large
+  traversability:
+  - high
+  - low
+  temporal:
+  - common
+  - rare
+  sensor:
+  - equal
+  - payload
+  disturbance:
+  - none
+  - corrected
+  - no_masking
+  budget:
+  - equal_calendar_time
+  - equal_human_labor
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+  area:
+    small:
+      environment:
+        width_m: 400
+        height_m: 400
+    large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+  traversability:
+    high:
+      environment:
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+    low:
+      environment:
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+  temporal:
+    common:
+      community:
+        temporal_regime: common
+    rare:
+      community:
+        temporal_regime: rare
+  sensor:
+    equal:
+      experiment:
+        sensor_regime: equal
+    payload:
+      experiment:
+        sensor_regime: payload
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse
+    corrected:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        model: trajectory_state
+        suppression_amplitude: 0.7
+        radius_m: 100.0
+        approach_radius_m: 200.0
+        recovery_time_s: 600.0
+        vertical_scale_m: 20.0
+    no_masking:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: false
+        model: trajectory_state
+        suppression_amplitude: 0.7
+        radius_m: 100.0
+        approach_radius_m: 200.0
+        recovery_time_s: 600.0
+        vertical_scale_m: 20.0
+  budget:
+    equal_calendar_time:
+      experiment:
+        budget_type: equal_calendar_time
+    equal_human_labor:
+      experiment:
+        budget_type: equal_human_labor

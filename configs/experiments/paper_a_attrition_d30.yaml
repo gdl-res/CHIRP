@@ -1,0 +1,143 @@
+# paper_v1 A -- static station attrition at d30.
+#
+# Static only. Attrition reaches no other platform, so simulating the mobile
+# arms once per duration (paper_a_reference_d30) and joining on
+# `truth_id` compares every attrition level against the same latent truths at a
+# fraction of the cost.
+#
+# Contexts are 2 landscapes x 2 budget constraints, so the crossover can be
+# read as a property of the constraint rather than of the terrain. Refinement
+# levels are NOT listed here: scripts/paper/refine.py computes them from the
+# measured crossover brackets and writes its own manifests.
+
+name: paper_a_attrition_d30
+base_config: configs/experiments/core_v3_base.yaml
+output_dir: results/paper_v1/paper_a_attrition_d30
+replications: 30
+master_seed: 20260903
+factors:
+  platform:
+  - static
+  attrition:
+  - a0
+  - a0p01
+  - a0p025
+  - a0p05
+  - a0p1
+  - a0p2
+  - a0p3
+  - a0p4
+  - a0p5
+  context:
+  - anchor_cost
+  - anchor_labor
+  - hard_cost
+  - hard_labor
+  duration:
+  - d30
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+  attrition:
+    a0:
+      experiment:
+        static_attrition_rate_per_day: 0.0
+    a0p01:
+      experiment:
+        static_attrition_rate_per_day: 0.01
+    a0p025:
+      experiment:
+        static_attrition_rate_per_day: 0.025
+    a0p05:
+      experiment:
+        static_attrition_rate_per_day: 0.05
+    a0p1:
+      experiment:
+        static_attrition_rate_per_day: 0.1
+    a0p2:
+      experiment:
+        static_attrition_rate_per_day: 0.2
+    a0p3:
+      experiment:
+        static_attrition_rate_per_day: 0.3
+    a0p4:
+      experiment:
+        static_attrition_rate_per_day: 0.4
+    a0p5:
+      experiment:
+        static_attrition_rate_per_day: 0.5
+  context:
+    anchor_cost:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_total_cost
+    anchor_labor:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+    hard_cost:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_total_cost
+    hard_labor:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/cryptic.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_human_labor
+  duration:
+    d30:
+      simulation:
+        duration_s: 2592000
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

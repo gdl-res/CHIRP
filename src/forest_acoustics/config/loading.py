@@ -38,20 +38,29 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG_PATH = _REPO_ROOT / "configs" / "defaults" / "base.yaml"
 
 
-def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """Recursively merge `override` on top of `base`, returning a new dict.
 
     For keys present in both and both mapping to dicts, merge recursively.
     Otherwise the value from `override` wins outright.
+
+    Public because the same semantics are needed when merging
+    ``platforms.<p>.overrides`` onto a loaded platform config
+    (:func:`forest_acoustics.platforms.budget.prepare_platform_cfg`), and the
+    two must not drift apart.
     """
     merged: dict[str, Any] = dict(base)
     for key, override_value in override.items():
         base_value = merged.get(key)
         if isinstance(base_value, dict) and isinstance(override_value, dict):
-            merged[key] = _deep_merge(base_value, override_value)
+            merged[key] = deep_merge(base_value, override_value)
         else:
             merged[key] = override_value
     return merged
+
+
+#: Backwards-compatible private alias for in-module callers.
+_deep_merge = deep_merge
 
 
 def _load_yaml_mapping(path: str | Path) -> dict[str, Any]:

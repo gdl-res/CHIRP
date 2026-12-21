@@ -1,0 +1,1201 @@
+Scenario context,Survey window,veg_attenuation_db_per_m,Metric,Platform A,Platform B,midpoint,path-integrated,formulation_changes_preference
+"Large area, accessible",1 day,0.005,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.005,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.005,False-absence rate,Static,UGV array,static,static,False
+"Large area, accessible",1 day,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,n_detections,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.005,n_detections,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.005,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.005,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.005,Rare-species detection probability,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Source recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.005,Source recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.005,Species richness recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.005,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.005,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.01,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.01,False-absence rate,Static,UGV array,static,static,False
+"Large area, accessible",1 day,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,n_detections,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.01,n_detections,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.01,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.01,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.01,Rare-species detection probability,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Source recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.01,Source recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.01,Species richness recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.01,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.01,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.02,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.02,False-absence rate,Static,UGV array,static,static,False
+"Large area, accessible",1 day,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,n_detections,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.02,n_detections,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.02,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.02,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.02,Rare-species detection probability,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Source recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.02,Source recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.02,Species richness recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.02,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.02,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.04,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.04,False-absence rate,Static,UGV array,static,static,False
+"Large area, accessible",1 day,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,n_detections,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.04,n_detections,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.04,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.04,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.04,Rare-species detection probability,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,Source recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.04,Source recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.04,Source recall,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.04,Species richness recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.04,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, accessible",1 day,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.04,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.08,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.08,False-absence rate,Static,UGV array,static,static,False
+"Large area, accessible",1 day,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,n_detections,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.08,n_detections,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.08,n_detections,Static,UGV array,static,static,False
+"Large area, accessible",1 day,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.08,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.08,Rare-species detection probability,Static,UGV array,ugv_array,equivalent,True
+"Large area, accessible",1 day,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Source recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.08,Source recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.08,Source recall,Static,UGV array,equivalent,static,True
+"Large area, accessible",1 day,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",1 day,0.08,Species richness recall,Static,UGV,static,static,False
+"Large area, accessible",1 day,0.08,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",1 day,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",1 day,0.08,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.005,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",7 days,0.005,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,n_detections,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.005,n_detections,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.005,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Rare-species detection probability,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.005,Source recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.005,Source recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.005,Species richness recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.005,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.01,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.01,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",7 days,0.01,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,n_detections,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.01,n_detections,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.01,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Rare-species detection probability,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.01,Source recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.01,Source recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.01,Species richness recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.01,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.02,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.02,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",7 days,0.02,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,n_detections,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.02,n_detections,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.02,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Rare-species detection probability,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.02,Source recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.02,Source recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.02,Species richness recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.02,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.04,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.04,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",7 days,0.04,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,n_detections,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.04,n_detections,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.04,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Source recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.04,Source recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.04,Species richness recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.04,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Large area, accessible",7 days,0.08,False-absence rate,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.08,False-absence rate,Static,UGV,static,static,False
+"Large area, accessible",7 days,0.08,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,n_detections,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.08,n_detections,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.08,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Source recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.08,Source recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Species richness recall,Static,UAV,static,static,False
+"Large area, accessible",7 days,0.08,Species richness recall,Static,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, accessible",7 days,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, accessible",7 days,0.08,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.005,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",1 day,0.005,False-absence rate,Static,UGV,static,static,False
+"Large area, low access",1 day,0.005,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,n_detections,Static,UAV,static,static,False
+"Large area, low access",1 day,0.005,n_detections,Static,UGV,static,static,False
+"Large area, low access",1 day,0.005,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",1 day,0.005,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, low access",1 day,0.005,Rare-species detection probability,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Source recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.005,Source recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.005,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.005,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.005,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",1 day,0.01,False-absence rate,Static,UGV,static,static,False
+"Large area, low access",1 day,0.01,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,n_detections,Static,UAV,static,static,False
+"Large area, low access",1 day,0.01,n_detections,Static,UGV,static,static,False
+"Large area, low access",1 day,0.01,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",1 day,0.01,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, low access",1 day,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Source recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.01,Source recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.01,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.01,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.01,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",1 day,0.02,False-absence rate,Static,UGV,static,static,False
+"Large area, low access",1 day,0.02,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,n_detections,Static,UAV,static,static,False
+"Large area, low access",1 day,0.02,n_detections,Static,UGV,static,static,False
+"Large area, low access",1 day,0.02,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",1 day,0.02,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, low access",1 day,0.02,Rare-species detection probability,Static,UGV array,equivalent,static,True
+"Large area, low access",1 day,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,Source recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.02,Source recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.02,Source recall,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.02,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.02,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.02,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",1 day,0.04,False-absence rate,Static,UGV,static,static,False
+"Large area, low access",1 day,0.04,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,n_detections,Static,UAV,static,static,False
+"Large area, low access",1 day,0.04,n_detections,Static,UGV,static,static,False
+"Large area, low access",1 day,0.04,n_detections,Static,UGV array,static,static,False
+"Large area, low access",1 day,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",1 day,0.04,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, low access",1 day,0.04,Rare-species detection probability,Static,UGV array,static,static,False
+"Large area, low access",1 day,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,Source recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.04,Source recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.04,Source recall,Static,UGV array,static,static,False
+"Large area, low access",1 day,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.04,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.04,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.04,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",1 day,0.08,False-absence rate,Static,UGV,static,static,False
+"Large area, low access",1 day,0.08,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,n_detections,Static,UAV,static,static,False
+"Large area, low access",1 day,0.08,n_detections,Static,UGV,static,static,False
+"Large area, low access",1 day,0.08,n_detections,Static,UGV array,static,static,False
+"Large area, low access",1 day,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",1 day,0.08,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, low access",1 day,0.08,Rare-species detection probability,Static,UGV array,static,static,False
+"Large area, low access",1 day,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,Source recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.08,Source recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.08,Source recall,Static,UGV array,static,static,False
+"Large area, low access",1 day,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",1 day,0.08,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",1 day,0.08,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Large area, low access",1 day,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",1 day,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",1 day,0.08,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",7 days,0.005,False-absence rate,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,n_detections,Static,UAV,static,static,False
+"Large area, low access",7 days,0.005,n_detections,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",7 days,0.005,Rare-species detection probability,Static,UGV,equivalent,equivalent,False
+"Large area, low access",7 days,0.005,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Source recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.005,Source recall,Static,UGV,equivalent,equivalent,False
+"Large area, low access",7 days,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.005,Species richness recall,Static,UGV,equivalent,equivalent,False
+"Large area, low access",7 days,0.005,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.005,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",7 days,0.01,False-absence rate,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,n_detections,Static,UAV,static,static,False
+"Large area, low access",7 days,0.01,n_detections,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",7 days,0.01,Rare-species detection probability,Static,UGV,equivalent,equivalent,False
+"Large area, low access",7 days,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Source recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.01,Source recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.01,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.01,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.01,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",7 days,0.02,False-absence rate,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,n_detections,Static,UAV,static,static,False
+"Large area, low access",7 days,0.02,n_detections,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",7 days,0.02,Rare-species detection probability,Static,UGV,equivalent,equivalent,False
+"Large area, low access",7 days,0.02,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Source recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.02,Source recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.02,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.02,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.02,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",7 days,0.04,False-absence rate,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,n_detections,Static,UAV,static,static,False
+"Large area, low access",7 days,0.04,n_detections,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",7 days,0.04,Rare-species detection probability,Static,UGV,equivalent,equivalent,False
+"Large area, low access",7 days,0.04,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Source recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.04,Source recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.04,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.04,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.04,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.04,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,False-absence rate,Static,UAV,static,static,False
+"Large area, low access",7 days,0.08,False-absence rate,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,n_detections,Static,UAV,static,static,False
+"Large area, low access",7 days,0.08,n_detections,Static,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Large area, low access",7 days,0.08,Rare-species detection probability,Static,UGV,static,static,False
+"Large area, low access",7 days,0.08,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Source recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.08,Source recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.08,Source recall,Static,UGV array,ugv_array,equivalent,True
+"Large area, low access",7 days,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Species richness recall,Static,UAV,static,static,False
+"Large area, low access",7 days,0.08,Species richness recall,Static,UGV,static,static,False
+"Large area, low access",7 days,0.08,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Large area, low access",7 days,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Large area, low access",7 days,0.08,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.005,False-absence rate,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.005,False-absence rate,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,n_detections,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.005,n_detections,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.005,n_detections,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.005,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.005,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Source recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.005,Source recall,Static,UGV,equivalent,equivalent,False
+"Small area, accessible",1 day,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.005,Species richness recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.005,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.005,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.01,False-absence rate,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.01,False-absence rate,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,n_detections,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.01,n_detections,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.01,n_detections,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.01,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Source recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.01,Source recall,Static,UGV,equivalent,equivalent,False
+"Small area, accessible",1 day,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.01,Species richness recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.01,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.01,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.02,False-absence rate,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.02,False-absence rate,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,n_detections,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.02,n_detections,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.02,n_detections,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.02,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.02,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Source recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.02,Source recall,Static,UGV,equivalent,equivalent,False
+"Small area, accessible",1 day,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.02,Species richness recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.02,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.02,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.04,False-absence rate,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.04,False-absence rate,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,n_detections,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.04,n_detections,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.04,n_detections,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.04,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.04,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Source recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.04,Source recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.04,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.04,Species richness recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.04,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.04,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.08,False-absence rate,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.08,False-absence rate,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,n_detections,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.08,n_detections,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.08,n_detections,Static,UGV array,static,static,False
+"Small area, accessible",1 day,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.08,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.08,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Source recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.08,Source recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.08,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",1 day,0.08,Species richness recall,Static,UGV,static,static,False
+"Small area, accessible",1 day,0.08,Species richness recall,Static,UGV array,equivalent,equivalent,False
+"Small area, accessible",1 day,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",1 day,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",1 day,0.08,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.005,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,n_detections,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.005,n_detections,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.005,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Rare-species detection probability,UGV,UGV array,equivalent,equivalent,False
+"Small area, accessible",7 days,0.005,Source recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.005,Source recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.005,Species richness recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.005,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Small area, accessible",7 days,0.01,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.01,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,n_detections,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.01,n_detections,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.01,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Rare-species detection probability,UGV,UGV array,equivalent,ugv_array,True
+"Small area, accessible",7 days,0.01,Source recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.01,Source recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.01,Species richness recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.01,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Small area, accessible",7 days,0.02,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.02,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,n_detections,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.02,n_detections,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.02,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Source recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.02,Source recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.02,Species richness recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.02,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Small area, accessible",7 days,0.04,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.04,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,n_detections,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.04,n_detections,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.04,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Source recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.04,Source recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.04,Species richness recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.04,Species richness recall,UGV,UGV array,equivalent,equivalent,False
+"Small area, accessible",7 days,0.08,False-absence rate,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.08,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,n_detections,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.08,n_detections,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.08,Rare-species detection probability,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Source recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.08,Source recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Species richness recall,Static,UAV,static,static,False
+"Small area, accessible",7 days,0.08,Species richness recall,Static,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, accessible",7 days,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, accessible",7 days,0.08,Species richness recall,UGV,UGV array,equivalent,ugv_array,True
+"Small area, low access",1 day,0.005,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",1 day,0.005,False-absence rate,Static,UGV,equivalent,equivalent,False
+"Small area, low access",1 day,0.005,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,n_detections,Static,UAV,static,static,False
+"Small area, low access",1 day,0.005,n_detections,Static,UGV,static,static,False
+"Small area, low access",1 day,0.005,n_detections,Static,UGV array,static,static,False
+"Small area, low access",1 day,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",1 day,0.005,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",1 day,0.005,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Source recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.005,Source recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.005,Species richness recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.005,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.005,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",1 day,0.01,False-absence rate,Static,UGV,equivalent,equivalent,False
+"Small area, low access",1 day,0.01,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,n_detections,Static,UAV,static,static,False
+"Small area, low access",1 day,0.01,n_detections,Static,UGV,static,static,False
+"Small area, low access",1 day,0.01,n_detections,Static,UGV array,static,static,False
+"Small area, low access",1 day,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",1 day,0.01,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",1 day,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Source recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.01,Source recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.01,Species richness recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.01,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.01,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",1 day,0.02,False-absence rate,Static,UGV,equivalent,equivalent,False
+"Small area, low access",1 day,0.02,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,n_detections,Static,UAV,static,static,False
+"Small area, low access",1 day,0.02,n_detections,Static,UGV,static,static,False
+"Small area, low access",1 day,0.02,n_detections,Static,UGV array,static,static,False
+"Small area, low access",1 day,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",1 day,0.02,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",1 day,0.02,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Source recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.02,Source recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.02,Species richness recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.02,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.02,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",1 day,0.04,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.04,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,n_detections,Static,UAV,static,static,False
+"Small area, low access",1 day,0.04,n_detections,Static,UGV,static,static,False
+"Small area, low access",1 day,0.04,n_detections,Static,UGV array,static,static,False
+"Small area, low access",1 day,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",1 day,0.04,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",1 day,0.04,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Source recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.04,Source recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.04,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.04,Species richness recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.04,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.04,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",1 day,0.08,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.08,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,n_detections,Static,UAV,static,static,False
+"Small area, low access",1 day,0.08,n_detections,Static,UGV,static,static,False
+"Small area, low access",1 day,0.08,n_detections,Static,UGV array,static,static,False
+"Small area, low access",1 day,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",1 day,0.08,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",1 day,0.08,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Source recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.08,Source recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.08,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",1 day,0.08,Species richness recall,Static,UGV,static,static,False
+"Small area, low access",1 day,0.08,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",1 day,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",1 day,0.08,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",7 days,0.005,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,False-absence rate,UGV,UGV array,equivalent,equivalent,False
+"Small area, low access",7 days,0.005,n_detections,Static,UAV,static,static,False
+"Small area, low access",7 days,0.005,n_detections,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",7 days,0.005,Rare-species detection probability,Static,UGV,equivalent,equivalent,False
+"Small area, low access",7 days,0.005,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Source recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.005,Source recall,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.005,Species richness recall,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.005,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.005,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",7 days,0.01,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,False-absence rate,UGV,UGV array,equivalent,equivalent,False
+"Small area, low access",7 days,0.01,n_detections,Static,UAV,static,static,False
+"Small area, low access",7 days,0.01,n_detections,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",7 days,0.01,Rare-species detection probability,Static,UGV,equivalent,equivalent,False
+"Small area, low access",7 days,0.01,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Source recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.01,Source recall,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.01,Species richness recall,Static,UGV,equivalent,equivalent,False
+"Small area, low access",7 days,0.01,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.01,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.01,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",7 days,0.02,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,n_detections,Static,UAV,static,static,False
+"Small area, low access",7 days,0.02,n_detections,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",7 days,0.02,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",7 days,0.02,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Source recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.02,Source recall,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.02,Species richness recall,Static,UGV,equivalent,equivalent,False
+"Small area, low access",7 days,0.02,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.02,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.02,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",7 days,0.04,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,n_detections,Static,UAV,static,static,False
+"Small area, low access",7 days,0.04,n_detections,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",7 days,0.04,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",7 days,0.04,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Source recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.04,Source recall,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.04,Species richness recall,Static,UGV,equivalent,equivalent,False
+"Small area, low access",7 days,0.04,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.04,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.04,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,False-absence rate,Static,UAV,static,static,False
+"Small area, low access",7 days,0.08,False-absence rate,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,False-absence rate,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,False-absence rate,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,False-absence rate,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,False-absence rate,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,n_detections,Static,UAV,static,static,False
+"Small area, low access",7 days,0.08,n_detections,Static,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,n_detections,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,n_detections,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,n_detections,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,n_detections,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Rare-species detection probability,Static,UAV,static,static,False
+"Small area, low access",7 days,0.08,Rare-species detection probability,Static,UGV,static,static,False
+"Small area, low access",7 days,0.08,Rare-species detection probability,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Rare-species detection probability,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,Rare-species detection probability,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Rare-species detection probability,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Source recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.08,Source recall,Static,UGV,static,equivalent,True
+"Small area, low access",7 days,0.08,Source recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Source recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,Source recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Source recall,UGV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Species richness recall,Static,UAV,static,static,False
+"Small area, low access",7 days,0.08,Species richness recall,Static,UGV,static,static,False
+"Small area, low access",7 days,0.08,Species richness recall,Static,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Species richness recall,UAV,UGV,ugv,ugv,False
+"Small area, low access",7 days,0.08,Species richness recall,UAV,UGV array,ugv_array,ugv_array,False
+"Small area, low access",7 days,0.08,Species richness recall,UGV,UGV array,ugv_array,ugv_array,False

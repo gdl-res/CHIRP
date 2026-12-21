@@ -1,0 +1,52 @@
+# Legacy-reference base for the corrected-vs-legacy comparison
+# (CORRECTIVE_IMPLEMENTATION_PLAN_REVISED.md section 17, WP8).
+#
+# Identical to `corrected_base.yaml` except `science_model_version:
+# legacy_v1`. Its purpose is to run the *same* Stage-C factor grids under the
+# frozen legacy model, so "legacy winner vs corrected winner" is a contrast at
+# matched settings rather than a contrast against the differently-gridded
+# `results/program` tiers (whose T1 held traversability at medium and whose
+# budgets were the legacy proxies at different cell counts).
+#
+# This does not touch `results/program`: those outputs stay exactly as they
+# ran. This is a fresh legacy run at the reduced grid, written under
+# `results/corrected_v2/legacyref_*`.
+#
+# As in `pilot_base.yaml`, all three platforms start disabled and each matrix
+# cell's `platform` factor level re-enables exactly one.
+
+simulation:
+  duration_s: 86400       # one day
+  timestep_s: 1
+  master_seed: 20260803
+  replications: 2
+
+environment:
+  width_m: 400
+  height_m: 400
+  resolution_m: 20
+
+community:
+  composition: balanced
+  species_config: configs/species/balanced.yaml
+
+acoustics:
+  propagation_model: band_attenuation
+  stochastic_sd_db: 2
+  ambient_noise_model: diel_habitat
+  vegetation_path_model: midpoint_canopy_attenuation
+
+platforms:
+  static:
+    enabled: false
+  uav:
+    enabled: false
+  ugv:
+    enabled: false
+
+experiment:
+  priority: 1
+  budget_type: equal_time
+  output_dir: results/corrected_v2
+  science_model_version: legacy_v1
+  area_ref_width_m: 400

@@ -1,0 +1,109 @@
+mechanism,mechanism_label,unit,comparator,factor_context,factor_attenuation,axis_min,axis_max,nominal,crossing_low,crossing_high,preference_changes,difference_at_nominal
+uav_noise,UAV self-noise offset,dB,static,anchor,moderate,-10.0,10.0,0.0,,,False,-0.23444865319865316
+uav_noise,UAV self-noise offset,dB,static,anchor,none,-10.0,10.0,0.0,,,False,-0.2230850168350168
+uav_noise,UAV self-noise offset,dB,static,anchor_cost,moderate,-10.0,10.0,0.0,,,False,-0.23141835016835013
+uav_noise,UAV self-noise offset,dB,static,anchor_cost,none,-10.0,10.0,0.0,,,False,-0.2230850168350168
+uav_noise,UAV self-noise offset,dB,static,cryptic_hard,moderate,-10.0,10.0,0.0,,,False,-0.19444444444444442
+uav_noise,UAV self-noise offset,dB,static,cryptic_hard,none,-10.0,10.0,0.0,,,False,-0.1972222222222222
+uav_noise,UAV self-noise offset,dB,static,cryptic_rare_hard,moderate,-10.0,10.0,0.0,,,False,-0.24722222222222215
+uav_noise,UAV self-noise offset,dB,static,cryptic_rare_hard,none,-10.0,10.0,0.0,,,False,-0.2229166666666666
+uav_noise,UAV self-noise offset,dB,static,hard_cost,moderate,-10.0,10.0,0.0,,,False,-0.22152777777777774
+uav_noise,UAV self-noise offset,dB,static,hard_cost,none,-10.0,10.0,0.0,,,False,-0.20138888888888884
+uav_noise,UAV self-noise offset,dB,static,hard_labor,moderate,-10.0,10.0,0.0,,,False,-0.2659722222222222
+uav_noise,UAV self-noise offset,dB,static,hard_labor,none,-10.0,10.0,0.0,,,False,-0.2486111111111111
+uav_noise,UAV self-noise offset,dB,static,large_area,moderate,-10.0,10.0,0.0,,,False,-0.19374999999999998
+uav_noise,UAV self-noise offset,dB,static,large_area,none,-10.0,10.0,0.0,,,False,-0.1833333333333333
+uav_noise,UAV self-noise offset,dB,static,low_access,moderate,-10.0,10.0,0.0,,,False,-0.23444865319865318
+uav_noise,UAV self-noise offset,dB,static,low_access,none,-10.0,10.0,0.0,,,False,-0.22308501683501683
+uav_noise,UAV self-noise offset,dB,static,rare_calls,moderate,-10.0,10.0,0.0,,,False,-0.44261784511784513
+uav_noise,UAV self-noise offset,dB,static,rare_calls,none,-10.0,10.0,0.0,,,False,-0.43126683501683505
+uav_dwell,UAV dwell,x nominal,static,anchor,moderate,0.5,4.0,1.0,,,False,-0.23867676767676765
+uav_dwell,UAV dwell,x nominal,static,anchor,none,0.5,4.0,1.0,,,False,-0.2306835016835016
+uav_dwell,UAV dwell,x nominal,static,anchor_cost,moderate,0.5,4.0,1.0,,,False,-0.2356464646464646
+uav_dwell,UAV dwell,x nominal,static,anchor_cost,none,0.5,4.0,1.0,,,False,-0.2306835016835016
+uav_dwell,UAV dwell,x nominal,static,cryptic_hard,moderate,0.5,4.0,1.0,,,False,-0.23055555555555554
+uav_dwell,UAV dwell,x nominal,static,cryptic_hard,none,0.5,4.0,1.0,,,False,-0.2327777777777778
+uav_dwell,UAV dwell,x nominal,static,cryptic_rare_hard,moderate,0.5,4.0,1.0,,,False,-0.2822222222222222
+uav_dwell,UAV dwell,x nominal,static,cryptic_rare_hard,none,0.5,4.0,1.0,,,False,-0.2599999999999999
+uav_dwell,UAV dwell,x nominal,static,hard_cost,moderate,0.5,4.0,1.0,,,False,-0.2516666666666666
+uav_dwell,UAV dwell,x nominal,static,hard_cost,none,0.5,4.0,1.0,,,False,-0.2322222222222222
+uav_dwell,UAV dwell,x nominal,static,hard_labor,moderate,0.5,4.0,1.0,,,False,-0.2238888888888889
+uav_dwell,UAV dwell,x nominal,static,hard_labor,none,0.5,4.0,1.0,,,False,-0.2072222222222222
+uav_dwell,UAV dwell,x nominal,static,large_area,moderate,0.5,4.0,1.0,,,False,-0.25666666666666665
+uav_dwell,UAV dwell,x nominal,static,large_area,none,0.5,4.0,1.0,,,False,-0.24611111111111109
+uav_dwell,UAV dwell,x nominal,static,low_access,moderate,0.5,4.0,1.0,,,False,-0.23867676767676765
+uav_dwell,UAV dwell,x nominal,static,low_access,none,0.5,4.0,1.0,,,False,-0.23068350168350166
+uav_dwell,UAV dwell,x nominal,static,rare_calls,moderate,0.5,4.0,1.0,,,False,-0.4282121212121212
+uav_dwell,UAV dwell,x nominal,static,rare_calls,none,0.5,4.0,1.0,,,False,-0.41335016835016825
+ugv_dwell,UGV dwell,x nominal,static,anchor,moderate,0.5,4.0,1.0,,,False,-0.0031088664421997664
+ugv_dwell,UGV dwell,x nominal,static,anchor,none,0.5,4.0,1.0,,,False,-0.00209034792368125
+ugv_dwell,UGV dwell,x nominal,static,anchor_cost,moderate,0.5,4.0,1.0,,,False,-0.005238496071829417
+ugv_dwell,UGV dwell,x nominal,static,anchor_cost,none,0.5,4.0,1.0,,,False,-0.00568462401795735
+ugv_dwell,UGV dwell,x nominal,static,cryptic_hard,moderate,0.5,4.0,1.0,,,False,-0.007183908045976998
+ugv_dwell,UGV dwell,x nominal,static,cryptic_hard,none,0.5,4.0,1.0,1.0,2.0,True,-0.0023946360153256816
+ugv_dwell,UGV dwell,x nominal,static,cryptic_rare_hard,moderate,0.5,4.0,1.0,,,False,-0.0258620689655172
+ugv_dwell,UGV dwell,x nominal,static,cryptic_rare_hard,none,0.5,4.0,1.0,1.0,2.0,True,-0.006226053639846699
+ugv_dwell,UGV dwell,x nominal,static,hard_cost,moderate,0.5,4.0,1.0,,,False,-0.058796296296296256
+ugv_dwell,UGV dwell,x nominal,static,hard_cost,none,0.5,4.0,1.0,2.0,4.0,True,-0.03333333333333332
+ugv_dwell,UGV dwell,x nominal,static,hard_labor,moderate,0.5,4.0,1.0,1.0,2.0,True,-0.015277777777777784
+ugv_dwell,UGV dwell,x nominal,static,hard_labor,none,0.5,4.0,1.0,0.5,1.0,True,0.004629629629629602
+ugv_dwell,UGV dwell,x nominal,static,large_area,moderate,0.5,4.0,1.0,,,False,-0.00046296296296294997
+ugv_dwell,UGV dwell,x nominal,static,large_area,none,0.5,4.0,1.0,,,False,0.0
+ugv_dwell,UGV dwell,x nominal,static,low_access,moderate,0.5,4.0,1.0,,,False,-0.024494949494949462
+ugv_dwell,UGV dwell,x nominal,static,low_access,none,0.5,4.0,1.0,,,False,-0.020089786756453402
+ugv_dwell,UGV dwell,x nominal,static,rare_calls,moderate,0.5,4.0,1.0,,,False,-0.015838945005611667
+ugv_dwell,UGV dwell,x nominal,static,rare_calls,none,0.5,4.0,1.0,,,False,-0.01142817059483725
+ugv_payload,UGV payload advantage,interpolation weight,static,anchor,moderate,0.0,1.5,1.0,,,False,-0.00075757575757575
+ugv_payload,UGV payload advantage,interpolation weight,static,anchor,none,0.0,1.5,1.0,,,False,0.0
+ugv_payload,UGV payload advantage,interpolation weight,static,anchor_cost,moderate,0.0,1.5,1.0,0.25,0.5,True,0.00227272727272725
+ugv_payload,UGV payload advantage,interpolation weight,static,anchor_cost,none,0.0,1.5,1.0,,,False,0.0
+ugv_payload,UGV payload advantage,interpolation weight,static,cryptic_hard,moderate,0.0,1.5,1.0,0.75,1.0,True,0.06034482758620687
+ugv_payload,UGV payload advantage,interpolation weight,static,cryptic_hard,none,0.0,1.5,1.0,0.75,1.0,True,0.07255747126436778
+ugv_payload,UGV payload advantage,interpolation weight,static,cryptic_rare_hard,moderate,0.0,1.5,1.0,0.75,1.0,True,0.012212643678160903
+ugv_payload,UGV payload advantage,interpolation weight,static,cryptic_rare_hard,none,0.0,1.5,1.0,,,False,0.0244252873563218
+ugv_payload,UGV payload advantage,interpolation weight,static,hard_cost,moderate,0.0,1.5,1.0,1.0,1.5,True,-0.0006944444444444507
+ugv_payload,UGV payload advantage,interpolation weight,static,hard_cost,none,0.0,1.5,1.0,0.75,1.0,True,0.0159722222222222
+ugv_payload,UGV payload advantage,interpolation weight,static,hard_labor,moderate,0.0,1.5,1.0,0.5,0.75,True,0.040277777777777725
+ugv_payload,UGV payload advantage,interpolation weight,static,hard_labor,none,0.0,1.5,1.0,0.5,0.75,True,0.050694444444444375
+ugv_payload,UGV payload advantage,interpolation weight,static,large_area,moderate,0.0,1.5,1.0,,,False,0.0
+ugv_payload,UGV payload advantage,interpolation weight,static,large_area,none,0.0,1.5,1.0,,,False,0.0
+ugv_payload,UGV payload advantage,interpolation weight,static,low_access,moderate,0.0,1.5,1.0,,,False,0.0
+ugv_payload,UGV payload advantage,interpolation weight,static,low_access,none,0.0,1.5,1.0,,,False,0.0
+ugv_payload,UGV payload advantage,interpolation weight,static,rare_calls,moderate,0.0,1.5,1.0,0.75,1.0,True,0.005109427609427576
+ugv_payload,UGV payload advantage,interpolation weight,static,rare_calls,none,0.0,1.5,1.0,0.75,1.0,True,0.016561447811447798
+static_effort,Static station effort,stations,uav,anchor,moderate,8.0,24.0,16.0,,,False,0.2114309764309764
+static_effort,Static station effort,stations,uav,anchor,none,8.0,24.0,16.0,,,False,0.2022895622895622
+static_effort,Static station effort,stations,uav,anchor_cost,moderate,8.0,24.0,16.0,,,False,0.2084006734006734
+static_effort,Static station effort,stations,uav,anchor_cost,none,8.0,24.0,16.0,,,False,0.2022895622895622
+static_effort,Static station effort,stations,uav,cryptic_hard,moderate,8.0,24.0,16.0,,,False,0.2
+static_effort,Static station effort,stations,uav,cryptic_hard,none,8.0,24.0,16.0,,,False,0.2
+static_effort,Static station effort,stations,uav,cryptic_rare_hard,moderate,8.0,24.0,16.0,,,False,0.2722222222222222
+static_effort,Static station effort,stations,uav,cryptic_rare_hard,none,8.0,24.0,16.0,,,False,0.2416666666666666
+static_effort,Static station effort,stations,uav,hard_cost,moderate,8.0,24.0,16.0,,,False,0.2416666666666667
+static_effort,Static station effort,stations,uav,hard_cost,none,8.0,24.0,16.0,,,False,0.2138888888888888
+static_effort,Static station effort,stations,uav,hard_labor,moderate,8.0,24.0,16.0,,,False,0.2138888888888889
+static_effort,Static station effort,stations,uav,hard_labor,none,8.0,24.0,16.0,,,False,0.1888888888888889
+static_effort,Static station effort,stations,uav,large_area,moderate,8.0,24.0,16.0,,,False,0.2416666666666667
+static_effort,Static station effort,stations,uav,large_area,none,8.0,24.0,16.0,,,False,0.2277777777777778
+static_effort,Static station effort,stations,uav,low_access,moderate,8.0,24.0,16.0,,,False,0.2114309764309764
+static_effort,Static station effort,stations,uav,low_access,none,8.0,24.0,16.0,,,False,0.2022895622895623
+static_effort,Static station effort,stations,uav,rare_calls,moderate,8.0,24.0,16.0,,,False,0.4132154882154882
+static_effort,Static station effort,stations,uav,rare_calls,none,8.0,24.0,16.0,,,False,0.4018518518518518
+static_effort,Static station effort,stations,ugv,anchor,moderate,8.0,24.0,16.0,,,False,0.0
+static_effort,Static station effort,stations,ugv,anchor,none,8.0,24.0,16.0,,,False,0.0
+static_effort,Static station effort,stations,ugv,anchor_cost,moderate,8.0,24.0,16.0,,,False,0.0
+static_effort,Static station effort,stations,ugv,anchor_cost,none,8.0,24.0,16.0,8.0,12.0,True,0.003030303030303
+static_effort,Static station effort,stations,ugv,cryptic_hard,moderate,8.0,24.0,16.0,,,False,0.1034482758620689
+static_effort,Static station effort,stations,ugv,cryptic_hard,none,8.0,24.0,16.0,16.0,20.0,True,0.0948275862068966
+static_effort,Static station effort,stations,ugv,cryptic_rare_hard,moderate,8.0,24.0,16.0,,,False,0.0890804597701149
+static_effort,Static station effort,stations,ugv,cryptic_rare_hard,none,8.0,24.0,16.0,,,False,0.0689655172413792
+static_effort,Static station effort,stations,ugv,hard_cost,moderate,8.0,24.0,16.0,,,False,0.1472222222222222
+static_effort,Static station effort,stations,ugv,hard_cost,none,8.0,24.0,16.0,,,False,0.1027777777777777
+static_effort,Static station effort,stations,ugv,hard_labor,moderate,8.0,24.0,16.0,,,False,0.0916666666666666
+static_effort,Static station effort,stations,ugv,hard_labor,none,8.0,24.0,16.0,,,False,0.0611111111111111
+static_effort,Static station effort,stations,ugv,large_area,moderate,8.0,24.0,16.0,,,False,0.0
+static_effort,Static station effort,stations,ugv,large_area,none,8.0,24.0,16.0,,,False,0.0
+static_effort,Static station effort,stations,ugv,low_access,moderate,8.0,24.0,16.0,,,False,0.0523007856341189
+static_effort,Static station effort,stations,ugv,low_access,none,8.0,24.0,16.0,,,False,0.0455106621773288
+static_effort,Static station effort,stations,ugv,rare_calls,moderate,8.0,24.0,16.0,,,False,0.0601178451178451
+static_effort,Static station effort,stations,ugv,rare_calls,none,8.0,24.0,16.0,8.0,12.0,True,0.0506565656565656

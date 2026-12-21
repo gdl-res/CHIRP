@@ -1,0 +1,174 @@
+# Analysis 4 -- manufactured operational infeasibility.
+#
+# The corrected pilot produced 34 infeasible replications in roughly 8000,
+# which is too few to analyse. These contexts combine hard-to-impossible
+# terrain, large distances and a deliberately tight resource cap so that
+# feasibility actually varies. All are on a capped budget: the tight resource
+# preset binds nothing under `equal_calendar_time`, which has no cap.
+#
+# Infeasible runs are kept, not discarded -- they are the measurement.
+
+name: sens_a4_feasibility_stress
+base_config: configs/experiments/sensitivity_base.yaml
+output_dir: results/platform_sensitivity_v1/sens_a4_feasibility_stress
+replications: 50
+master_seed: 20260901
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  - ugv_array
+  context:
+  - stress_low_calibrated
+  - stress_low_tight
+  - stress_extreme_calibrated
+  - stress_extreme_tight
+  - stress_small_extreme
+  - stress_large_high_tight
+  attenuation:
+  - none
+  - moderate
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_array.yaml
+  context:
+    stress_low_calibrated:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+    stress_low_tight:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+        resources:
+          max_cost: 800.0
+          max_labor_h: 6.0
+    stress_extreme_calibrated:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.2
+          passable_threshold: 0.63
+          obstacle_density: 0.18
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+    stress_extreme_tight:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.2
+          passable_threshold: 0.63
+          obstacle_density: 0.18
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+        resources:
+          max_cost: 800.0
+          max_labor_h: 6.0
+    stress_small_extreme:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 1.2
+          passable_threshold: 0.63
+          obstacle_density: 0.18
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+    stress_large_high_tight:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: common
+      experiment:
+        budget_type: equal_human_labor
+        resources:
+          max_cost: 800.0
+          max_labor_h: 6.0
+  attenuation:
+    none:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+    moderate:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

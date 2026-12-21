@@ -1,0 +1,222 @@
+% ---------------------------------------------------------------------------
+% Optional, manuscript-ready text for the paper_v1 programme.
+%
+% Provided for the human authors to use, adapt or discard. Nothing here is
+% inserted into the manuscript automatically, and nothing here should be taken
+% as a decision the authors have not made.
+%
+% Numbers are quoted from analysis/paper_v1/data/*.csv; figure names match
+% figures/paper_v1/ and table labels match analysis/paper_v1/tables/.
+% ---------------------------------------------------------------------------
+
+
+% === METHODS ===============================================================
+
+\subsection*{Metrics}
+
+Species richness recall is the number of species detected anywhere by a
+platform divided by the number present anywhere in the shared support grid --
+the platform-independent tessellation over which the latent community is drawn.
+Defining the denominator on the shared support rather than on each platform's
+own sampled cells keeps the metric bounded in $[0,1]$ and comparable across
+platforms with different spatial coverage. Source recall is the fraction of
+individual calling animals detected at least once. Rare-species detection
+probability and false-absence rate are reported alongside.
+
+Species richness recall attains its upper bound in 42.1\% of completed
+replications and rare-species detection probability in 49.7\%, against 7.8\%
+for source recall. Because a paired difference between two saturated
+observations is necessarily near zero, we report species richness recall and
+source recall as co-primary and give the at-bound share for every panel
+(Figure~S3, Table~S4b).
+
+\subsection*{Paired design and uncertainty}
+
+Within each scenario replication every platform observes the same latent truth:
+the same landscape, community and realised calls. Parameter sweeps reuse the
+same truths across levels, joined on the truth identifier together with every
+shared scenario factor. Confidence intervals are 2000-resample percentile
+bootstraps over matched truth blocks, so a resample takes or leaves a whole
+block rather than an individual platform observation.
+
+We report estimates and intervals throughout and perform no null-hypothesis
+tests; family-wise error is therefore not controlled, because no family of
+tests is conducted. Differences smaller than a stated tolerance of $0.02$ on
+the response scale are labelled practically equivalent. This is an
+\emph{effect-size tolerance}, not a test of statistical equivalence; its
+influence is reported across the range $0$ to $0.05$ (Figure~S7, Table~S9).
+
+\subsection*{Feasibility}
+
+Operational infeasibility -- a platform that could not be deployed at all --
+is recorded as an outcome and reported separately from performance, as
+$P(\text{deployable})$ and expected performance conditional on deployment. It
+is never pooled with computational failure: a software failure leaves the
+feasibility denominator, whereas an undeployable platform remains in it.
+
+
+% === RESULTS ===============================================================
+
+\paragraph{Aerial survey is dominated by both ground alternatives.}
+Across 81 scenario combinations the UAV is preferred over the UGV in none and
+over the static network in twelve, on species richness recall; on source recall
+the corresponding counts are none and three. The single non-UGV outcome in the
+UAV--UGV comparison is a tie, not a UAV win. No vegetation attenuation between
+$0$ and $0.05$~dB\,m$^{-1}$ and no survey window between one and thirty days
+reverses this (Figure~2, Figure~2b, Table~S4).
+
+\paragraph{The static--ground-robot comparison depends on the metric.}
+On species richness recall the static network is preferred in 28 of 81
+combinations, the UGV in 16, and 37 fall inside the equivalence tolerance. On
+source recall, which is far less censored, the same comparison gives 49, 25 and
+7. The apparent overlap between the two platforms is therefore substantially an
+artefact of a saturated response rather than a property of the platforms
+(Figure~2b, Table~S4b).
+
+\paragraph{The array advantage is predominantly microphone inventory.}
+Giving static stations the same microphone count narrows the gap to the
+array-equipped robot from $-0.078$ to $-0.009$ in source recall between one and
+four microphones. Practical equivalence is nevertheless reached within the
+four-microphone ladder in only 34--38\% of scenario combinations, so matching
+inventory reduces but does not reliably eliminate the advantage. Per-microphone
+self-noise (20 versus 14~dB) shifts the crossover very little (Figure~3,
+Tables~S5, S5b). Microphones are unpriced in this cost model, which charges for
+stations and waypoints, so this is a capability comparison at equal hardware
+rather than a cost-matched procurement one.
+
+\paragraph{More waypoints redistribute sampling rather than adding it.}
+On the 2~km landscape, raising the waypoint multiplier from $1\times$ to
+$4\times$ increases sites visited from 45 to 180 while repeated passes fall from
+23.8 to 6.0, leaving their product at 1071--1080. On the 400~m landscape the
+lever saturates once the available site set is exhausted, so $2\times$ and
+$4\times$ realise an identical survey (Figure~4, Table~S6).
+
+\paragraph{Station attrition reverses the ordering only over long surveys.}
+No crossover in the static--UGV difference occurs at a one-day window at any
+daily station-loss probability up to $0.5$. Reversals appear at seven and
+thirty days; the thirty-day reversal in the accessible, cost-matched context
+occurs between $0.010$ and $0.025$ per day. Each threshold is reported as the
+interval the refined grid resolves; an adaptive refinement narrowed every
+located crossover to $0.025$ or finer (Figure~S4, Table~S7).
+
+\paragraph{Feasibility changes the preferred platform where terrain binds.}
+Incorporating deployability alters the preferred platform in 123 scenario
+cells, 94 of them under terrain and resource stress (Figures~S5, S6,
+Tables~S8, S8b).
+
+\paragraph{The aerial platform's deficit is acoustic, not behavioural.}
+Separating the two mechanisms shows that platform self-noise, not disturbance to
+the animals, accounts for most of the UAV's disadvantage. Holding behavioural
+disturbance on, enabling acoustic masking reduces mean UAV detections from 1160
+to 215 ($-81\%$); holding masking on, enabling behavioural disturbance reduces
+them from 273 to 215 ($-21\%$). For the ground robot the behavioural channel
+costs $4.7\%$ and masking is negligible, and for the static network both are
+identically zero. Only behavioural disturbance is an effect on the ecology;
+masking is a property of the sensing platform (Figure~S11, Table~S11).
+
+\paragraph{Platform ordering is robust to the propagation formulation.}
+Exchanging midpoint evaluation of the canopy for path-integration, at matched
+attenuation coefficients, changes the preferred platform in 7 of 1200 matched
+contrasts ($0.6\%$), concentrated at the highest attenuation tested. The two
+formulations coincide on homogeneous canopy and diverge as cover becomes
+spatially structured, so this is a structural robustness check rather than a
+coefficient perturbation (Figure~S12, Table~S12).
+
+
+% === DISCUSSION ============================================================
+
+\paragraph{Metric censoring.}
+Recall-type metrics saturate in favourable scenarios, and a tolerance rule
+applied to a saturated metric manufactures ties: two platforms that both detect
+every species cannot be distinguished by a measure that cannot exceed complete
+detection. We therefore recommend that platform comparisons in this literature
+report the at-bound share alongside any equivalence claim, and prefer a
+response with usable dynamic range where the two disagree.
+
+\paragraph{Hardware versus mobility.}
+Most of the array-equipped robot's advantage is attributable to microphone
+inventory rather than to mobility. The practical implication is that a static
+network with additional microphones recovers much of what an array-equipped
+robot delivers, without its operational burden -- though not all of it within
+the inventory tested here.
+
+\paragraph{Space against time.}
+Spatial coverage and temporal replication trade against one another at a
+conserved total. Survey designs that add waypoints are choosing a point on that
+trade-off rather than buying additional sampling, and on small landscapes the
+choice is unavailable beyond a low ceiling.
+
+\paragraph{Masking and disturbance are different claims.}
+It is tempting to describe an aerial platform's poor acoustic performance as
+disturbance to wildlife. In this model it is overwhelmingly not: the animals'
+calling is only modestly affected, while the platform's own noise dominates what
+the sensor can hear. The distinction matters practically, because it changes the
+remedy -- a quieter airframe or a decoupled microphone addresses most of the
+deficit, whereas flying higher or slower to reduce disturbance addresses the
+smaller share. We note that the behavioural amplitude in this model is an
+exploratory value rather than a calibrated one, so the ordering of the two
+mechanisms should be read with more confidence than their relative magnitudes.
+
+
+% === FIGURE CAPTIONS =======================================================
+
+\textbf{Figure 2.} Preferred platform across nine scenario contexts, three
+vegetation attenuations and three survey windows, for species richness recall.
+Rows are pairwise comparisons; a four-platform winner is not inferred, because
+pairwise preferences need not be transitive. Grey cells fall inside the $0.02$
+effect-size tolerance. White dots mark cells where the metric reached its upper
+bound in at least half of replications, where paired differences are censored
+toward zero.
+
+\textbf{Figure 2b.} As Figure~2, for source recall. This response saturates in
+7.8\% of replications against 42.1\% for species richness recall, and is where
+the static--ground-robot comparison is resolved rather than compressed.
+
+\textbf{Figure 3.} Paired difference between the static network and the
+array-equipped robot as static microphone count rises, at equal hardware.
+Positive favours the static network; the shaded band is the $0.02$ tolerance.
+Columns separate per-microphone self-noise; line style separates the two
+array-gain models.
+
+\textbf{Figure S11.} Acoustic masking against behavioural disturbance, by
+platform. Panel (b) normalises within platform against the masking-only
+condition, so the self-noise and behavioural costs are separately readable. The
+leftmost condition is the baseline with platform self-noise live and behavioural
+suppression inert -- not an undisturbed control, since disabling disturbance
+entirely would also silence the platform's own noise. Static is a negative
+control and is flat by construction. The suppression amplitude is an exploratory
+value, not calibrated against field data.
+
+\textbf{Figure S12.} Paired static-minus-ground-robot difference in source
+recall against attenuation coefficient, with the vegetation-path formulation
+distinguished by line style. Both branches carry the same coefficient and differ
+only in whether the canopy is evaluated at the source-receiver midpoint or
+integrated along the path. The shaded band is the $0.02$ effect-size tolerance.
+
+\textbf{Figure 4.} Sites visited and repeated passes against waypoint
+multiplier (top, logarithmic), and their product (bottom). A flat product means
+the lever redistributes sampling between space and time without adding any.
+Panels separate the two landscape sizes.
+
+
+% === SUPPORTING INFORMATION ================================================
+
+% S1  Preference map, false-absence rate
+% S2  Preference map, rare-species detection probability
+% S3  Metric saturation by platform and survey window
+% S4  Static--UGV difference against daily station attrition
+% S5  P(deployable) against performance conditional on deployment
+% S6  Pareto front over deployability and performance
+% S7  Sensitivity to the equivalence tolerance
+% S8  Distribution of absolute paired effects
+% S9  Realised routing by policy and landscape
+% S10 Platform ordering under a second master seed
+% S11 Acoustic masking against behavioural disturbance
+% S12 Robustness to the vegetation-path formulation
+%
+% S11 and S12 answer the two questions the analysis brief listed as its S4 and
+% S7. They are numbered by order of addition rather than renumbered into those
+% slots, to avoid disturbing references already written against S1-S10.
+%
+% Tables S1--S10 accompany these; each is provided as both a typeset table and
+% a complete machine-readable CSV.

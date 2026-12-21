@@ -1,0 +1,244 @@
+pair,factor_attenuation,factor_context,factor_duration,preferred_platform
+Static vs UAV,none,anchor,d1,static
+Static vs UAV,none,anchor,d7,static
+Static vs UAV,none,anchor,d30,static
+Static vs UAV,none,rare_calls,d1,static
+Static vs UAV,none,rare_calls,d7,static
+Static vs UAV,none,rare_calls,d30,uav
+Static vs UAV,none,cryptic_hard,d1,static
+Static vs UAV,none,cryptic_hard,d7,static
+Static vs UAV,none,cryptic_hard,d30,static
+Static vs UAV,none,cryptic_rare_hard,d1,static
+Static vs UAV,none,cryptic_rare_hard,d7,static
+Static vs UAV,none,cryptic_rare_hard,d30,uav
+Static vs UAV,none,large_area,d1,static
+Static vs UAV,none,large_area,d7,static
+Static vs UAV,none,large_area,d30,static
+Static vs UAV,none,low_access,d1,static
+Static vs UAV,none,low_access,d7,static
+Static vs UAV,none,low_access,d30,static
+Static vs UAV,none,anchor_cost,d1,static
+Static vs UAV,none,anchor_cost,d7,static
+Static vs UAV,none,anchor_cost,d30,static
+Static vs UAV,none,hard_cost,d1,static
+Static vs UAV,none,hard_cost,d7,static
+Static vs UAV,none,hard_cost,d30,uav
+Static vs UAV,none,hard_labor,d1,static
+Static vs UAV,none,hard_labor,d7,static
+Static vs UAV,none,hard_labor,d30,uav
+Static vs UAV,moderate,anchor,d1,static
+Static vs UAV,moderate,anchor,d7,static
+Static vs UAV,moderate,anchor,d30,static
+Static vs UAV,moderate,rare_calls,d1,static
+Static vs UAV,moderate,rare_calls,d7,static
+Static vs UAV,moderate,rare_calls,d30,uav
+Static vs UAV,moderate,cryptic_hard,d1,static
+Static vs UAV,moderate,cryptic_hard,d7,static
+Static vs UAV,moderate,cryptic_hard,d30,static
+Static vs UAV,moderate,cryptic_rare_hard,d1,static
+Static vs UAV,moderate,cryptic_rare_hard,d7,static
+Static vs UAV,moderate,cryptic_rare_hard,d30,uav
+Static vs UAV,moderate,large_area,d1,static
+Static vs UAV,moderate,large_area,d7,static
+Static vs UAV,moderate,large_area,d30,static
+Static vs UAV,moderate,low_access,d1,static
+Static vs UAV,moderate,low_access,d7,static
+Static vs UAV,moderate,low_access,d30,static
+Static vs UAV,moderate,anchor_cost,d1,static
+Static vs UAV,moderate,anchor_cost,d7,static
+Static vs UAV,moderate,anchor_cost,d30,static
+Static vs UAV,moderate,hard_cost,d1,static
+Static vs UAV,moderate,hard_cost,d7,static
+Static vs UAV,moderate,hard_cost,d30,uav
+Static vs UAV,moderate,hard_labor,d1,static
+Static vs UAV,moderate,hard_labor,d7,static
+Static vs UAV,moderate,hard_labor,d30,uav
+Static vs UAV,dense,anchor,d1,static
+Static vs UAV,dense,anchor,d7,static
+Static vs UAV,dense,anchor,d30,static
+Static vs UAV,dense,rare_calls,d1,static
+Static vs UAV,dense,rare_calls,d7,static
+Static vs UAV,dense,rare_calls,d30,uav
+Static vs UAV,dense,cryptic_hard,d1,static
+Static vs UAV,dense,cryptic_hard,d7,static
+Static vs UAV,dense,cryptic_hard,d30,static
+Static vs UAV,dense,cryptic_rare_hard,d1,static
+Static vs UAV,dense,cryptic_rare_hard,d7,static
+Static vs UAV,dense,cryptic_rare_hard,d30,uav
+Static vs UAV,dense,large_area,d1,static
+Static vs UAV,dense,large_area,d7,static
+Static vs UAV,dense,large_area,d30,static
+Static vs UAV,dense,low_access,d1,static
+Static vs UAV,dense,low_access,d7,static
+Static vs UAV,dense,low_access,d30,static
+Static vs UAV,dense,anchor_cost,d1,static
+Static vs UAV,dense,anchor_cost,d7,static
+Static vs UAV,dense,anchor_cost,d30,static
+Static vs UAV,dense,hard_cost,d1,static
+Static vs UAV,dense,hard_cost,d7,static
+Static vs UAV,dense,hard_cost,d30,uav
+Static vs UAV,dense,hard_labor,d1,static
+Static vs UAV,dense,hard_labor,d7,static
+Static vs UAV,dense,hard_labor,d30,uav
+Static vs UGV,none,anchor,d1,equivalent
+Static vs UGV,none,anchor,d7,equivalent
+Static vs UGV,none,anchor,d30,equivalent
+Static vs UGV,none,rare_calls,d1,static
+Static vs UGV,none,rare_calls,d7,ugv
+Static vs UGV,none,rare_calls,d30,ugv
+Static vs UGV,none,cryptic_hard,d1,static
+Static vs UGV,none,cryptic_hard,d7,static
+Static vs UGV,none,cryptic_hard,d30,equivalent
+Static vs UGV,none,cryptic_rare_hard,d1,static
+Static vs UGV,none,cryptic_rare_hard,d7,ugv
+Static vs UGV,none,cryptic_rare_hard,d30,ugv
+Static vs UGV,none,large_area,d1,equivalent
+Static vs UGV,none,large_area,d7,equivalent
+Static vs UGV,none,large_area,d30,equivalent
+Static vs UGV,none,low_access,d1,static
+Static vs UGV,none,low_access,d7,equivalent
+Static vs UGV,none,low_access,d30,equivalent
+Static vs UGV,none,anchor_cost,d1,equivalent
+Static vs UGV,none,anchor_cost,d7,equivalent
+Static vs UGV,none,anchor_cost,d30,equivalent
+Static vs UGV,none,hard_cost,d1,static
+Static vs UGV,none,hard_cost,d7,static
+Static vs UGV,none,hard_cost,d30,ugv
+Static vs UGV,none,hard_labor,d1,static
+Static vs UGV,none,hard_labor,d7,static
+Static vs UGV,none,hard_labor,d30,ugv
+Static vs UGV,moderate,anchor,d1,equivalent
+Static vs UGV,moderate,anchor,d7,equivalent
+Static vs UGV,moderate,anchor,d30,equivalent
+Static vs UGV,moderate,rare_calls,d1,static
+Static vs UGV,moderate,rare_calls,d7,ugv
+Static vs UGV,moderate,rare_calls,d30,ugv
+Static vs UGV,moderate,cryptic_hard,d1,static
+Static vs UGV,moderate,cryptic_hard,d7,equivalent
+Static vs UGV,moderate,cryptic_hard,d30,equivalent
+Static vs UGV,moderate,cryptic_rare_hard,d1,static
+Static vs UGV,moderate,cryptic_rare_hard,d7,equivalent
+Static vs UGV,moderate,cryptic_rare_hard,d30,ugv
+Static vs UGV,moderate,large_area,d1,equivalent
+Static vs UGV,moderate,large_area,d7,equivalent
+Static vs UGV,moderate,large_area,d30,equivalent
+Static vs UGV,moderate,low_access,d1,static
+Static vs UGV,moderate,low_access,d7,equivalent
+Static vs UGV,moderate,low_access,d30,equivalent
+Static vs UGV,moderate,anchor_cost,d1,equivalent
+Static vs UGV,moderate,anchor_cost,d7,equivalent
+Static vs UGV,moderate,anchor_cost,d30,equivalent
+Static vs UGV,moderate,hard_cost,d1,static
+Static vs UGV,moderate,hard_cost,d7,static
+Static vs UGV,moderate,hard_cost,d30,ugv
+Static vs UGV,moderate,hard_labor,d1,static
+Static vs UGV,moderate,hard_labor,d7,static
+Static vs UGV,moderate,hard_labor,d30,ugv
+Static vs UGV,dense,anchor,d1,equivalent
+Static vs UGV,dense,anchor,d7,equivalent
+Static vs UGV,dense,anchor,d30,equivalent
+Static vs UGV,dense,rare_calls,d1,static
+Static vs UGV,dense,rare_calls,d7,ugv
+Static vs UGV,dense,rare_calls,d30,ugv
+Static vs UGV,dense,cryptic_hard,d1,static
+Static vs UGV,dense,cryptic_hard,d7,static
+Static vs UGV,dense,cryptic_hard,d30,equivalent
+Static vs UGV,dense,cryptic_rare_hard,d1,static
+Static vs UGV,dense,cryptic_rare_hard,d7,equivalent
+Static vs UGV,dense,cryptic_rare_hard,d30,ugv
+Static vs UGV,dense,large_area,d1,equivalent
+Static vs UGV,dense,large_area,d7,equivalent
+Static vs UGV,dense,large_area,d30,equivalent
+Static vs UGV,dense,low_access,d1,static
+Static vs UGV,dense,low_access,d7,equivalent
+Static vs UGV,dense,low_access,d30,equivalent
+Static vs UGV,dense,anchor_cost,d1,static
+Static vs UGV,dense,anchor_cost,d7,equivalent
+Static vs UGV,dense,anchor_cost,d30,static
+Static vs UGV,dense,hard_cost,d1,static
+Static vs UGV,dense,hard_cost,d7,static
+Static vs UGV,dense,hard_cost,d30,ugv
+Static vs UGV,dense,hard_labor,d1,static
+Static vs UGV,dense,hard_labor,d7,static
+Static vs UGV,dense,hard_labor,d30,ugv
+UGV vs UGV array,none,anchor,d1,equivalent
+UGV vs UGV array,none,anchor,d7,equivalent
+UGV vs UGV array,none,anchor,d30,equivalent
+UGV vs UGV array,none,rare_calls,d1,ugv_array
+UGV vs UGV array,none,rare_calls,d7,equivalent
+UGV vs UGV array,none,rare_calls,d30,equivalent
+UGV vs UGV array,none,cryptic_hard,d1,ugv_array
+UGV vs UGV array,none,cryptic_hard,d7,ugv_array
+UGV vs UGV array,none,cryptic_hard,d30,ugv_array
+UGV vs UGV array,none,cryptic_rare_hard,d1,ugv_array
+UGV vs UGV array,none,cryptic_rare_hard,d7,ugv_array
+UGV vs UGV array,none,cryptic_rare_hard,d30,ugv_array
+UGV vs UGV array,none,large_area,d1,equivalent
+UGV vs UGV array,none,large_area,d7,equivalent
+UGV vs UGV array,none,large_area,d30,equivalent
+UGV vs UGV array,none,low_access,d1,ugv_array
+UGV vs UGV array,none,low_access,d7,equivalent
+UGV vs UGV array,none,low_access,d30,equivalent
+UGV vs UGV array,none,anchor_cost,d1,equivalent
+UGV vs UGV array,none,anchor_cost,d7,equivalent
+UGV vs UGV array,none,anchor_cost,d30,equivalent
+UGV vs UGV array,none,hard_cost,d1,ugv_array
+UGV vs UGV array,none,hard_cost,d7,ugv_array
+UGV vs UGV array,none,hard_cost,d30,ugv_array
+UGV vs UGV array,none,hard_labor,d1,ugv_array
+UGV vs UGV array,none,hard_labor,d7,ugv_array
+UGV vs UGV array,none,hard_labor,d30,ugv_array
+UGV vs UGV array,moderate,anchor,d1,equivalent
+UGV vs UGV array,moderate,anchor,d7,equivalent
+UGV vs UGV array,moderate,anchor,d30,equivalent
+UGV vs UGV array,moderate,rare_calls,d1,ugv_array
+UGV vs UGV array,moderate,rare_calls,d7,equivalent
+UGV vs UGV array,moderate,rare_calls,d30,equivalent
+UGV vs UGV array,moderate,cryptic_hard,d1,ugv_array
+UGV vs UGV array,moderate,cryptic_hard,d7,ugv_array
+UGV vs UGV array,moderate,cryptic_hard,d30,ugv_array
+UGV vs UGV array,moderate,cryptic_rare_hard,d1,ugv_array
+UGV vs UGV array,moderate,cryptic_rare_hard,d7,ugv_array
+UGV vs UGV array,moderate,cryptic_rare_hard,d30,ugv_array
+UGV vs UGV array,moderate,large_area,d1,equivalent
+UGV vs UGV array,moderate,large_area,d7,equivalent
+UGV vs UGV array,moderate,large_area,d30,equivalent
+UGV vs UGV array,moderate,low_access,d1,ugv_array
+UGV vs UGV array,moderate,low_access,d7,equivalent
+UGV vs UGV array,moderate,low_access,d30,equivalent
+UGV vs UGV array,moderate,anchor_cost,d1,equivalent
+UGV vs UGV array,moderate,anchor_cost,d7,equivalent
+UGV vs UGV array,moderate,anchor_cost,d30,equivalent
+UGV vs UGV array,moderate,hard_cost,d1,ugv_array
+UGV vs UGV array,moderate,hard_cost,d7,ugv_array
+UGV vs UGV array,moderate,hard_cost,d30,ugv_array
+UGV vs UGV array,moderate,hard_labor,d1,ugv_array
+UGV vs UGV array,moderate,hard_labor,d7,ugv_array
+UGV vs UGV array,moderate,hard_labor,d30,ugv_array
+UGV vs UGV array,dense,anchor,d1,equivalent
+UGV vs UGV array,dense,anchor,d7,equivalent
+UGV vs UGV array,dense,anchor,d30,equivalent
+UGV vs UGV array,dense,rare_calls,d1,ugv_array
+UGV vs UGV array,dense,rare_calls,d7,equivalent
+UGV vs UGV array,dense,rare_calls,d30,equivalent
+UGV vs UGV array,dense,cryptic_hard,d1,ugv_array
+UGV vs UGV array,dense,cryptic_hard,d7,ugv_array
+UGV vs UGV array,dense,cryptic_hard,d30,ugv_array
+UGV vs UGV array,dense,cryptic_rare_hard,d1,ugv_array
+UGV vs UGV array,dense,cryptic_rare_hard,d7,ugv_array
+UGV vs UGV array,dense,cryptic_rare_hard,d30,ugv_array
+UGV vs UGV array,dense,large_area,d1,equivalent
+UGV vs UGV array,dense,large_area,d7,equivalent
+UGV vs UGV array,dense,large_area,d30,equivalent
+UGV vs UGV array,dense,low_access,d1,ugv_array
+UGV vs UGV array,dense,low_access,d7,equivalent
+UGV vs UGV array,dense,low_access,d30,equivalent
+UGV vs UGV array,dense,anchor_cost,d1,ugv_array
+UGV vs UGV array,dense,anchor_cost,d7,equivalent
+UGV vs UGV array,dense,anchor_cost,d30,ugv_array
+UGV vs UGV array,dense,hard_cost,d1,ugv_array
+UGV vs UGV array,dense,hard_cost,d7,ugv_array
+UGV vs UGV array,dense,hard_cost,d30,ugv_array
+UGV vs UGV array,dense,hard_labor,d1,ugv_array
+UGV vs UGV array,dense,hard_labor,d7,ugv_array
+UGV vs UGV array,dense,hard_labor,d30,ugv_array

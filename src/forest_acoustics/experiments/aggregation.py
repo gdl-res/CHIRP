@@ -108,6 +108,13 @@ def _factor_columns(columns: Iterable[object]) -> list[str]:
     return sorted(c for c in columns if isinstance(c, str) and c.startswith("factor_"))
 
 
+#: Scenario-table columns that are not factors but must still be joined onto the
+#: replication metrics. ``comparison_group_id`` identifies the set of cells that
+#: differ only in platform and therefore share one latent truth; without it on
+#: each row the paired cross-platform analysis has no key to pair *on*.
+_JOINED_SCENARIO_COLUMNS: tuple[str, ...] = ("comparison_group_id",)
+
+
 def collect_replication_metrics(output_dir: str | Path) -> pd.DataFrame:
     """Combine every ``cells/*/replication_metrics.parquet`` into one table.
 
@@ -124,7 +131,9 @@ def collect_replication_metrics(output_dir: str | Path) -> pd.DataFrame:
     """
     output_dir = Path(output_dir)
     scenario_table = read_parquet(output_dir / "scenario_table.parquet")
-    factor_cols = _factor_columns(scenario_table.columns)
+    factor_cols = _factor_columns(scenario_table.columns) + [
+        c for c in _JOINED_SCENARIO_COLUMNS if c in scenario_table.columns
+    ]
     factor_lookup = scenario_table.set_index("scenario_id")[factor_cols] if factor_cols else None
 
     cells_dir = output_dir / "cells"

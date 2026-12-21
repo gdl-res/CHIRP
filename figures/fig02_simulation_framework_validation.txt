@@ -1,0 +1,133 @@
+Simulation-framework figure -- validation report
+======================================================================
+
+Written by scripts/figures/paper_v2/fig01_schematic.py at figure-build time.
+Every value below is read off the rebuilt realization; nothing is asserted by hand.
+
+SCENARIO AND REALIZATION
+----------------------------------------------------------------------
+  scenario                        configs/experiments/paper_g_disturbance.yaml
+    factor context                 anchor
+    factor disturbance             both_mechanisms
+    factor duration                d1
+  replication                     0
+  seed (master_seed)              20260903
+  truth_id (shared by platforms)  f9842bafce1c6d71
+  science model version           v2
+  survey duration                 86400 s
+  landscape dimensions            400 x 400 m
+  environment raster resolution   20 m -> 20 x 20 cells
+  ecological support resolution   100 m -> 16 cells
+
+ECOLOGICAL REALIZATION
+----------------------------------------------------------------------
+  number of source agents         102
+  guilds in community             12
+  guilds per support cell         4-8 (mean 6.38)
+  emitted calls (latent)          11095
+  source movement                 movement_speed_m_per_day = 0 (inert; no tracks exist or are drawn)
+  vertical stratum edges          (2.0, 10.0, 25.0) m (VERTICAL_STRATUM_EDGES_M)
+  source strata represented:
+    Ground         n=41   z   0.01 ..   1.93 m
+    Understory     n=22   z   2.19 ..   7.17 m
+    Mid-canopy     n=18   z  12.00 ..  24.25 m
+    High-canopy    n=21   z  25.26 ..  34.13 m
+  NOTE: strata are the model's HEIGHT BANDS, not guild-id prefixes. The two
+  disagree in this realization (4 understory_* sources fall in the ground band,
+  2 canopy_* sources in high_canopy), so the prefix is not used for binning.
+
+PLATFORM SAMPLING
+----------------------------------------------------------------------
+  Static
+    distinct recording locations  16
+    recording intervals           96
+    presence-only intervals       0
+    passes / sorties              6 / 0
+    unreachable targets           0
+  UAV
+    distinct recording locations  12
+    recording intervals           72
+    presence-only intervals       72
+    passes / sorties              6 / 18
+    unreachable targets           0
+  UGV
+    distinct recording locations  9
+    recording intervals           36
+    presence-only intervals       72
+    passes / sorties              4 / 4
+    unreachable targets           0
+
+  UGV graph nodes                 361
+  UGV graph edges (undirected)    1254
+  non-traversable cells           39 of 400
+  connected components            1
+  UGV base                        (200, 200) m
+  UAV base                        (200, 200) m -- coincident with the UGV base
+  number of unreachable targets   0 (single connected component; encoding omitted)
+
+  route reconstruction check (rebuilt vs the survey's own reported distance_m):
+    UGV           5263.9192 m vs    5263.9192 m   MATCH
+    UAV          13340.0073 m vs   13340.0073 m   MATCH
+
+OBSERVATION
+----------------------------------------------------------------------
+  Static     received-level observations plotted  43616   detections  6762
+  UAV        received-level observations plotted   4799   detections   168
+  UGV        received-level observations plotted   7790   detections  1573
+  total received-level observations plotted   56205
+  noise-floor values (median over evaluated pairs):
+    Static      35.14 dB
+    UAV         45.43 dB
+    UGV         35.29 dB
+  logistic detection model        beta0 = -5, beta1 = 0.5
+  propagation stochastic sd       2 dB
+  vegetation attenuation          0.02 dB/m
+  disturbance model               trajectory_state, amplitude 0.7, recovery 600 s
+    Static     suppressed call fraction 0.0000
+    UAV        suppressed call fraction 0.0608
+    UGV        suppressed call fraction 0.0385
+
+PROVENANCE OF EACH DISPLAYED ELEMENT
+----------------------------------------------------------------------
+  environment raster               DATA-DERIVED
+  ecological support grid          DATA-DERIVED
+  source positions                 DATA-DERIVED
+  source vertical strata           DATA-DERIVED
+  static receiver locations        DATA-DERIVED
+  UAV recording locations          DATA-DERIVED
+  UAV route                        RECONSTRUCTED (verified against reported distance_m)
+  UGV recording locations          DATA-DERIVED
+  UGV traversability graph         DATA-DERIVED
+  UGV route                        RECONSTRUCTED (verified against reported distance_m)
+  non-traversable terrain          DATA-DERIVED
+  UAV / UGV base                   DATA-DERIVED (config default: grid centre)
+  received-level observations      DATA-DERIVED
+  noise-floor lines                MODEL PARAMETER
+  logistic detection curve         MODEL-DERIVED
+  propagation-loss annotation      SCHEMATIC ANNOTATION
+  raster / support callouts        SCHEMATIC ANNOTATION
+  shared-realization note          SCHEMATIC ANNOTATION
+  behavioural pathway schematic    SCHEMATIC ANNOTATION
+
+NOT DRAWN, AND WHY
+----------------------------------------------------------------------
+  support-cell richness     reported below as a statistic, but no longer drawn:
+                            the per-cell numerals were removed by request
+  caller population in (b)  drawn in panel (a) only; (b) is platform geometry
+  movement tracks           movement is disabled in this scenario (0 m/day)
+  unreachable UGV targets   none exist in this realization; not fabricated
+  terrain relief            ground elevation is identically zero in this model version
+  spatial noise field       ambient noise is homogeneous and frequency-flat
+  detection-radius circles  detection is probabilistic; no deterministic radius exists
+  ugv_array arm             shares the engine's ugv class; geometry would coincide
+
+OUTPUT FILES
+----------------------------------------------------------------------
+  (a) figures/fig02a_shared_ecological_realization.{pdf,svg,png}
+  (b) figures/fig02b_platform_sampling.{pdf,svg,png}
+  (c) figures/fig02c_acoustic_behavioural_observation.{pdf,svg,png}
+  (a+b) figures/fig02ab_realization_and_sampling.{pdf,svg,png}
+        the same realization with both layers on one map, common legend
+  Each of the above is a figure in its own right; they are never merged in the paper.
+  plotted values              figures/paper_v2/data/fig01_simulation_schematic.csv (170 rows)
+

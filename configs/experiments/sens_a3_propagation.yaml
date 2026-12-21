@@ -1,0 +1,196 @@
+# Analysis 3 -- attenuation magnitude x path formulation x ambient noise.
+#
+# Zero attenuation appears once, not twice: with the vegetation term at zero
+# the midpoint-canopy and path-integrated formulations are identical by
+# construction, so running both would double a row that must count once. A
+# quality check asserts that identity rather than assuming it.
+#
+# The two ambient-noise conditions test whether attenuation and noise interact,
+# which the spec asks for where affordable; here it doubles a cheap subset.
+
+name: sens_a3_propagation
+base_config: configs/experiments/sensitivity_base.yaml
+output_dir: results/platform_sensitivity_v1/sens_a3_propagation
+replications: 30
+master_seed: 20260901
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  - ugv_array
+  propagation:
+  - veg0_shared
+  - midpoint_veg0p005
+  - midpoint_veg0p01
+  - midpoint_veg0p02
+  - midpoint_veg0p04
+  - midpoint_veg0p08
+  - path_integrated_veg0p005
+  - path_integrated_veg0p01
+  - path_integrated_veg0p02
+  - path_integrated_veg0p04
+  - path_integrated_veg0p08
+  ambient:
+  - default
+  - loud
+  context:
+  - prop_small_high
+  - prop_small_low
+  - prop_large_high
+  - prop_large_low
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_array.yaml
+  propagation:
+    veg0_shared:
+      acoustics:
+        veg_attenuation_db_per_m: 0.0
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p005:
+      acoustics:
+        veg_attenuation_db_per_m: 0.005
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p01:
+      acoustics:
+        veg_attenuation_db_per_m: 0.01
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p02:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p04:
+      acoustics:
+        veg_attenuation_db_per_m: 0.04
+        vegetation_path_model: midpoint_canopy_attenuation
+    midpoint_veg0p08:
+      acoustics:
+        veg_attenuation_db_per_m: 0.08
+        vegetation_path_model: midpoint_canopy_attenuation
+    path_integrated_veg0p005:
+      acoustics:
+        veg_attenuation_db_per_m: 0.005
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p01:
+      acoustics:
+        veg_attenuation_db_per_m: 0.01
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p02:
+      acoustics:
+        veg_attenuation_db_per_m: 0.02
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p04:
+      acoustics:
+        veg_attenuation_db_per_m: 0.04
+        vegetation_path_model: path_integrated_vegetation
+    path_integrated_veg0p08:
+      acoustics:
+        veg_attenuation_db_per_m: 0.08
+        vegetation_path_model: path_integrated_vegetation
+  ambient:
+    default:
+      acoustics:
+        ambient_noise:
+          base_db: 35.0
+    loud:
+      acoustics:
+        ambient_noise:
+          base_db: 41.0
+  context:
+    prop_small_high:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    prop_small_low:
+      environment:
+        width_m: 400
+        height_m: 400
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    prop_large_high:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+    prop_large_low:
+      environment:
+        width_m: 2000
+        height_m: 2000
+        traversability_params:
+          intercept: 1.8
+          passable_threshold: 0.55
+          obstacle_density: 0.12
+      community:
+        species_config: configs/species/balanced.yaml
+        temporal_regime: rare
+      experiment:
+        budget_type: equal_calendar_time
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

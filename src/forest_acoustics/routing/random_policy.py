@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from forest_acoustics.routing.base import RouteCosts
+
 __all__ = ["RandomRoutePolicy"]
 
 
@@ -27,7 +29,13 @@ class RandomRoutePolicy:
         base_x_m: float,
         base_y_m: float,
         gen: np.random.Generator,
+        costs: RouteCosts | None = None,
     ) -> np.ndarray:
-        """Return a uniformly random permutation of ``range(len(x_m))``."""
+        """Return a uniformly random permutation of ``range(len(x_m))``.
+
+        ``costs`` is ignored: a random order does not consult distance at all,
+        so it is identical on Euclidean and graph costs.
+        """
+        del costs
         n = len(np.asarray(x_m))
         return gen.permutation(n)

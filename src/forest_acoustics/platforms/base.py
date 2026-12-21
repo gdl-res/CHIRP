@@ -22,9 +22,52 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 import numpy as np
 
 if TYPE_CHECKING:
-    from forest_acoustics.config.models import SensorCfg
+    from forest_acoustics.config.models import RunConfig, SensorCfg
 
-__all__ = ["Platform", "RecordingSchedule"]
+__all__ = ["Platform", "RecordingSchedule", "resolved_policy"]
+
+
+def resolved_policy(cfg: RunConfig, platform: str) -> str:
+    """The site-selection policy ``platform`` will actually use under ``cfg``.
+
+    Result tables previously recorded a literal ``"none"`` in their ``policy``
+    column for every run, which made it impossible to tell a coverage-routed
+    survey from a randomly-routed one after the fact (corrective plan section
+    4.9). This reads the resolved configuration instead.
+
+    Static stations have no route, so their policy is the *placement* rule that
+    decides where the network is sited -- the closest analogue, and the thing a
+    within-platform design study would vary.
+
+    ``platforms.<p>.overrides`` is applied before reading, via the same
+    ``prepare_platform_cfg`` the adapters use. Reading the YAML alone reports
+    the file's default rather than the policy the run actually used, so a
+    manifest that sweeps ``route_policy`` as a factor recorded one constant
+    value for every level -- which is exactly the case this column exists to
+    distinguish. (Observed in ``results/core_v3/core_d_ugv_opportunity``, where
+    all 3240 ``random`` and 540 ``stratified`` rows reported ``"coverage"``.)
+
+    Returns ``"unavailable"`` when the platform's config file is not set, which
+    is the stub path's situation rather than an error.
+    """
+    from forest_acoustics.config.models import StaticStationCfg, UAVCfg, UGVCfg
+    from forest_acoustics.platforms.budget import prepare_platform_cfg
+
+    platform_cfg = getattr(cfg.platforms, platform, None)
+    path = getattr(platform_cfg, "config", None)
+    if path is None:
+        return "unavailable"
+
+    if platform == "static":
+        static_cfg = prepare_platform_cfg("static", StaticStationCfg.from_yaml(path), cfg)
+        return str(static_cfg.placement)
+    if platform == "uav":
+        uav_cfg = prepare_platform_cfg("uav", UAVCfg.from_yaml(path), cfg)
+        return str(uav_cfg.route_policy)
+    if platform == "ugv":
+        ugv_cfg = prepare_platform_cfg("ugv", UGVCfg.from_yaml(path), cfg)
+        return str(ugv_cfg.route_policy)
+    return "unavailable"
 
 
 @runtime_checkable

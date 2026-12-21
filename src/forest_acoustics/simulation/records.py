@@ -21,8 +21,36 @@ meters, ``_hz`` hertz, ``_db`` decibels.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
+
+
+@runtime_checkable
+class SiteSupport(Protocol):
+    """Anything that supplies indexed sites to the ecological source models.
+
+    Structural, not nominal: both :class:`StationLayout` (the legacy path,
+    where truth is drawn over a platform's own receiver placements) and
+    :class:`EcologicalSupport` (the corrected path, where truth is drawn over a
+    platform-independent tessellation) satisfy it, so
+    :func:`~forest_acoustics.ecology.source.place_sources` serves both without
+    a compatibility shim.
+    """
+
+    # Declared read-only so that both a mutable dataclass (`StationLayout`) and
+    # a frozen one (`EcologicalSupport`) satisfy the protocol.
+    @property
+    def site_id(self) -> np.ndarray: ...
+
+    @property
+    def x_m(self) -> np.ndarray: ...
+
+    @property
+    def y_m(self) -> np.ndarray: ...
+
+    @property
+    def n_sites(self) -> int: ...
 
 
 def _check_equal_length(lengths: dict[str, int]) -> None:
@@ -268,6 +296,226 @@ class StationLayout:
     def n_sites(self) -> int:
         """Number of sites in this layout."""
         return len(self)
+
+
+#: Positions per batch in :meth:`EcologicalSupport.site_index_at`. Bounds peak
+#: memory of the nearest-site search; the result is independent of its value.
+_SITE_INDEX_CHUNK = 1 << 16
+
+
+@dataclass(frozen=True)
+class EcologicalSupport:
+    """Platform-independent tessellation of the landscape into analysis units.
+
+    This is the spatial domain of the latent ecological truth in the corrected
+    model (``science_model_version: "v2"``): occupancy, abundance and source
+    placement are drawn over these cells, and *every* platform in a comparison
+    group observes the same realization over the same support.
+
+    It is deliberately distinct from :class:`StationLayout`, which records where
+    a particular platform put its receivers. Conflating the two is the legacy
+    defect this type exists to remove: when truth is drawn over a platform's own
+    layout, the platform configuration silently determines how many animals
+    exist in the landscape.
+
+    Attributes
+    ----------
+    site_id:
+        Integer identifier of each support cell, ``0 .. n_sites - 1``.
+    x_m, y_m:
+        Cell-centre position in the ground plane.
+    ground_z_m:
+        Ground elevation at the cell centre.
+    habitat_covariate:
+        Per-cell scalar habitat covariate driving the occupancy model.
+    canopy_height_m:
+        Canopy height at the cell centre, bounding source heights.
+    spacing_m:
+        Lattice pitch used to build the support.
+    """
+
+    site_id: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    ground_z_m: np.ndarray
+    habitat_covariate: np.ndarray
+    canopy_height_m: np.ndarray
+    spacing_m: float
+
+    def __post_init__(self) -> None:
+        _check_equal_length(
+            {
+                "site_id": len(self.site_id),
+                "x_m": len(self.x_m),
+                "y_m": len(self.y_m),
+                "ground_z_m": len(self.ground_z_m),
+                "habitat_covariate": len(self.habitat_covariate),
+                "canopy_height_m": len(self.canopy_height_m),
+            }
+        )
+        # A frozen dataclass protects the field bindings; marking the arrays
+        # read-only protects their contents, so a platform cannot mutate the
+        # shared truth it was handed.
+        for field_name in (
+            "site_id",
+            "x_m",
+            "y_m",
+            "ground_z_m",
+            "habitat_covariate",
+            "canopy_height_m",
+        ):
+            getattr(self, field_name).setflags(write=False)
+
+    def __len__(self) -> int:
+        return len(self.site_id)
+
+    @property
+    def n_sites(self) -> int:
+        """Number of support cells."""
+        return len(self)
+
+    def site_index_at(self, x_m: np.ndarray, y_m: np.ndarray) -> np.ndarray:
+        """Return the index of the nearest support cell to each position.
+
+        Used to attribute a source, a call, or a receiver to a support cell.
+        Positions outside the support extent map to the nearest edge cell
+        rather than raising, so a receiver snapped onto a traversability graph
+        just outside the lattice still resolves.
+        """
+        x = np.atleast_1d(np.asarray(x_m, dtype=np.float64))
+        y = np.atleast_1d(np.asarray(y_m, dtype=np.float64))
+        # Chunked over positions: the dense (positions x sites) distance matrix
+        # is 21 GiB for a 30-day, 2 km survey (7.2M calls x 400 support cells),
+        # which is enough to end the run. Chunking bounds it at
+        # `_SITE_INDEX_CHUNK x n_sites` without changing the result -- argmin
+        # still sees every site for each position, and still breaks ties toward
+        # the lowest site index.
+        out = np.empty(x.shape[0], dtype=np.int64)
+        for start in range(0, x.shape[0], _SITE_INDEX_CHUNK):
+            stop = start + _SITE_INDEX_CHUNK
+            dx = x[start:stop, None] - self.x_m[None, :]
+            dy = y[start:stop, None] - self.y_m[None, :]
+            out[start:stop] = np.argmin(dx * dx + dy * dy, axis=1)
+        return out
+
+
+@dataclass(frozen=True)
+class ReceiverIntervals:
+    """Every (receiver, active time window) a platform realizes during a survey.
+
+    The corrected model's unifying observation primitive: a static station's
+    scheduled occasion, a UAV's hover or landed dwell, and a UGV's post-settling
+    recording are all one of these rows. Detection is then a matter of pairing
+    calls with the intervals that were live when they were emitted -- rather
+    than, as in the legacy path, offering each call only to its own home site.
+
+    Structure-of-arrays: every field below is length ``M`` except ``sensors``,
+    which is a small lookup indexed by ``sensor_index``.
+
+    Attributes
+    ----------
+    receiver_id:
+        Stable identity of the physical receiver. Repeats across the occasions
+        of one static station, or across the passes of one mobile waypoint.
+    interval_id:
+        Unique per row.
+    platform:
+        Engine platform class producing these intervals.
+    receiver_target_site_id:
+        Support cell the receiver targets. For a UGV this is the *target* cell,
+        while ``x_m``/``y_m`` are the graph-snapped realized position -- the two
+        are deliberately kept separate.
+    x_m, y_m, z_m:
+        Realized recording position. ``z_m`` is height above local ground.
+    active_start_s, active_end_s:
+        Half-open activity window ``[start, end)``.
+    occasion_index:
+        Index along the occasion (``K``) axis of the resulting
+        :class:`DetectionHistory`.
+    sensor_index:
+        Index into ``sensors``.
+    platform_mode:
+        Mode driving self-noise (``"static"``, ``"hover"``, ``"landed"``,
+        ``"recording"``, ``"settling"``, ``"transit"``).
+    platform_noise_db:
+        Mode-dependent platform self-noise; ``-inf`` when silent or when
+        acoustic masking is disabled.
+    sensor_gain_db:
+        Continuous SNR bonus from a heavier payload (UGV), 0 dB otherwise.
+    is_recording:
+        Whether the interval actually records. ``False`` marks presence-only
+        intervals -- a platform that is nearby and disturbing animals but not
+        yet listening, e.g. approach and settling -- which the disturbance model
+        consumes but detection ignores.
+    """
+
+    receiver_id: np.ndarray
+    interval_id: np.ndarray
+    platform: str
+    receiver_target_site_id: np.ndarray
+    x_m: np.ndarray
+    y_m: np.ndarray
+    z_m: np.ndarray
+    active_start_s: np.ndarray
+    active_end_s: np.ndarray
+    occasion_index: np.ndarray
+    sensor_index: np.ndarray
+    sensors: list[Any]
+    platform_mode: np.ndarray
+    platform_noise_db: np.ndarray
+    sensor_gain_db: np.ndarray
+    is_recording: np.ndarray
+
+    _ARRAY_FIELDS = (
+        "receiver_id",
+        "interval_id",
+        "receiver_target_site_id",
+        "x_m",
+        "y_m",
+        "z_m",
+        "active_start_s",
+        "active_end_s",
+        "occasion_index",
+        "sensor_index",
+        "platform_mode",
+        "platform_noise_db",
+        "sensor_gain_db",
+        "is_recording",
+    )
+
+    def __post_init__(self) -> None:
+        _check_equal_length({name: len(getattr(self, name)) for name in self._ARRAY_FIELDS})
+        if len(self) and np.any(self.active_end_s < self.active_start_s):
+            raise ValueError("every interval must satisfy active_end_s >= active_start_s")
+        if len(self) and np.any(self.sensor_index >= len(self.sensors)):
+            raise ValueError("sensor_index out of range for the supplied sensors list")
+
+    def __len__(self) -> int:
+        return len(self.receiver_id)
+
+    @property
+    def n_intervals(self) -> int:
+        return len(self)
+
+    @property
+    def recording(self) -> ReceiverIntervals:
+        """The subset that actually records (excludes presence-only intervals)."""
+        return self.select(np.asarray(self.is_recording, dtype=bool))
+
+    def select(self, mask: np.ndarray) -> ReceiverIntervals:
+        """Return the subset selected by a boolean mask or index array."""
+        return ReceiverIntervals(
+            platform=self.platform,
+            sensors=self.sensors,
+            **{name: getattr(self, name)[mask] for name in self._ARRAY_FIELDS},
+        )
+
+    def total_recording_time_s(self) -> float:
+        """Summed duration of the recording intervals."""
+        if not len(self):
+            return 0.0
+        recording = np.asarray(self.is_recording, dtype=bool)
+        return float(np.sum((self.active_end_s - self.active_start_s)[recording]))
 
 
 @dataclass

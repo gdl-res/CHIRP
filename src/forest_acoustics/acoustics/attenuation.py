@@ -22,10 +22,89 @@ fields into these positional/keyword arguments.
 
 from __future__ import annotations
 
+from typing import Protocol
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-__all__ = ["atmospheric_loss_db", "spreading_loss_db", "vegetation_loss_db"]
+
+class CoverField(Protocol):
+    """A spatial cover lookup, e.g. ``Environment.canopy_cover_at``."""
+
+    def __call__(self, x_m: np.ndarray, y_m: np.ndarray) -> ArrayLike: ...
+
+__all__ = [
+    "atmospheric_loss_db",
+    "path_mean_canopy_cover",
+    "path_sample_count",
+    "spreading_loss_db",
+    "vegetation_loss_db",
+]
+
+
+def path_sample_count(max_r_m: float, spacing_m: float, max_samples: int) -> int:
+    """Number of quadrature points for a path-integrated vegetation term.
+
+    Derived from the longest path in the batch so that every pair is sampled on
+    a common grid of fractions -- which vectorizes, and oversamples short paths
+    rather than undersampling long ones. At least 2 (the endpoints), and never
+    more than ``max_samples``.
+    """
+    if not np.isfinite(max_r_m) or max_r_m <= 0.0:
+        return 2
+    needed = int(np.ceil(max_r_m / float(spacing_m))) + 1
+    return int(np.clip(needed, 2, int(max_samples)))
+
+
+def path_mean_canopy_cover(
+    cover_at: CoverField,
+    x1_m: ArrayLike,
+    y1_m: ArrayLike,
+    x2_m: ArrayLike,
+    y2_m: ArrayLike,
+    *,
+    n_samples: int,
+) -> NDArray[np.float64]:
+    """Mean canopy cover along each source-receiver path.
+
+    Approximates
+
+    .. math::
+
+        \\bar\\rho = \\frac{1}{L}\\int_\\Gamma \\rho_v(\\mathbf q)\\,d\\ell
+
+    by averaging ``n_samples`` equally-spaced samples along each straight
+    segment (the trapezoid-free midpoint-of-equal-fractions rule; endpoints
+    included). Because the vegetation term is linear in cover, substituting this
+    mean into :func:`vegetation_loss_db` yields exactly the path-integrated loss
+
+    .. math::
+
+        A_{\\mathrm{veg}} = \\kappa \\int_\\Gamma \\rho_v \\, d\\ell,
+
+    which is why no separate integration routine is needed.
+
+    Args:
+        cover_at: callable ``(x_m, y_m) -> cover``, e.g.
+            :meth:`forest_acoustics.environment.Environment.canopy_cover_at`.
+        x1_m, y1_m, x2_m, y2_m: segment endpoints, broadcastable, shape ``(P,)``.
+        n_samples: quadrature points per path (``>= 2``).
+
+    Returns:
+        Mean cover per path, shape ``(P,)``.
+    """
+    x1 = np.asarray(x1_m, dtype=np.float64)
+    y1 = np.asarray(y1_m, dtype=np.float64)
+    x2 = np.asarray(x2_m, dtype=np.float64)
+    y2 = np.asarray(y2_m, dtype=np.float64)
+
+    fractions = np.linspace(0.0, 1.0, max(2, int(n_samples)), dtype=np.float64)
+    # (P, K) sample coordinates.
+    sample_x = x1[:, None] + fractions[None, :] * (x2 - x1)[:, None]
+    sample_y = y1[:, None] + fractions[None, :] * (y2 - y1)[:, None]
+
+    cover = np.asarray(cover_at(sample_x.ravel(), sample_y.ravel()), dtype=np.float64)
+    return cover.reshape(sample_x.shape).mean(axis=1)
 
 
 def spreading_loss_db(

@@ -1,0 +1,57 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Every quality-control check run against the realized replication tables, with its result. Checks verify that each swept parameter reached the observation model, that platforms were never pooled, and that failures and infeasibility stayed distinct. First 45 of 52 rows; the complete table is in the accompanying CSV.}
+\label{tab:tableS10_quality_control}
+\begin{tabular}{lll}
+\toprule
+check & result & detail \\
+\midrule
+paired truth within comparison groups & PASS & 2430 group-replications checked, 0 with more than one truth\_id \\
+factor\_platform is the manifest identity, not the engine column & PASS & 2430 ugv\_array rows all report engine platform 'ugv', so grouping on the engine column would have merged them with the UGV \\
+ugv array is not merged into ugv & PASS & ugv=2430 rows, ugv\_array=2430 rows, kept separate \\
+factor\_attenuation reaches realized\_veg\_attenuation\_db\_per\_m & PASS & 3 levels verified against realized\_veg\_attenuation\_db\_per\_m \\
+every varied factor is in the cell key & PASS & no factor is pooled \\
+no accidental pooling & PASS & 81 distinct scenario cells against 81 expected from ['factor\_context', 'factor\_attenuation', 'factor\_duration'] \\
+every reported mean has a denominator & PASS & all means carry a positive denominator \\
+factor\_static\_array reaches realized\_sensor\_array\_size & PASS & 5 levels verified against realized\_sensor\_array\_size \\
+factor\_static\_mic\_quality reaches realized\_sensor\_self\_noise\_db & PASS & 2 levels verified against realized\_sensor\_self\_noise\_db \\
+factor\_static\_array reaches realized\_sensor\_array\_gain\_db & PASS & 5 levels verified against realized\_sensor\_array\_gain\_db \\
+reference covers the sweep's truths & PASS & 240 truths, all present in the reference; joined on ['truth\_id', 'factor\_attenuation', 'factor\_context', 'factor\_disturbance', 'factor\_duration'] \\
+no duplicate platform rows & PASS & 24000 keys checked, 0 appearing more than once \\
+paired truth within comparison groups & PASS & 6240 group-replications checked, 0 with more than one truth\_id \\
+no duplicate platform rows & PASS & 24000 keys checked, 0 appearing more than once \\
+every reported mean has a denominator & PASS & all means carry a positive denominator \\
+paired truth within comparison groups & PASS & 9720 group-replications checked, 0 with more than one truth\_id \\
+factor\_ugv\_mast reaches realized\_mast\_height\_m & PASS & 3 levels verified against realized\_mast\_height\_m \\
+factor\_ugv\_policy reaches policy & PASS & 3 levels verified against policy \\
+factor\_ugv\_waypoints moves waypoints\_planned & PASS & \{'wx1': 27.0, 'wx2': 53.0, 'wx4': 98.0\} \\
+reference covers the sweep's truths & PASS & 360 truths, all present in the reference; joined on ['truth\_id', 'factor\_attenuation', 'factor\_backdrop', 'factor\_community\_vertical', 'factor\_disturbance', 'factor\_duration'] \\
+no duplicate platform rows & PASS & 29160 keys checked, 0 appearing more than once \\
+no accidental pooling & PASS & 324 distinct scenario cells against 324 expected from ['factor\_community\_vertical', 'factor\_backdrop', 'factor\_duration', 'factor\_ugv\_waypoints', 'factor\_ugv\_mast', 'factor\_ugv\_policy'] \\
+factor\_ugv\_policy analysed only on balanced cells & PASS & 3888 of 3888 rows retained (1296 groups with all 3 levels) \\
+factor\_ugv\_mast analysed only on balanced cells & PASS & 3888 of 3888 rows retained (1296 groups with all 3 levels) \\
+reference covers the sweep's truths & PASS & 60 truths, all present in the reference; joined on ['truth\_id', 'factor\_context', 'factor\_disturbance', 'factor\_duration'] \\
+no duplicate platform rows & PASS & 6240 keys checked, 0 appearing more than once \\
+paired truth within comparison groups & PASS & 1680 group-replications checked, 0 with more than one truth\_id \\
+reference covers the sweep's truths & PASS & 60 truths, all present in the reference; joined on ['truth\_id', 'factor\_context', 'factor\_disturbance', 'factor\_duration'] \\
+no duplicate platform rows & PASS & 9600 keys checked, 0 appearing more than once \\
+paired truth within comparison groups & PASS & 2520 group-replications checked, 0 with more than one truth\_id \\
+reference covers the sweep's truths & PASS & 60 truths, all present in the reference; joined on ['truth\_id', 'factor\_context', 'factor\_disturbance', 'factor\_duration'] \\
+no duplicate platform rows & PASS & 4320 keys checked, 0 appearing more than once \\
+paired truth within comparison groups & PASS & 1200 group-replications checked, 0 with more than one truth\_id \\
+every Static-UGV crossover is bracketed to 0.025 or finer & PASS & 22 sign changes located, widest bracket 0.025 \\
+run failures and operational infeasibility are distinct & PASS & 0 failed cell(s) in failures.parquet; replication statuses ['completed', 'infeasible'] \\
+ugv array is not merged into ugv & PASS & ugv=3030 rows, ugv\_array=3030 rows, kept separate \\
+equivalence grid reclassifies every contrast & PASS & 12424 contrasts reclassified at 6 thresholds; 82.4\% keep an identical verdict across the whole grid \\
+platform ordering is stable across master seeds & PASS & 94.2\% of 1944 contrasts keep the same preferred platform at a second master seed \\
+paired truth within comparison groups & PASS & 1620 group-replications checked, 0 with more than one truth\_id \\
+factor\_platform is the manifest identity, not the engine column & PASS & 1620 ugv\_array rows all report engine platform 'ugv', so grouping on the engine column would have merged them with the UGV \\
+ugv array is not merged into ugv & PASS & ugv=1620 rows, ugv\_array=1620 rows, kept separate \\
+factor\_disturbance reaches disturbance\_model & PASS & 3 levels verified against disturbance\_model \\
+every varied factor is in the cell key & PASS & no factor is pooled \\
+behavioural suppression fired only where it was enabled & PASS & suppressed call fraction \{'behaviour\_only': 0.0127, 'both\_mechanisms': 0.0127, 'masking\_only': 0.0\} \\
+static is unaffected by either mechanism & PASS & static detections across mechanisms \{'behaviour\_only': 5196.9, 'both\_mechanisms': 5196.9, 'masking\_only': 5196.9\} \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,132 @@
+# Stage C / T6 subset -- corrected UGV payload ablation (plan section 17).
+# Separates the array (sensor) advantage from the dwell (mobility) advantage,
+# as the legacy T6 tier did, under the corrected observation model.
+#
+# LEGACY REFERENCE RUN: identical factor grid under
+# science_model_version: legacy_v1, so the corrected-vs-legacy
+# comparison is at matched settings. Budget levels keep their
+# corrected names but resolve to the legacy proxies.
+
+name: legacyref_c_t6
+base_config: configs/experiments/corrected_legacy_base.yaml
+output_dir: results/corrected_v2/legacyref_c_t6
+replications: 30
+master_seed: 20260815
+factors:
+  platform:
+  - static
+  - uav
+  - ugv
+  - ugv_array
+  sensor:
+  - equal
+  - payload
+  community:
+  - balanced
+  - cryptic
+  temporal:
+  - common
+  - rare
+  area:
+  - large
+  traversability:
+  - high
+  budget:
+  - equal_human_labor
+  duration:
+  - d7
+  attrition:
+  - mod
+  disturbance:
+  - none
+levels:
+  platform:
+    static:
+      platforms:
+        static:
+          enabled: true
+          config: configs/platforms/static_default.yaml
+        uav:
+          enabled: false
+        ugv:
+          enabled: false
+    uav:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: true
+          config: configs/platforms/uav_default.yaml
+        ugv:
+          enabled: false
+    ugv:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_default.yaml
+    ugv_array:
+      platforms:
+        static:
+          enabled: false
+        uav:
+          enabled: false
+        ugv:
+          enabled: true
+          config: configs/platforms/ugv_array.yaml
+  sensor:
+    equal:
+      experiment:
+        sensor_regime: equal
+    payload:
+      experiment:
+        sensor_regime: payload
+  community:
+    balanced:
+      community:
+        species_config: configs/species/balanced.yaml
+    cryptic:
+      community:
+        species_config: configs/species/cryptic.yaml
+  temporal:
+    common:
+      community:
+        temporal_regime: common
+    rare:
+      community:
+        temporal_regime: rare
+  area:
+    large:
+      environment:
+        width_m: 2000
+        height_m: 2000
+  traversability:
+    high:
+      environment:
+        traversability_params:
+          intercept: 3.0
+          passable_threshold: 0.4
+          obstacle_density: 0.05
+  budget:
+    equal_human_labor:
+      experiment:
+        budget_type: equal_labor
+  duration:
+    d7:
+      simulation:
+        duration_s: 604800
+  attrition:
+    mod:
+      experiment:
+        static_attrition_rate_per_day: 0.3
+  disturbance:
+    none:
+      disturbance:
+        enabled: true
+        behavioral_suppression: true
+        masking: true
+        suppression_amplitude: 0.0
+        model: legacy_impulse

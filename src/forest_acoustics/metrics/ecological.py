@@ -62,7 +62,7 @@ def rare_species_detection_probability(y: np.ndarray, rare_mask: np.ndarray) -> 
     rare_mask = np.asarray(rare_mask, dtype=bool)
     if rare_mask.sum() == 0:
         return 0.0
-    detected_per_species = y.astype(bool).any(axis=(1, 2))
+    detected_per_species = np.asarray(y.astype(bool).any(axis=(1, 2)))
     return float(detected_per_species[rare_mask].mean())
 
 

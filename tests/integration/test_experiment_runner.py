@@ -232,6 +232,63 @@ def test_failed_cell_recorded_and_recovered_on_resume(
     assert target_metrics.is_file()
 
 
+def test_interrupted_first_pass_is_resumable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A batch killed mid-pass must leave behind a usable resolved_manifest.yaml.
+
+    `resolved_manifest.yaml` is the only record `resume` can rebuild the
+    scenario matrix from. Writing it after the cell loop stranded every
+    completed cell of an interrupted first pass, so it is written up front;
+    this pins that ordering against regression.
+    """
+    manifest = _tiny_manifest(tmp_path / "unused_default")
+    output_dir = tmp_path / "exp"
+
+    cells = generate_scenarios(manifest)
+    first_id = cells[0].scenario_id
+    killed_id = cells[1].scenario_id
+
+    import forest_acoustics.experiments.runner as runner_mod
+
+    real_run_simulation = runner_mod.run_simulation
+
+    def killed_run_simulation(cfg: Any, cell_output_dir: Any) -> Any:
+        # KeyboardInterrupt (a BaseException) models a SIGINT/reboot: unlike a
+        # cell failure it is not caught, so it aborts the batch mid-loop.
+        if Path(cell_output_dir).name == killed_id:
+            raise KeyboardInterrupt
+        return real_run_simulation(cfg, cell_output_dir)
+
+    monkeypatch.setattr(runner_mod, "run_simulation", killed_run_simulation)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_experiment(manifest, output_dir=output_dir)
+
+    # The batch never reached its end-of-loop writes...
+    assert not (output_dir / "scenario_table.parquet").exists()
+    assert not (output_dir / "manifest.json").exists()
+    # ...but the manifest needed to resume it is already on disk.
+    resolved_path = output_dir / "resolved_manifest.yaml"
+    assert resolved_path.is_file()
+
+    # It round-trips to the same matrix, which is what makes resume coherent.
+    reloaded = ExperimentManifest.from_yaml(resolved_path)
+    assert {c.scenario_id for c in generate_scenarios(reloaded)} == {c.scenario_id for c in cells}
+
+    # The cell that finished before the interrupt is checkpointed and is not
+    # recomputed; the interrupted one is.
+    assert read_completed(output_dir) == {first_id}
+
+    monkeypatch.setattr(runner_mod, "run_simulation", real_run_simulation)
+    run_experiment(reloaded, output_dir=output_dir, resume=True)
+
+    assert read_completed(output_dir) == {first_id, killed_id}
+    scenario_table = read_parquet(output_dir / "scenario_table.parquet")
+    assert set(scenario_table["status"]) == {"completed"}
+    assert (output_dir / "cells" / killed_id / "replication_metrics.parquet").is_file()
+
+
 # ---------------------------------------------------------------------------
 # Reproducibility: two independent fresh runs produce identical outputs
 # ---------------------------------------------------------------------------
